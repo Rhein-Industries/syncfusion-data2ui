@@ -104,11 +104,13 @@ Then open `http://localhost:8080`.
 | Page           | Address       | Content                                                                                                                                                                                                                   |
 | -------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | "How it works" | `/`           | The data from the backend on the left, the result on the right. You change the data and see the effect. The path of the data is shown below. Needs no backend.                                                            |
-| "Samples"      | `/samples/…`  | Seven samples: "Put it into a div", "Pass the bearer token", "Control the size", "Limit rate and volume", "Contain crashes", "Change the design", "Without gRPC-Web". Each one runs on the page and shows its code below. |
+| "Samples"      | `/samples/…`  | Eight samples: "Put it into a div", "Pass the bearer token", "Send part and route context", "Control the size", "Limit rate and volume", "Contain crashes", "Change the design", "Without gRPC-Web". Each one runs on the page and shows its code below. |
 | "Data types"   | `/data-types` | Every data type with its data and how it is drawn. Needs no backend.                                                                                                                                                      |
 | "Guides"       | `/guides/…`   | The six guides from `projects/data2ui/guides`.                                                                                                                                                                            |
 
 The demo sends the invented token `demo-token` (`src/app/app.config.ts`). In the sample "Pass the bearer token" you switch between several tokens.
+
+Open `/samples/context` to change the part or route and inspect the context on outgoing calls.
 
 ## Where things are
 

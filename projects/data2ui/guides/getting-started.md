@@ -145,6 +145,8 @@ When upgrading from 0.1.0, migrate custom request interceptors to ngx-grpc's `Gr
 
 ## Send context from the web app
 
+In the demo, open `/samples/context` to change the selected part and route and inspect the context sent in each gRPC-Web call.
+
 The web app can tell the backend what the operator is viewing, such as the selected item or current route. Define a Protobuf message for the app and backend to share:
 
 ```proto

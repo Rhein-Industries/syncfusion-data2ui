@@ -7,7 +7,7 @@
     "backend": "uv run --project backend uvicorn data2ui_backend.server:app --port 5090 --reload --reload-dir backend/src --timeout-graceful-shutdown 1",
     "build": "ng build @rhein/syncfusion-data2ui && node -e \"require('node:fs').cpSync('proto', 'dist/data2ui/proto', { recursive: true })\" && npm pack ./dist/data2ui --pack-destination dist",
     "build:demo": "npm run build && node scripts/link-package.mjs && ng build demo",
-    "proto": "buf lint && buf generate",
+    "proto": "buf lint && buf generate && buf lint demo/proto && buf generate demo/proto --template buf.gen.demo.yaml && prettier --write src/app/samples/gen",
     "test": "npm run test:web && npm run test:backend",
     "test:web": "ng test @rhein/syncfusion-data2ui",
     "test:backend": "uv run --directory backend pytest -q",

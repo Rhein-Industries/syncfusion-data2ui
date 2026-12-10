@@ -2,6 +2,7 @@ import { NgComponentOutlet } from '@angular/common';
 import { Component, type Type, computed, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Code, type CodeFile } from '../shared/code';
+import { ContextSample } from './context';
 import { CrashSample } from './crash';
 import { DesignSample } from './design';
 import { LimitsSample } from './limits';
@@ -41,6 +42,17 @@ const SAMPLES: Sample[] = [
     text: 'The panel sends the token with every call. Switch between Ana and Ben and tick a step: the backend knows from the token who it was. With the expired token or as a guest, you see a message in the panel. As soon as you choose Ana or Ben again, the panel reconnects.',
     component: TokenSample,
     files: [frontend('token.ts'), backend('auth.py'), backend('server.py')],
+  },
+  {
+    id: 'context',
+    title: 'Send part and route context',
+    text: 'Choose a part or edit the route, then apply the context. Tick a step in the panel to send it with an input. The request log shows the context sent with each call.',
+    component: ContextSample,
+    files: [
+      frontend('context.ts'),
+      { path: 'review_context.proto', side: 'Contract' },
+      { path: 'data2ui.proto', side: 'Contract' },
+    ],
   },
   {
     id: 'size',
