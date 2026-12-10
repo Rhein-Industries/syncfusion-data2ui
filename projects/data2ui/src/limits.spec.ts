@@ -2,7 +2,6 @@ import { equals } from '@bufbuild/protobuf';
 import { afterEach, expect, test, vi } from 'vitest';
 import { DEFAULT_LIMITS, resolveLimits } from './config';
 import { exampleView } from './examples';
-import { MessageTooLargeError, frameGuard } from './frames';
 import { SectionSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
 import { PerMinute, latest, shorten } from './limits';
 import { type Data2uiSizes, dimensions, permit } from './size';
@@ -77,44 +76,6 @@ test('shorten keeps the newest measurements', () => {
 test('shorten returns the same object if there is nothing to shorten', () => {
   const [section] = exampleView('measurements').sections;
   expect(shorten(SectionSchema, section, { entries: 200, characters: 5_000 })).toBe(section);
-});
-
-/** A gRPC-Web message: one flag byte, four bytes for the length, then the content. */
-const frame = (length: number) => {
-  const bytes = new Uint8Array(5 + length).fill(7);
-  bytes[0] = 0;
-  new DataView(bytes.buffer).setUint32(1, length);
-  return bytes;
-};
-
-async function through(bytes: Uint8Array, chunkSize: number, maxBytes: number) {
-  const tooLarge = vi.fn();
-  const guard = frameGuard(maxBytes, tooLarge);
-  const writer = guard.writable.getWriter();
-  const written = (async () => {
-    for (let at = 0; at < bytes.length; at += chunkSize) await writer.write(bytes.slice(at, at + chunkSize));
-    await writer.close();
-  })().catch(() => {});
-  const read = new Response(guard.readable).arrayBuffer();
-  const result = await read.then((buffer) => new Uint8Array(buffer)).catch((error: unknown) => error);
-  await written;
-  return { result, tooLarge };
-}
-
-test('frameGuard lets allowed messages through unchanged, however they are split into chunks', async () => {
-  const bytes = new Uint8Array([...frame(10), ...frame(0), ...frame(300)]);
-  for (const chunkSize of [1, 3, 7, 1_000]) {
-    const { result, tooLarge } = await through(bytes, chunkSize, 300);
-    expect(result).toEqual(bytes);
-    expect(tooLarge).not.toHaveBeenCalled();
-  }
-});
-
-test('frameGuard aborts as soon as a message announces more than allowed', async () => {
-  const bytes = new Uint8Array([...frame(10), ...frame(301)]);
-  const { result, tooLarge } = await through(bytes, 4, 300);
-  expect(result).toBeInstanceOf(MessageTooLargeError);
-  expect(tooLarge).toHaveBeenCalledOnce();
 });
 
 const presets: Data2uiSizes = { small: { width: 320 }, large: { width: 640, height: 700 } };

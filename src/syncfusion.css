@@ -1,16 +1,10 @@
-/* Only the parts of the Syncfusion theme that Data2UI needs. The whole theme is about 4 MB. */
-@import '@syncfusion/ej2-material3-theme/styles/base/base.css';
-@import '@syncfusion/ej2-material3-theme/styles/button/button-lite.css';
-@import '@syncfusion/ej2-material3-theme/styles/check-box/check-box-lite.css';
-@import '@syncfusion/ej2-material3-theme/styles/input/input-lite.css';
-@import '@syncfusion/ej2-material3-theme/styles/textarea/textarea.css';
-@import '@syncfusion/ej2-material3-theme/styles/rating/rating-lite.css';
-@import '@syncfusion/ej2-material3-theme/styles/tooltip/tooltip-lite.css';
-@import '@syncfusion/ej2-material3-theme/styles/popup/popup.css';
-@import '@syncfusion/ej2-material3-theme/styles/spinner/spinner.css';
-@import '@syncfusion/ej2-material3-theme/styles/card/card-lite.css';
-@import '@syncfusion/ej2-material3-theme/styles/badge/badge-lite.css';
-@import '@syncfusion/ej2-material3-theme/styles/message/message-lite.css';
-@import '@syncfusion/ej2-material3-theme/styles/skeleton/skeleton.css';
-@import '@syncfusion/ej2-material3-theme/styles/pager/pager-lite.css';
-@import '@syncfusion/ej2-material3-theme/styles/grid/grid-lite.css';
+/* Material 3 styles for the Syncfusion controls used by the demo. */
+@import '@syncfusion/ej2-base/styles/offline-theme/material3.css';
+@import '@syncfusion/ej2-buttons/styles/button/material3.css';
+@import '@syncfusion/ej2-buttons/styles/check-box/material3.css';
+@import '@syncfusion/ej2-inputs/styles/textarea/material3.css';
+@import '@syncfusion/ej2-inputs/styles/rating/material3.css';
+@import '@syncfusion/ej2-popups/styles/material3-lite.css';
+@import '@syncfusion/ej2-layouts/styles/card/material3.css';
+@import '@syncfusion/ej2-notifications/styles/material3-lite.css';
+@import '@syncfusion/ej2-grids/styles/material3-lite.css';

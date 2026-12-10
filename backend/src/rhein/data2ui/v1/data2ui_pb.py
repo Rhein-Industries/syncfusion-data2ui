@@ -13,14 +13,15 @@ from typing import Literal, NoReturn, TYPE_CHECKING, TypeAlias
 
 from protobuf import Enum, Message
 from protobuf._codegen import file_desc
-from protobuf.wkt.google.protobuf import timestamp_pb
+from protobuf.wkt.google.protobuf import any_pb, timestamp_pb
 
 if TYPE_CHECKING:
     from protobuf import DescFile, Oneof
+    from protobuf.wkt.google.protobuf.any_pb import Any
     from protobuf.wkt.google.protobuf.timestamp_pb import Timestamp
 
 
-_WatchCaseRequestFields: TypeAlias = Literal["case_id"]
+_WatchCaseRequestFields: TypeAlias = Literal["case_id", "context"]
 
 class WatchCaseRequest(Message[_WatchCaseRequestFields]):
     """
@@ -33,9 +34,16 @@ class WatchCaseRequest(Message[_WatchCaseRequestFields]):
             ```proto
             string case_id = 1;
             ```
+        context:
+            Optional host application data. The app and backend agree on its message type.
+            Treat it as untrusted input. Read identity and credentials from the Authorization header.
+
+            ```proto
+            optional google.protobuf.Any context = 2;
+            ```
     """
 
-    __slots__ = ("case_id",)
+    __slots__ = ("case_id", "context")
 
     if TYPE_CHECKING:
 
@@ -43,10 +51,12 @@ class WatchCaseRequest(Message[_WatchCaseRequestFields]):
             self,
             *,
             case_id: str = "",
+            context: Any | None = None,
         ) -> None:
             pass
 
         case_id: str
+        context: Any | None
 
 _WatchCaseResponseFields: TypeAlias = Literal["view"]
 
@@ -713,7 +723,7 @@ class Feedback(Message[_FeedbackFields]):
         stars: int
         comment: str
 
-_SubmitInputRequestFields: TypeAlias = Literal["case_id", "section_id", "step", "feedback"]
+_SubmitInputRequestFields: TypeAlias = Literal["case_id", "section_id", "step", "feedback", "context"]
 
 class SubmitInputRequest(Message[_SubmitInputRequestFields]):
     """
@@ -736,9 +746,15 @@ class SubmitInputRequest(Message[_SubmitInputRequestFields]):
             ```proto
             oneof input
             ```
+        context:
+            Optional host application data, as in WatchCaseRequest.
+
+            ```proto
+            optional google.protobuf.Any context = 5;
+            ```
     """
 
-    __slots__ = ("case_id", "section_id", "input")
+    __slots__ = ("case_id", "section_id", "context", "input")
 
     if TYPE_CHECKING:
 
@@ -748,12 +764,14 @@ class SubmitInputRequest(Message[_SubmitInputRequestFields]):
             case_id: str = "",
             section_id: str = "",
             input: Oneof[Literal["step"], StepInput] | Oneof[Literal["feedback"], FeedbackInput] | None = None,
+            context: Any | None = None,
         ) -> None:
             pass
 
         case_id: str
         section_id: str
         input: Oneof[Literal["step"], StepInput] | Oneof[Literal["feedback"], FeedbackInput] | None
+        context: Any | None
 
 _StepInputFields: TypeAlias = Literal["step_id", "done"]
 
@@ -854,8 +872,9 @@ class SubmitInputResponse(Message[_SubmitInputResponseFields]):
 
 
 _DESC = file_desc(
-    b'\n\x1erhein/data2ui/v1/data2ui.proto\x12\x10rhein.data2ui.v1\x1a\x1fgoogle/protobuf/timestamp.proto"+\n\x10WatchCaseRequest\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId"C\n\x11WatchCaseResponse\x12.\n\x04view\x18\x01 \x01(\x0b2\x1a.rhein.data2ui.v1.CaseViewR\x04view"\xdf\x01\n\x08CaseView\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12;\n\x0bassessed_at\x18\x02 \x01(\x0b2\x1a.google.protobuf.TimestampR\nassessedAt\x12\x1a\n\x08outdated\x18\x03 \x01(\x08R\x08outdated\x125\n\x08sections\x18\x04 \x03(\x0b2\x19.rhein.data2ui.v1.SectionR\x08sections\x12*\n\x04size\x18\x05 \x01(\x0b2\x16.rhein.data2ui.v1.SizeR\x04size"H\n\x04Size\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n\x06height\x18\x03 \x01(\rR\x06height"\xbb\x03\n\x07Section\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x128\n\x08briefing\x18\x02 \x01(\x0b2\x1a.rhein.data2ui.v1.BriefingH\x00R\x08briefing\x12<\n\nnext_steps\x18\x03 \x01(\x0b2\x1b.rhein.data2ui.v1.NextStepsH\x00R\tnextSteps\x12/\n\x05facts\x18\x04 \x01(\x0b2\x17.rhein.data2ui.v1.FactsH\x00R\x05facts\x12D\n\x0cmeasurements\x18\x05 \x01(\x0b2\x1e.rhein.data2ui.v1.MeasurementsH\x00R\x0cmeasurements\x125\n\x07tickets\x18\x06 \x01(\x0b2\x19.rhein.data2ui.v1.TicketsH\x00R\x07tickets\x125\n\x07history\x18\x07 \x01(\x0b2\x19.rhein.data2ui.v1.HistoryH\x00R\x07history\x128\n\x08feedback\x18\x08 \x01(\x0b2\x1a.rhein.data2ui.v1.FeedbackH\x00R\x08feedbackB\t\n\x07content"\x1e\n\x08Briefing\x12\x12\n\x04text\x18\x01 \x01(\tR\x04text"\xd2\x01\n\tNextSteps\x126\n\x05steps\x18\x01 \x03(\x0b2 .rhein.data2ui.v1.NextSteps.StepR\x05steps\x1a\x8c\x01\n\x04Step\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04text\x18\x02 \x01(\tR\x04text\x12\x12\n\x04done\x18\x03 \x01(\x08R\x04done\x12\x17\n\x07done_by\x18\x04 \x01(\tR\x06doneBy\x123\n\x07done_at\x18\x05 \x01(\x0b2\x1a.google.protobuf.TimestampR\x06doneAt"o\n\x05Facts\x122\n\x05facts\x18\x01 \x03(\x0b2\x1c.rhein.data2ui.v1.Facts.FactR\x05facts\x1a2\n\x04Fact\x12\x14\n\x05label\x18\x01 \x01(\tR\x05label\x12\x14\n\x05value\x18\x02 \x01(\tR\x05value"\xe4\x01\n\x0cMeasurements\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n\x04unit\x18\x02 \x01(\tR\x04unit\x12\x19\n\x05limit\x18\x03 \x01(\x01H\x00R\x05limit\x88\x01\x01\x12<\n\x06points\x18\x04 \x03(\x0b2$.rhein.data2ui.v1.Measurements.PointR\x06points\x1aI\n\x05Point\x12*\n\x02at\x18\x01 \x01(\x0b2\x1a.google.protobuf.TimestampR\x02at\x12\x14\n\x05value\x18\x02 \x01(\x01R\x05valueB\x08\n\x06_limit"\xd3\x02\n\x07Tickets\x12:\n\x07tickets\x18\x01 \x03(\x0b2 .rhein.data2ui.v1.Tickets.TicketR\x07tickets\x1a\xad\x01\n\x06Ticket\x12\x16\n\x06number\x18\x01 \x01(\tR\x06number\x12\x18\n\x07subject\x18\x02 \x01(\tR\x07subject\x128\n\x06status\x18\x03 \x01(\x0e2 .rhein.data2ui.v1.Tickets.StatusR\x06status\x127\n\topened_at\x18\x04 \x01(\x0b2\x1a.google.protobuf.TimestampR\x08openedAt"\\\n\x06Status\x12\x16\n\x12STATUS_UNSPECIFIED\x10\x00\x12\x0f\n\x0bSTATUS_OPEN\x10\x01\x12\x16\n\x12STATUS_IN_PROGRESS\x10\x02\x12\x11\n\rSTATUS_CLOSED\x10\x03"\x8d\x01\n\x07History\x129\n\x07entries\x18\x01 \x03(\x0b2\x1f.rhein.data2ui.v1.History.EntryR\x07entries\x1aG\n\x05Entry\x12*\n\x02at\x18\x01 \x01(\x0b2\x1a.google.protobuf.TimestampR\x02at\x12\x12\n\x04text\x18\x02 \x01(\tR\x04text"I\n\x08Feedback\x12\x19\n\x05stars\x18\x01 \x01(\rH\x00R\x05stars\x88\x01\x01\x12\x18\n\x07comment\x18\x02 \x01(\tR\x07commentB\x08\n\x06_stars"\xc7\x01\n\x12SubmitInputRequest\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12\x1d\n\nsection_id\x18\x02 \x01(\tR\tsectionId\x121\n\x04step\x18\x03 \x01(\x0b2\x1b.rhein.data2ui.v1.StepInputH\x00R\x04step\x12=\n\x08feedback\x18\x04 \x01(\x0b2\x1f.rhein.data2ui.v1.FeedbackInputH\x00R\x08feedbackB\x07\n\x05input"8\n\tStepInput\x12\x17\n\x07step_id\x18\x01 \x01(\tR\x06stepId\x12\x12\n\x04done\x18\x02 \x01(\x08R\x04done"?\n\rFeedbackInput\x12\x14\n\x05stars\x18\x01 \x01(\rR\x05stars\x12\x18\n\x07comment\x18\x02 \x01(\tR\x07comment"\x15\n\x13SubmitInputResponse2\xc4\x01\n\x0eData2UiService\x12V\n\tWatchCase\x12".rhein.data2ui.v1.WatchCaseRequest\x1a#.rhein.data2ui.v1.WatchCaseResponse0\x01\x12Z\n\x0bSubmitInput\x12$.rhein.data2ui.v1.SubmitInputRequest\x1a%.rhein.data2ui.v1.SubmitInputResponseb\x06proto3',
+    b'\n\x1erhein/data2ui/v1/data2ui.proto\x12\x10rhein.data2ui.v1\x1a\x19google/protobuf/any.proto\x1a\x1fgoogle/protobuf/timestamp.proto"[\n\x10WatchCaseRequest\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12.\n\x07context\x18\x02 \x01(\x0b2\x14.google.protobuf.AnyR\x07context"C\n\x11WatchCaseResponse\x12.\n\x04view\x18\x01 \x01(\x0b2\x1a.rhein.data2ui.v1.CaseViewR\x04view"\xdf\x01\n\x08CaseView\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12;\n\x0bassessed_at\x18\x02 \x01(\x0b2\x1a.google.protobuf.TimestampR\nassessedAt\x12\x1a\n\x08outdated\x18\x03 \x01(\x08R\x08outdated\x125\n\x08sections\x18\x04 \x03(\x0b2\x19.rhein.data2ui.v1.SectionR\x08sections\x12*\n\x04size\x18\x05 \x01(\x0b2\x16.rhein.data2ui.v1.SizeR\x04size"H\n\x04Size\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n\x06height\x18\x03 \x01(\rR\x06height"\xbb\x03\n\x07Section\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x128\n\x08briefing\x18\x02 \x01(\x0b2\x1a.rhein.data2ui.v1.BriefingH\x00R\x08briefing\x12<\n\nnext_steps\x18\x03 \x01(\x0b2\x1b.rhein.data2ui.v1.NextStepsH\x00R\tnextSteps\x12/\n\x05facts\x18\x04 \x01(\x0b2\x17.rhein.data2ui.v1.FactsH\x00R\x05facts\x12D\n\x0cmeasurements\x18\x05 \x01(\x0b2\x1e.rhein.data2ui.v1.MeasurementsH\x00R\x0cmeasurements\x125\n\x07tickets\x18\x06 \x01(\x0b2\x19.rhein.data2ui.v1.TicketsH\x00R\x07tickets\x125\n\x07history\x18\x07 \x01(\x0b2\x19.rhein.data2ui.v1.HistoryH\x00R\x07history\x128\n\x08feedback\x18\x08 \x01(\x0b2\x1a.rhein.data2ui.v1.FeedbackH\x00R\x08feedbackB\t\n\x07content"\x1e\n\x08Briefing\x12\x12\n\x04text\x18\x01 \x01(\tR\x04text"\xd2\x01\n\tNextSteps\x126\n\x05steps\x18\x01 \x03(\x0b2 .rhein.data2ui.v1.NextSteps.StepR\x05steps\x1a\x8c\x01\n\x04Step\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04text\x18\x02 \x01(\tR\x04text\x12\x12\n\x04done\x18\x03 \x01(\x08R\x04done\x12\x17\n\x07done_by\x18\x04 \x01(\tR\x06doneBy\x123\n\x07done_at\x18\x05 \x01(\x0b2\x1a.google.protobuf.TimestampR\x06doneAt"o\n\x05Facts\x122\n\x05facts\x18\x01 \x03(\x0b2\x1c.rhein.data2ui.v1.Facts.FactR\x05facts\x1a2\n\x04Fact\x12\x14\n\x05label\x18\x01 \x01(\tR\x05label\x12\x14\n\x05value\x18\x02 \x01(\tR\x05value"\xe4\x01\n\x0cMeasurements\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n\x04unit\x18\x02 \x01(\tR\x04unit\x12\x19\n\x05limit\x18\x03 \x01(\x01H\x00R\x05limit\x88\x01\x01\x12<\n\x06points\x18\x04 \x03(\x0b2$.rhein.data2ui.v1.Measurements.PointR\x06points\x1aI\n\x05Point\x12*\n\x02at\x18\x01 \x01(\x0b2\x1a.google.protobuf.TimestampR\x02at\x12\x14\n\x05value\x18\x02 \x01(\x01R\x05valueB\x08\n\x06_limit"\xd3\x02\n\x07Tickets\x12:\n\x07tickets\x18\x01 \x03(\x0b2 .rhein.data2ui.v1.Tickets.TicketR\x07tickets\x1a\xad\x01\n\x06Ticket\x12\x16\n\x06number\x18\x01 \x01(\tR\x06number\x12\x18\n\x07subject\x18\x02 \x01(\tR\x07subject\x128\n\x06status\x18\x03 \x01(\x0e2 .rhein.data2ui.v1.Tickets.StatusR\x06status\x127\n\topened_at\x18\x04 \x01(\x0b2\x1a.google.protobuf.TimestampR\x08openedAt"\\\n\x06Status\x12\x16\n\x12STATUS_UNSPECIFIED\x10\x00\x12\x0f\n\x0bSTATUS_OPEN\x10\x01\x12\x16\n\x12STATUS_IN_PROGRESS\x10\x02\x12\x11\n\rSTATUS_CLOSED\x10\x03"\x8d\x01\n\x07History\x129\n\x07entries\x18\x01 \x03(\x0b2\x1f.rhein.data2ui.v1.History.EntryR\x07entries\x1aG\n\x05Entry\x12*\n\x02at\x18\x01 \x01(\x0b2\x1a.google.protobuf.TimestampR\x02at\x12\x12\n\x04text\x18\x02 \x01(\tR\x04text"I\n\x08Feedback\x12\x19\n\x05stars\x18\x01 \x01(\rH\x00R\x05stars\x88\x01\x01\x12\x18\n\x07comment\x18\x02 \x01(\tR\x07commentB\x08\n\x06_stars"\xf7\x01\n\x12SubmitInputRequest\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12\x1d\n\nsection_id\x18\x02 \x01(\tR\tsectionId\x121\n\x04step\x18\x03 \x01(\x0b2\x1b.rhein.data2ui.v1.StepInputH\x00R\x04step\x12=\n\x08feedback\x18\x04 \x01(\x0b2\x1f.rhein.data2ui.v1.FeedbackInputH\x00R\x08feedback\x12.\n\x07context\x18\x05 \x01(\x0b2\x14.google.protobuf.AnyR\x07contextB\x07\n\x05input"8\n\tStepInput\x12\x17\n\x07step_id\x18\x01 \x01(\tR\x06stepId\x12\x12\n\x04done\x18\x02 \x01(\x08R\x04done"?\n\rFeedbackInput\x12\x14\n\x05stars\x18\x01 \x01(\rR\x05stars\x12\x18\n\x07comment\x18\x02 \x01(\tR\x07comment"\x15\n\x13SubmitInputResponse2\xc4\x01\n\x0eData2UiService\x12V\n\tWatchCase\x12".rhein.data2ui.v1.WatchCaseRequest\x1a#.rhein.data2ui.v1.WatchCaseResponse0\x01\x12Z\n\x0bSubmitInput\x12$.rhein.data2ui.v1.SubmitInputRequest\x1a%.rhein.data2ui.v1.SubmitInputResponseb\x06proto3',
     [
+        any_pb.desc(),
         timestamp_pb.desc(),
     ],
     {

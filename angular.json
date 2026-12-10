@@ -14,29 +14,14 @@
       "prefix": "data2ui",
       "architect": {
         "build": {
-          "builder": "@angular/build:library",
+          "builder": "@angular/build:ng-packagr",
           "options": {
-            "tsConfig": "projects/data2ui/tsconfig.lib.json",
-            "outputPath": "dist/data2ui",
-            "assets": [
-              {
-                "glob": "**/*.proto",
-                "input": "proto",
-                "output": "proto"
-              },
-              {
-                "glob": "*.md",
-                "input": "projects/data2ui/guides",
-                "output": "guides"
-              }
-            ]
+            "project": "projects/data2ui/ng-package.json",
+            "tsConfig": "projects/data2ui/tsconfig.lib.json"
           },
           "configurations": {
             "production": {},
-            "development": {
-              "compilationMode": "full",
-              "declarationMap": true
-            }
+            "development": {}
           },
           "defaultConfiguration": "production"
         },
@@ -117,6 +102,7 @@
               }
             ],
             "styles": ["src/styles.css"],
+            "allowedCommonJsDependencies": ["grpc-web"],
             "outputPath": "dist/demo"
           },
           "configurations": {

@@ -1,4 +1,13 @@
-import { Component, ErrorHandler, Injector, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ErrorHandler,
+  Injector,
+  inject,
+  input,
+  provideZonelessChangeDetection,
+  signal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { create } from '@bufbuild/protobuf';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -29,6 +38,7 @@ class AfterPanel {
 /** Stands in for a page of the web app. */
 @Component({
   imports: [AfterPanel, Data2uiCaseView],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <data2ui-case-view [view]="view()!" [send]="send" [sizes]="sizes()" [locked]="locked()" [(size)]="size" />
     <after-panel [counter]="counter()" />
@@ -167,6 +177,32 @@ test('if a custom component crashes during construction, the rest stays on scree
   const { page } = await start({ design: { components: { facts: Crashing } } });
   expect(page.textContent).toContain('The review queue has been above its limit');
   expect(page.textContent).toContain('This part cannot be shown.');
+});
+
+const failingFacts = signal(false);
+
+@Component({ changeDetection: ChangeDetectionStrategy.OnPush, template: `{{ text() }}` })
+class ReactiveFacts extends SectionComponent<DataOf<'facts'>> {
+  protected text(): string {
+    if (failingFacts()) throw new Error('Failed while rendering facts');
+    return 'Reactive facts';
+  }
+}
+
+test('an isolated section updates from its own signal and can retry without new data', async () => {
+  TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+  const { page, settle } = await start({ design: { components: { facts: ReactiveFacts } } });
+  expect(page.textContent).toContain('Reactive facts');
+
+  failingFacts.set(true);
+  await settle();
+  expect(page.textContent).toContain('This part cannot be shown.');
+  expect(handleError).toHaveBeenCalledOnce();
+
+  failingFacts.set(false);
+  page.querySelector<HTMLButtonElement>('d2-broken button')!.click();
+  await settle();
+  expect(page.textContent).toContain('Reactive facts');
 });
 
 const drawn = vi.fn();

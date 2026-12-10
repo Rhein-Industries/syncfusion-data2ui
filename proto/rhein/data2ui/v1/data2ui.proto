@@ -3,7 +3,8 @@
 // must not rely on anything that a backend does beyond it.
 //
 // Transport
-//   gRPC-Web, binary (application/grpc-web+proto), preferably over HTTP/2 all the way to the browser.
+//   gRPC-Web text (application/grpc-web-text) or binary (application/grpc-web+proto), preferably
+//   over HTTP/2 all the way to the browser. The stock browser grpc-web client streams in text mode.
 //   Over HTTP/1.1, a browser keeps at most six connections open per host. Every visible case takes up
 //   one of them, and every input briefly needs another: more than five visible cases do not work this
 //   way. A separate hostname for the backend does not lift this limit. It only prevents the streams from
@@ -47,6 +48,7 @@ syntax = "proto3";
 
 package rhein.data2ui.v1;
 
+import "google/protobuf/any.proto";
 import "google/protobuf/timestamp.proto";
 
 // The assistant supplies data, and the web app displays it with its own components. Therefore:
@@ -88,6 +90,9 @@ service Data2UiService {
 
 message WatchCaseRequest {
   string case_id = 1;
+  // Optional host application data. The app and backend agree on its message type.
+  // Treat it as untrusted input. Read identity and credentials from the Authorization header.
+  google.protobuf.Any context = 2;
 }
 
 message WatchCaseResponse {
@@ -230,6 +235,8 @@ message SubmitInputRequest {
     StepInput step = 3;
     FeedbackInput feedback = 4;
   }
+  // Optional host application data, as in WatchCaseRequest.
+  google.protobuf.Any context = 5;
 }
 
 // Sets or removes a tick in `NextSteps`. If the step is already in the requested state, nothing changes,

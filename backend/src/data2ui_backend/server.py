@@ -36,6 +36,7 @@ from rhein.data2ui.v1.data2ui_pb import (
 
 from .auth import current_person
 from .demo import play, seed
+from .grpc_web_text import with_grpc_web_text
 from .limit import PerMinute
 from .samples import flood, size
 from .store import CaseStore, InputRejectedError, InvalidInputError
@@ -54,6 +55,7 @@ def may_see(person: str, case_id: str) -> bool:
 
 
 class Data2UiBackend(Data2UiService):
+    # The example has no application-specific request context. Authorization uses the bearer token.
     def __init__(self, store: CaseStore) -> None:
         self._store = store
         self._inputs = PerMinute(INPUTS_PER_MINUTE)
@@ -126,4 +128,4 @@ async def lifespan() -> AsyncGenerator[Data2UiService]:
                 await task
 
 
-app = Data2UiServiceASGIApplication(lifespan())
+app = with_grpc_web_text(Data2UiServiceASGIApplication(lifespan()))

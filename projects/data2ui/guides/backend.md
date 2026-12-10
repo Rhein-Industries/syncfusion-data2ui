@@ -24,6 +24,12 @@ Your backend does not have to be written in Python. Any language with an impleme
 
 Both calls are under the path `/rhein.data2ui.v1.Data2UiService/`.
 
+## Reading context
+
+Both request messages can carry an optional `google.protobuf.Any` in `context`. It is field 2 in `WatchCaseRequest` and field 5 in `SubmitInputRequest`. The web app and backend share the schema for the message inside the `Any`. For the [context example](getting-started.md#send-context-from-the-web-app), `type_url` is `type.googleapis.com/example.review.v1.ReviewContext` and `value` contains the binary Protobuf encoding of `ReviewContext`.
+
+Check the type URL against the message types your app supports, then decode and validate the value using the corresponding generated message class. Treat context as input from the browser. Authenticate the person through the bearer token, and check their permission for the case and any item named in the context. Backends that serve the same case view regardless of context can ignore the field, as the example backend does.
+
 ## Checklist of rules
 
 Check your backend against this list. It summarizes the comments in the proto file.
@@ -31,7 +37,7 @@ Check your backend against this list. It summarizes the comments in the proto fi
 1. **First response at once.** `WatchCase` sends the current state as its first message. A case without an assessment, or one that your backend does not know yet, is not an error: you send a `CaseView` without sections. Never answer with `NOT_FOUND` in this situation: after that, the web UI does not ask again by itself.
 2. **Always the whole state.** With every change, you send the whole new `CaseView`. You may skip intermediate states. The web UI draws only a few times per second.
 3. **Heartbeat.** If nothing changes, you send a `WatchCaseResponse` without `view` at least every 30 seconds. After 75 seconds of silence, the web UI reconnects.
-4. **Ending the stream.** You may end the stream at any time; the web UI then reconnects. A stream must not outlive its token or the permission. When the token expires, you end the stream with `UNAUTHENTICATED`. When the person loses access, you end it with `PERMISSION_DENIED`. The web UI ends the stream itself when the operator closes the case, when the panel gets a new token, or when the tab has been in the background for more than 30 seconds.
+4. **Ending the stream.** You may end the stream at any time; the web UI then reconnects. A stream must not outlive its token or the permission. When the token expires, you end the stream with `UNAUTHENTICATED`. When the person loses access, you end it with `PERMISSION_DENIED`. The web UI ends the stream itself when the operator closes the case, when the panel gets a new token or context, or when the tab has been in the background for more than 30 seconds.
 5. **Stable IDs.** `Section.id` is unique within the case. It stays the same as long as only values change: this way the operator keeps a comment they have started. A new assessment gets new IDs. `Step.id` is unique within the section. The web UI never shows IDs and never shortens them.
 6. **Feedback per person.** `Feedback` is the only section that differs from person to person. Each person gets only their own rating.
 7. **Respond only after saving.** `SubmitInput` responds once the input is saved. The response is empty. Everyone who has the case open gets the new state through `WatchCase`.
@@ -75,9 +81,9 @@ The messages in these tables are the default texts. The web app can change them 
 
 ## Transport
 
-- The transport is gRPC-Web, binary (`application/grpc-web+proto`).
+- The panel uses gRPC-Web text mode (`application/grpc-web-text`). The example backend accepts both text and binary gRPC-Web.
 - HTTP/2 all the way to the browser works best. Over HTTP/1.1, a browser keeps at most six connections per host open. Each visible case takes up one of them, and each input briefly needs one more: more than five visible cases do not work this way. A separate host name for the backend does not remove this limit; it only prevents the streams from holding up the other requests of the web app.
-- If the backend is on a different host than the web app, it allows the web app's origin with CORS. The web UI sends `POST` with the headers `content-type`, `authorization`, `x-grpc-web` and `x-user-agent`, and for `SubmitInput` also `grpc-timeout`. Headers that the web app sets with its own `interceptors` are added to these. The web UI must be able to read the response headers `grpc-status`, `grpc-message` and `grpc-status-details-bin`.
+- If the backend is on a different host than the web app, allow the web app's origin with CORS. Allow `POST` and request headers such as `content-type`, `authorization`, `x-grpc-web` and `x-user-agent`, plus any headers added by interceptors. Expose the response headers `grpc-status`, `grpc-message` and `grpc-status-details-bin`. If the web app sets `withCredentials: true`, allow credentials and name the web app's origin explicitly.
 
 ## Token and permission
 

@@ -14,7 +14,9 @@ Each panel counts on its own. The limits apply to `<data2ui-case-panel>` and to 
 | `sections`             | 20                    | Further sections do not appear. Only sections that the design shows count.                                                                                                                                       |
 | `entries`              | 200                   | Longer lists are shortened. Measurements and history keep the newest entries, all other lists keep the first ones.                                                                                               |
 | `characters`           | 5000                  | Longer texts end with "…" after this many characters. IDs stay whole.                                                                                                                                            |
-| `bytesPerMessage`      | 4 MiB, given in bytes | The stream ends before the browser reads the message. The panel reconnects.                                                                                                                                      |
+| `bytesPerMessage`      | 4 MiB, given in bytes | The panel rejects the message before decoding its Protobuf payload, ends the stream and reconnects.                                                                                                                |
+
+The browser transport can buffer response data before this check. Also set message-size limits at the backend and any proxy.
 
 In `<data2ui-case-panel>`, intermediate states are dropped before Angular hears about them. That is why Angular does not check the page for every state. In `<data2ui-case-view>`, the limit takes effect later, in the display: every state that you pass to `[view]` reaches Angular. Your own components get data that is already shortened.
 
@@ -75,7 +77,7 @@ A crash in the display stays inside the panel. The page of your web app keeps ru
 
 | Protection                              | Effect                                                                                                                                                                                                                                                                           |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Error boundary for each section         | Every section is inside an Angular error boundary (`@boundary`). If it crashes while drawing, "This part cannot be shown." appears in its place, with the button "Try again". Its title and the other sections stay.                                                             |
+| Error boundary for each section         | Data2UI guards each section while Angular creates and checks its view. If the section crashes while drawing, "This part cannot be shown." appears in its place, with the button "Try again". Its title and the other sections stay.                                                |
 | Error boundary around the whole content | If the display fails outside a section, for example because the data as a whole is unusable, the frame shows "The assistant cannot be shown right now." with the same button. The page around the panel keeps running. The connection stays open.                                |
 | Automatic retry                         | When the data of a crashed part changes, the part tries again by itself. This happens at most three times per minute in each panel. Exception: if the part of `<data2ui-case-panel>` that holds the connection crashes, there is no automatic retry. The button always works.    |
 | Separation in the layout                | The frame has `contain: strict`. Its content never determines its size. It moves and covers nothing outside. Whatever does not fit scrolls inside the frame. If you override `contain`, you give up this protection. More in [Controlling the size](size.md).                    |
@@ -96,38 +98,7 @@ With the first three points, the page keeps running, but no message appears in t
 
 ## Reporting crashes
 
-Angular reports every caught crash to the `ErrorHandler` of your web app. This way you hear about the crash even though the page keeps running.
-
-- If the `ErrorHandler` has the method `onViewError`, Angular calls `onViewError(error, details)`. It then does not call `handleError` for this crash.
-- Otherwise, Angular calls `handleError(error)`.
-- A part that is permanently broken does not report its error for every state. It reports the error when it crashes and after every new attempt that fails again. Automatic retries happen at most three times per minute in each panel.
-
-| Value                                                    | Content                                                                                                    |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `error`                                                  | The error. If the thrown value was not an `Error`, it is in `error.cause`.                                 |
-| `details.declarationType`, `details.declarationInstance` | The component in which the error occurred, and its instance. This can be an internal class of the package. |
-| `details.boundary.type`                                  | The component whose template contains the error boundary. With Data2UI, this is a class of the package.    |
-| `details.boundary.reset`                                 | A function that redraws the caught part, like "Try again".                                                 |
-
-If you want to log these crashes separately, add `onViewError` to your `ErrorHandler`:
-
-```ts
-import { type ErrorDetails, ErrorHandler, Injectable } from '@angular/core';
-
-@Injectable()
-export class AppErrorHandler implements ErrorHandler {
-  handleError(error: unknown): void {
-    console.error(error);
-  }
-
-  // Crashes that an error boundary has caught. Angular does not call handleError for them.
-  onViewError(error: Error, details: ErrorDetails): void {
-    console.error('Display crashed, the page keeps running', details.boundary?.type.name, error);
-  }
-}
-```
-
-Angular marks the type `ErrorDetails` as developer preview. `onViewError` can therefore change with a new Angular version. The package requires Angular 22.3.0 or later, below 22.4.0, see [Getting started](getting-started.md).
+Data2UI reports caught rendering errors through your web app's `ErrorHandler.handleError(error)`. A broken part reports an error on its first failure and whenever a retry fails. Automatic retries happen at most three times per minute in each panel.
 
 ## Connection
 
@@ -148,7 +119,7 @@ Angular marks the type `ErrorDetails` as developer preview. `onViewError` can th
 - If a stream ends that has already delivered a state, the first new attempt is silent. This applies to "No connection" and "Session expired". The message appears if this attempt fails too.
 - If such a stream lasted at least 10 s, the waiting time starts again at 1 s. A heartbeat alone does not count as a state.
 - The last state stays visible below the message. The message disappears with the next state.
-- With "No permission" and "Rejected request", the last state disappears. A new attempt follows only with a new token on the component, with another case ID or when the panel is created again. The message then disappears at once, and the placeholders appear.
+- With "No permission" and "Rejected request", the last state disappears. A new attempt follows when the component receives a new token, case ID or [context](getting-started.md#send-context-from-the-web-app), or when the panel is created again. The message then disappears at once, and the placeholders appear.
 - After a new token, the waiting time starts again at 1 s. In a tab in the background, the panel connects with the new token as soon as the tab is visible.
 - The panel does not notice when the function `accessToken` in `provideData2ui` would return a new token. It asks the function only before the next call. After "No permission" and "Rejected request", there is no next call. Use `[accessToken]` on the component if a new token must start the panel again.
 - Connection errors appear as a warning in the console (`Data2UI: connection interrupted`). The `ErrorHandler` does not get them.

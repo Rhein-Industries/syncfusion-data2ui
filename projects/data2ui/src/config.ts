@@ -1,6 +1,6 @@
 // A separate entry point without Syncfusion, so that even the start page can load it.
 import { InjectionToken, type Provider, type Type, inject } from '@angular/core';
-import type { Interceptor } from '@connectrpc/connect';
+import type { GrpcInterceptor } from '@ngx-grpc/core';
 import type { ChartTheme } from '@syncfusion/ej2-angular-charts';
 import type { DataOf, Kind } from './kinds';
 import type { SectionComponent } from './section';
@@ -25,7 +25,7 @@ export interface Data2uiLimits {
   entries: number;
   /** Longer texts are shortened. */
   characters: number;
-  /** A larger message from the backend is rejected before the browser reads it. */
+  /** A larger message from the backend is rejected before protobuf deserialization. */
   bytesPerMessage: number;
 }
 
@@ -64,10 +64,10 @@ export interface Data2uiConfig {
    * input, that one applies instead.
    */
   accessToken?: () => string | null | Promise<string | null>;
-  /** Further steps before every call, for example for your own headers. */
-  interceptors?: Interceptor[];
-  /** Your own `fetch`, for example with `credentials: 'include'` for cookies on another host. */
-  fetch?: typeof fetch;
+  /** Extra ngx-grpc interceptors for this panel, after the app's GRPC_INTERCEPTORS. */
+  interceptors?: GrpcInterceptor[];
+  /** Include credentials such as cookies on requests to another origin. */
+  withCredentials?: boolean;
   /** Limits that you leave out come from `DEFAULT_LIMITS`. */
   limits?: Partial<Data2uiLimits>;
   design?: Data2uiDesign;

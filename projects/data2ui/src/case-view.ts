@@ -1,6 +1,16 @@
-import { Component, ViewEncapsulation, computed, effect, inject, input, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ViewEncapsulation,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+} from '@angular/core';
 import { Broken } from './broken';
 import { CaseContent } from './case-content';
+import { Data2uiErrorBoundary } from './error-boundary';
 import { Data2uiFrame, SizeSwitch } from './frame';
 import type { CaseView } from './gen/rhein/data2ui/v1/data2ui_pb';
 import type { SendInput } from './section';
@@ -8,23 +18,25 @@ import type { SendInput } from './section';
 /** Like the panel, but without gRPC-Web: the data comes from outside. */
 @Component({
   selector: 'data2ui-case-view',
-  imports: [Broken, CaseContent, SizeSwitch],
+  imports: [Broken, CaseContent, Data2uiErrorBoundary, SizeSwitch],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   hostDirectives: [{ directive: Data2uiFrame, inputs: ['sizes', 'locked', 'size'], outputs: ['sizeChange'] }],
   // Nothing catches an error out here, so this template contains nothing that can fail.
   template: `
-    @boundary {
+    <ng-template [d2ErrorBoundary]="null">
       <d2-size-switch />
-    } @error {}
+    </ng-template>
     <!-- The loop rebuilds everything for each case. -->
     @for (id of ids(); track id) {
-      @boundary {
+      <ng-template [d2ErrorBoundary]="brokenAssistant">
         @if (view(); as view) {
           <d2-case-content [view]="view" [send]="send()" />
         }
-      } @error {
-        <d2-broken part="assistant" [data]="view()" (retry)="$reset()" />
-      }
+      </ng-template>
     }
+    <ng-template #brokenAssistant let-retry>
+      <d2-broken part="assistant" [data]="view()" (retry)="retry()" />
+    </ng-template>
   `,
   styleUrl: './data2ui.css',
   encapsulation: ViewEncapsulation.None,

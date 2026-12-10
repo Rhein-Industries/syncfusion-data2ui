@@ -9,6 +9,7 @@
       "@rhein/syncfusion-data2ui": ["./projects/data2ui/src/public-api.ts"],
       "@rhein/syncfusion-data2ui/*": ["./projects/data2ui/src/*.ts"]
     },
+    "strict": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,

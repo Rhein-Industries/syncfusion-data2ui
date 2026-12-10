@@ -1,5 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   Component,
   Injector,
   type Type,
@@ -14,6 +15,7 @@ import { create } from '@bufbuild/protobuf';
 import { MessageModule } from '@syncfusion/ej2-angular-notifications';
 import { Broken } from './broken';
 import { DATA2UI_CONFIG, injectTexts } from './config';
+import { Data2uiErrorBoundary } from './error-boundary';
 import { Data2uiFrame } from './frame';
 import {
   type CaseView,
@@ -30,7 +32,8 @@ import { TimePipe } from './time-pipe';
 /** The sections of a case. If one crashes, the others stay. */
 @Component({
   selector: 'd2-case-content',
-  imports: [Broken, MessageModule, NgComponentOutlet, TimePipe],
+  imports: [Broken, Data2uiErrorBoundary, MessageModule, NgComponentOutlet, TimePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown(); as view) {
       @if (view.outdated) {
@@ -43,7 +46,7 @@ import { TimePipe } from './time-pipe';
           <div class="d2-title" role="heading" [attr.aria-level]="design.headingLevel ?? 3">
             {{ title(section.content.case) }}
           </div>
-          @boundary {
+          <ng-template [d2ErrorBoundary]="brokenSection">
             <ng-container
               *ngComponentOutlet="
                 component(section.content.case);
@@ -51,9 +54,10 @@ import { TimePipe } from './time-pipe';
                 injector: injector
               "
             />
-          } @error {
-            <d2-broken part="section" [data]="section" (retry)="$reset()" />
-          }
+          </ng-template>
+          <ng-template #brokenSection let-retry>
+            <d2-broken part="section" [data]="section" (retry)="retry()" />
+          </ng-template>
         </section>
       } @empty {
         <p class="d2-note">{{ texts.empty }}</p>

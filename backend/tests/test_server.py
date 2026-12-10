@@ -1,18 +1,22 @@
 """Checks what the contract promises: the sign-in, the errors, the limits and the heartbeat."""
 
 import asyncio
+from base64 import b64decode
 from types import SimpleNamespace
 
 import pytest
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 from protobuf import Oneof
+from protobuf.wkt import Any
 
 from data2ui_backend import server
 from data2ui_backend.auth import current_person
 from data2ui_backend.demo import steps, view
+from data2ui_backend.grpc_web_text import with_grpc_web_text
 from data2ui_backend.server import Data2UiBackend
 from data2ui_backend.store import CaseStore
+from rhein.data2ui.v1.data2ui_connect import Data2UiServiceASGIApplication
 from rhein.data2ui.v1.data2ui_pb import (
     Feedback,
     FeedbackInput,
@@ -71,15 +75,54 @@ def test_without_a_known_token_nobody_is_signed_in(headers):
     assert code_of(lambda: current_person(context(**headers))) == Code.UNAUTHENTICATED
 
 
-def test_guest_has_no_permission():
+@pytest.mark.parametrize(
+    "app_context",
+    [None, Any(type_url="type.googleapis.com/example.Context", value=b"untrusted application data")],
+)
+def test_guest_has_no_permission(app_context):
     # Without the fixture, so with the real `current_person` and the real `may_see`.
     guest = context(authorization="Bearer demo-token-guest")
 
     async def watch():
-        stream = Data2UiBackend(CaseStore()).watch_case(WatchCaseRequest(case_id="A"), guest)
+        request = WatchCaseRequest(case_id="A", context=app_context)
+        stream = Data2UiBackend(CaseStore()).watch_case(request, guest)
         await anext(stream)
 
     assert code_of(lambda: asyncio.run(watch())) == Code.PERMISSION_DENIED
+
+
+def test_malformed_grpc_web_text_returns_invalid_argument(backend):
+    async def call():
+        request = iter(
+            [
+                {"type": "http.request", "body": b"***", "more_body": True},
+                {"type": "http.request", "body": b"!", "more_body": False},
+            ]
+        )
+        response = []
+
+        async def receive():
+            return next(request, {"type": "http.disconnect"})
+
+        async def send(message):
+            response.append(message)
+
+        app = with_grpc_web_text(Data2UiServiceASGIApplication(backend))
+        await app(
+            {
+                "type": "http",
+                "path": "/rhein.data2ui.v1.Data2UiService/WatchCase",
+                "method": "POST",
+                "headers": [(b"content-type", b"application/grpc-web-text")],
+            },
+            receive,
+            send,
+        )
+        return response
+
+    headers, body = asyncio.run(call())
+    assert (b"content-type", b"application/grpc-web-text") in headers["headers"]
+    assert b"grpc-status: 3\r\n" in b64decode(body["body"])
 
 
 def test_first_answer_comes_at_once_and_an_unknown_case_is_empty(backend):

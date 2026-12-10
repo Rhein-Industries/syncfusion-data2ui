@@ -1,18 +1,22 @@
 import { ChangeDetectionStrategy, Component, ErrorHandler, type Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { create } from '@bufbuild/protobuf';
-import { Code, ConnectError } from '@connectrpc/connect';
+import { StringValueSchema } from '@bufbuild/protobuf/wkt';
+import { RpcError, StatusCode } from 'grpc-web';
 import { expect, test, vi } from 'vitest';
 import { CaseConnection } from './case-connection';
 import { Data2uiCasePanel } from './case-panel';
 import { Data2uiClient } from './client';
 import { provideData2ui } from './config';
+import { type Data2uiContext, createData2uiContext } from './context';
 import { exampleView } from './examples';
 import { type CaseView, CaseViewSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
+import type { OperatorInput } from './section';
 
 const END = Symbol('end');
 interface Stream {
   caseId: string;
+  context?: Data2uiContext;
   /** The panel's own token at the moment the stream was opened. */
   token: string | null | undefined;
   signal: AbortSignal;
@@ -24,11 +28,13 @@ interface Stream {
 /** Stands in for the backend: the test decides what each stream delivers. */
 class FakeClient {
   readonly streams: Stream[] = [];
-  readonly submit = vi.fn(async () => {});
+  readonly submit = vi.fn(
+    async (_caseId: string, _sectionId: string, _input: OperatorInput, _context?: Data2uiContext) => {},
+  );
   /** The panel replaces this function, as it does with the real client. */
   accessToken: () => string | null | undefined = () => undefined;
 
-  async *watch(caseId: string, signal: AbortSignal): AsyncGenerator<CaseView | null> {
+  async *watch(caseId: string, signal: AbortSignal, context?: Data2uiContext): AsyncGenerator<CaseView | null> {
     const events: (() => CaseView | null | typeof END)[] = [];
     let wake = () => {};
     const add = (event: () => CaseView | null | typeof END) => {
@@ -40,7 +46,15 @@ class FakeClient {
         throw error;
       });
     const token = this.accessToken();
-    this.streams.push({ caseId, token, signal, push: (view) => add(() => view), fail, end: () => add(() => END) });
+    this.streams.push({
+      caseId,
+      context,
+      token,
+      signal,
+      push: (view) => add(() => view),
+      fail,
+      end: () => add(() => END),
+    });
     signal.addEventListener('abort', () => fail(new Error('aborted')));
     for (;;) {
       while (events.length) {
@@ -55,10 +69,11 @@ class FakeClient {
 
 @Component({
   imports: [Data2uiCasePanel],
-  template: `<data2ui-case-panel [caseId]="caseId()" [accessToken]="accessToken()" />`,
+  template: `<data2ui-case-panel [caseId]="caseId()" [context]="context()" [accessToken]="accessToken()" />`,
 })
 class Host {
   readonly caseId = signal('A');
+  readonly context = signal<Data2uiContext | null | undefined>(undefined);
   readonly accessToken = signal('token-1');
 }
 
@@ -72,7 +87,7 @@ let client: FakeClient;
 const checked = vi.fn();
 @Component({
   imports: [Data2uiCasePanel],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.Default,
   template: `<data2ui-case-panel caseId="A" />{{ check() }}`,
 })
 class EagerHost {
@@ -119,6 +134,44 @@ test('another case closes the old connection and opens a new one', async () => {
   expect(page.textContent).not.toContain('No connection');
 });
 
+test('a new context replaces the assessment and applies to watches and operator inputs', async () => {
+  const { client, host, page, settle } = await start();
+  const partContext = (partId: string) => createData2uiContext(StringValueSchema, { value: partId });
+  const first = partContext('part-a');
+  host.context.set(first);
+  await settle();
+  expect(client.streams[0].signal.aborted).toBe(true);
+  expect(client.streams[1].context).toEqual(first);
+  client.streams[1].push(briefing('A'));
+  await settle();
+  expect(page.textContent).toContain('The review queue has been above its limit');
+
+  host.context.set(partContext('part-a'));
+  await settle();
+  expect(client.streams).toHaveLength(2);
+
+  const second = partContext('part-b');
+  host.context.set(second);
+  await settle();
+  const active = client.streams[2];
+  expect(client.streams[1].signal.aborted).toBe(true);
+  expect(active.caseId).toBe('A');
+  expect(active.context).toEqual(second);
+  expect(page.textContent).not.toContain('The review queue has been above its limit');
+
+  active.push(create(CaseViewSchema, { ...exampleView('nextSteps'), caseId: 'A' }));
+  await settle();
+  page.querySelectorAll<HTMLInputElement>('d2-next-steps input[type=checkbox]')[1].click();
+  await settle();
+  expect(client.submit).toHaveBeenCalledOnce();
+  expect(client.submit).toHaveBeenCalledWith(
+    'A',
+    'nextSteps',
+    expect.objectContaining({ case: 'step', value: expect.objectContaining({ stepId: 'b', done: true }) }),
+    second,
+  );
+});
+
 test('a new token ends the running stream and opens a new one at once, while the current state stays', async () => {
   const { client, host, page, settle } = await start();
   client.streams[0].push(briefing('A'));
@@ -151,7 +204,7 @@ test('without permission, nothing stays on screen and no new attempt follows', a
   const { client, page, settle } = await start();
   client.streams[0].push(briefing('A'));
   await settle();
-  client.streams[0].fail(new ConnectError('no', Code.PermissionDenied));
+  client.streams[0].fail(new RpcError(StatusCode.PERMISSION_DENIED, 'no', {}));
   await settle(1_400);
   expect(page.textContent).toContain('You do not have permission to see this case.');
   expect(page.textContent).not.toContain('The review queue has been above its limit');
@@ -160,7 +213,7 @@ test('without permission, nothing stays on screen and no new attempt follows', a
 
 test('after "no permission", a new token starts the panel again and the message disappears', async () => {
   const { client, host, page, settle } = await start();
-  client.streams[0].fail(new ConnectError('no', Code.PermissionDenied));
+  client.streams[0].fail(new RpcError(StatusCode.PERMISSION_DENIED, 'no', {}));
   await settle();
   expect(page.textContent).toContain('You do not have permission to see this case.');
 
@@ -186,15 +239,15 @@ test('when a running connection ends, the first new attempt is silent', async ()
   expect(page.textContent).not.toContain('No connection');
 
   // If the new attempt fails too, the operator is told. The last state stays on screen.
-  client.streams[1].fail(new ConnectError('gone', Code.Unavailable));
-  await settle();
-  expect(page.textContent).toContain('No connection to the assistant.');
+  client.streams[1].fail(new RpcError(StatusCode.UNAVAILABLE, 'gone', {}));
+  // The Syncfusion Message initializes on its own timer, outside Angular's render cycle.
+  await vi.waitFor(() => expect(page.textContent).toContain('No connection to the assistant.'));
   expect(page.textContent).toContain('The review queue has been above its limit');
 });
 
 test('an overloaded backend gets a long pause', async () => {
   const { client, page, settle } = await start();
-  client.streams[0].fail(new ConnectError('too much', Code.ResourceExhausted));
+  client.streams[0].fail(new RpcError(StatusCode.RESOURCE_EXHAUSTED, 'too much', {}));
   await settle(1_600);
   expect(page.textContent).toContain('The assistant is overloaded.');
   expect(client.streams).toHaveLength(1);
@@ -204,20 +257,19 @@ test('when the token expires, the panel reconnects silently', async () => {
   const { page, settle } = await start();
   client.streams[0].push(briefing('A'));
   await settle();
-  client.streams[0].fail(new ConnectError('expired', Code.Unauthenticated));
+  client.streams[0].fail(new RpcError(StatusCode.UNAUTHENTICATED, 'expired', {}));
   await settle(1_400);
   expect(client.streams).toHaveLength(2);
   expect(page.textContent).not.toContain('session');
 
   // If the new attempt fails at sign-in too, the operator is told.
-  client.streams[1].fail(new ConnectError('expired', Code.Unauthenticated));
-  await settle();
-  expect(page.textContent).toContain('Your session has expired. Please sign in again.');
+  client.streams[1].fail(new RpcError(StatusCode.UNAUTHENTICATED, 'expired', {}));
+  await vi.waitFor(() => expect(page.textContent).toContain('Your session has expired. Please sign in again.'));
 });
 
 test('after "session expired", a new token reconnects without waiting for the long pause', async () => {
   const { client, host, page, settle } = await start();
-  client.streams[0].fail(new ConnectError('expired', Code.Unauthenticated));
+  client.streams[0].fail(new RpcError(StatusCode.UNAUTHENTICATED, 'expired', {}));
   // Longer than a short pause can last: without a new token, the panel would go on waiting.
   await settle(1_600);
   expect(page.textContent).toContain('Your session has expired. Please sign in again.');

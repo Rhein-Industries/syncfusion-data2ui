@@ -6,21 +6,21 @@
 
 Your web app needs these packages. The package lists them as peer dependencies.
 
-| Package                                                                             | Version                       |
-| ----------------------------------------------------------------------------------- | ----------------------------- |
-| `@angular/core`, `@angular/common`                                                  | 22.3.0 or later, below 22.4.0 |
-| `@syncfusion/ej2-angular-buttons`, `-charts`, `-grids`, `-inputs`, `-notifications` | ^35.2.12                      |
-| `@bufbuild/protobuf`                                                                | ^2.17.0                       |
-| `@connectrpc/connect`, `@connectrpc/connect-web`                                    | ^2.3.2                        |
-
-The range for Angular is narrow. The package catches crashes with `@boundary`. Angular marks the related type `ErrorDetails` as developer preview. Angular 22.4 needs a new version of the package.
+| Package                                                           | Version                       |
+| ----------------------------------------------------------------- | ----------------------------- |
+| `@angular/core`, `@angular/common`                                | `~21.2.5 \|\| ^22.0.0`        |
+| `@syncfusion/ej2-angular-buttons`, `-charts`, `-grids`, `-inputs` | `~32.2.7`                     |
+| `@syncfusion/ej2-angular-notifications`                           | `~32.2.3`                     |
+| `@bufbuild/protobuf`                                              | `^2.17.0`                     |
+| `@ngx-grpc/common`, `@ngx-grpc/core`, `@ngx-grpc/grpc-web-client` | `3.1.2`                       |
+| `grpc-web`, `google-protobuf`, `rxjs`                             | `^1.5.0`, `^3.21.4`, `^7.8.0` |
 
 ## Install
 
-The package is the file `rhein-syncfusion-data2ui-0.1.0.tgz`. In the repository, `npm run build` creates it in the folder `dist`.
+The package is the file `rhein-syncfusion-data2ui-0.2.0.tgz`. In the repository, `npm run build` creates it in the folder `dist`.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.1.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.2.0.tgz
 ```
 
 - If your web app lacks a package from the table above, install it as well.
@@ -74,9 +74,8 @@ Load the page with the panel only when someone opens it:
 1. Save the component in its own file, for example `case-page.ts`.
 2. Add it to the routes with `loadComponent`: `{ path: 'case/:caseId', loadComponent: () => import('./case-page').then((m) => m.CasePage) }`.
 3. If the case ID comes from the route, as it does here, set up the router with `withComponentInputBinding()`. The router then fills `caseId`.
-4. Never import from `@rhein/syncfusion-data2ui` in files of the start page. `app.config.ts` imports only from `@rhein/syncfusion-data2ui/config`.
 
-The reason: `@rhein/syncfusion-data2ui` contains Syncfusion code for Button, CheckBox, Grid, Rating, TextArea, Message and Skeleton. If the start page imports from it, the browser loads this code at startup. With `loadComponent`, the browser loads it together with the page of the panel. The package loads the chart itself, and only when a case has measurements.
+Keep the panel component import in the route component to let the build defer its code. The package loads the chart when a case has measurements.
 
 ## Pass the token
 
@@ -105,7 +104,7 @@ Use the input when a panel must react to a new token at once, and the function w
 
 ## Configure once
 
-You configure the address of the backend and the app-wide token once, in `app.config.ts`. Import only from `@rhein/syncfusion-data2ui/config` there: this entry point contains no Syncfusion code. `provideData2ui` takes an object or a function. Inside the function you can use `inject`.
+Configure the address of the backend and the app-wide token in `app.config.ts`. `provideData2ui` takes an object or a function. Inside the function you can use `inject`.
 
 ```ts
 import { type ApplicationConfig, Injectable, inject, signal } from '@angular/core';
@@ -131,14 +130,79 @@ export const appConfig: ApplicationConfig = {
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
 | `baseUrl`      | address of the gRPC-Web endpoint                                                                                                                                                                             | the host of the web app                |
 | `accessToken`  | function that returns the token of the signed-in person, also as a promise. The package calls it before every call and sends `Authorization: Bearer <token>`. `[accessToken]` on the component wins over it. | no token, unless the component has one |
-| `interceptors` | further steps before every call, for example for your own headers                                                                                                                                            | none                                   |
-| `fetch`        | your own `fetch`, for example with `credentials: 'include'` for cookies on another host                                                                                                                      | the `fetch` of the browser             |
+| `interceptors` | passes an array of `GrpcInterceptor` values from `@ngx-grpc/core`, for example to attach custom metadata to calls                                                                                            | uses any app-wide `GRPC_INTERCEPTORS`  |
+| `withCredentials` | sends credentials such as cookies to a backend on another origin                                                                                                                                          | uses `GRPC_WEB_CLIENT_DEFAULT_SETTINGS.withCredentials` if configured |
 | `limits`       | limits for rate and volume, see [Limits and crashes](limits.md)                                                                                                                                              | the default values                     |
 | `design`       | order, titles and your own components, see [Changing the design](design.md)                                                                                                                                  | the look of the package                |
 | `texts`        | the texts that the package shows to the operator, see "Language" below                                                                                                                                       | English                                |
 | `locale`       | language tag for dates and times, for example `de-CH`                                                                                                                                                        | the browser decides                    |
 
 You can also put `provideData2ui` into the `providers` of a component. It then applies only to this place. The place inherits everything it does not set itself from further out, for example from `app.config.ts`. Use a single `provideData2ui` per place.
+
+Data2UI can create its gRPC-Web client from `provideData2ui` alone. If your app already provides ngx-grpc services, Data2UI also uses its `GRPC_INTERCEPTORS`, `GRPC_CLIENT_FACTORY` and `GRPC_WEB_CLIENT_DEFAULT_SETTINGS`. The panel uses gRPC-Web text mode for streaming.
+
+When upgrading from 0.1.0, migrate custom request interceptors to ngx-grpc's `GrpcInterceptor` type. If your previous `fetch` override sent cookies to the backend on a different origin, set `withCredentials: true`.
+
+## Send context from the web app
+
+The web app can tell the backend what the operator is viewing, such as the selected item or current route. Define a Protobuf message for the app and backend to share:
+
+```proto
+syntax = "proto3";
+
+package example.review.v1;
+
+message ReviewContext {
+  string selected_item_id = 1;
+  string route = 2;
+}
+```
+
+Generate your TypeScript schema with Protobuf-ES v2 (`protoc-gen-es`, `target=ts`). Pass the schema and typed values to `createData2uiContext`, and bind the result to the panel:
+
+```ts
+import { Component, computed, input } from '@angular/core';
+import { createData2uiContext, Data2uiCasePanel } from '@rhein/syncfusion-data2ui';
+import { ReviewContextSchema } from './gen/example/review/v1/review_context_pb';
+
+@Component({
+  selector: 'app-case-review',
+  imports: [Data2uiCasePanel],
+  template: `<data2ui-case-panel [caseId]="caseId()" [context]="panelContext()" />`,
+  host: { style: 'display: block; height: 400px' },
+})
+export class CaseReview {
+  readonly caseId = input.required<string>();
+  readonly selectedItemId = input.required<string>();
+  readonly route = input.required<string>();
+
+  protected readonly panelContext = computed(() =>
+    createData2uiContext(ReviewContextSchema, {
+      selectedItemId: this.selectedItemId(),
+      route: this.route(),
+    }),
+  );
+}
+```
+
+If your app already generates messages with `google-protobuf`, pass the same message's binary payload in a Protobuf `Any`. Use your generated class for the inner message:
+
+```ts
+import { create } from '@bufbuild/protobuf';
+import { AnySchema } from '@bufbuild/protobuf/wkt';
+import { ReviewContext } from './gen/example/review/v1/review_context_pb';
+
+function packContext(message: ReviewContext) {
+  return create(AnySchema, {
+    typeUrl: 'type.googleapis.com/example.review.v1.ReviewContext',
+    value: message.serializeBinary(),
+  });
+}
+```
+
+The bound `Data2uiContext` is a Protobuf `Any`. The panel sends it in the request body of `WatchCase` and `SubmitInput`. Your web app controls rendering and navigation. See [Reading context](backend.md#reading-context) for decoding and validation on the backend.
+
+Changing the context starts a fresh stream for the same case and clears the previous assessment. The panel keeps its size. A value with the same type URL and bytes keeps the current stream. Pass `null` or `undefined` to clear context, or omit the binding when context is unnecessary.
 
 ## Language
 
@@ -184,11 +248,11 @@ If a proxy forwards the calls, it routes the path `/rhein.data2ui.v1.Data2UiServ
 
 ## The four entry points
 
-The package has four entry points. Each place imports only from the one it needs.
+The package provides four import paths. This table shows the usual imports for each path.
 
 | Import from                          | Contains                                                                                                                                                                                                                                                                                                             | For                                                     |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel`, `Data2uiCaseView`, `Data2uiFrame`; the types `Data2uiSize`, `Data2uiSizes`, `Dimensions`, `Kind`, `OperatorInput`, `SendInput`; from the contract `CaseView`, `CaseViewSchema`, `Section`, `SectionSchema`, `SubmitInputRequest`, `SubmitInputRequestSchema`, `Data2UiService`, `Tickets_Status` | the page with the panel                                 |
+| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel`, `Data2uiCaseView`, `Data2uiFrame`, `createData2uiContext`; the types `Data2uiContext`, `Data2uiSize`, `Data2uiSizes`, `Dimensions`, `Kind`, `OperatorInput`, `SendInput`; from the contract `CaseView`, `CaseViewSchema`, `Section`, `SectionSchema`, `SubmitInputRequest`, `SubmitInputRequestSchema`, `Data2UiService`, `Tickets_Status` | the page with the panel                                 |
 | `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `ENGLISH`, `GERMAN`, `DATA2UI_CONFIG`, `DEFAULT_LIMITS`, `resolveLimits`, `injectTexts`; the types `Data2uiConfig`, `Data2uiLimits`, `Data2uiDesign`, `Data2uiTexts`                                                                                                                               | settings, also on the start page                        |
 | `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, `TimePipe`, `asHtml`, `failureText`, `InputFailedError`, `TooManyInputsError`; the types `SectionInput`, `OperatorInput`, `SendInput`, `DataOf`, `Kind`                                                                                                                            | your own sections, see [Changing the design](design.md) |
 | `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                                                                                                                                                                            | example data for each data type, for tests              |

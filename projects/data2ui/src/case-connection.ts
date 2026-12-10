@@ -1,10 +1,23 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, NgZone, type OnInit, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  NgZone,
+  type OnInit,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { MessageModule, SkeletonModule } from '@syncfusion/ej2-angular-notifications';
 import { Broken } from './broken';
 import { CaseContent } from './case-content';
 import { Data2uiClient, type Problem, problemOf } from './client';
 import { type Data2uiTexts, injectTexts } from './config';
+import type { Data2uiContext } from './context';
+import { Data2uiErrorBoundary } from './error-boundary';
 import type { CaseView } from './gen/rhein/data2ui/v1/data2ui_pb';
 import { injectLimits, latest } from './limits';
 import type { SendInput } from './section';
@@ -32,7 +45,8 @@ const FINAL: readonly Problem[] = ['denied', 'rejected'];
 /** The connection to one case. Stays up to date and reconnects after an interruption. */
 @Component({
   selector: 'd2-case-connection',
-  imports: [Broken, CaseContent, MessageModule, SkeletonModule],
+  imports: [Broken, CaseContent, Data2uiErrorBoundary, MessageModule, SkeletonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [Data2uiClient],
   template: `
     @if (problem(); as problem) {
@@ -42,11 +56,12 @@ const FINAL: readonly Problem[] = ['denied', 'rejected'];
     }
     @if (view(); as view) {
       <!-- If the display crashes, the connection stays. The next state tries again. -->
-      @boundary {
+      <ng-template [d2ErrorBoundary]="brokenAssistant">
         <d2-case-content [view]="view" [send]="send" />
-      } @error {
-        <d2-broken part="assistant" [data]="view" (retry)="$reset()" />
-      }
+      </ng-template>
+      <ng-template #brokenAssistant let-retry>
+        <d2-broken part="assistant" [data]="view" (retry)="retry()" />
+      </ng-template>
     } @else if (!problem()) {
       <div aria-busy="true" [attr.aria-label]="texts.loading">
         <ejs-skeleton width="40%" height="20px" />
@@ -57,8 +72,9 @@ const FINAL: readonly Problem[] = ['denied', 'rejected'];
   host: { class: 'd2-view' },
 })
 export class CaseConnection implements OnInit {
-  /** Never changes: another case gets a new connection. */
+  /** A new case ID or context gets a new connection. */
   readonly caseId = input.required<string>();
+  readonly context = input<Data2uiContext>();
   readonly accessToken = input<string | null>();
 
   private readonly client = inject(Data2uiClient);
@@ -73,7 +89,10 @@ export class CaseConnection implements OnInit {
   protected readonly final = FINAL;
   protected readonly view = signal<CaseView | null>(null);
   protected readonly problem = signal<Problem | null>(null);
-  protected readonly send: SendInput = (sectionId, value) => this.client.submit(this.caseId(), sectionId, value);
+  protected readonly send: SendInput = async (sectionId, value) => {
+    if (this.closed.signal.aborted) throw new Error('The case connection is closed.');
+    return this.client.submit(this.caseId(), sectionId, value, this.context());
+  };
 
   constructor() {
     this.client.accessToken = () => this.accessToken();
@@ -88,10 +107,10 @@ export class CaseConnection implements OnInit {
 
   ngOnInit(): void {
     // Outside the zone, Angular does not check the whole page for every message.
-    this.zone.runOutsideAngular(() => void this.follow(this.caseId(), this.closed.signal));
+    this.zone.runOutsideAngular(() => void this.follow(this.caseId(), this.closed.signal, this.context()));
   }
 
-  private async follow(caseId: string, closed: AbortSignal): Promise<void> {
+  private async follow(caseId: string, closed: AbortSignal, context: Data2uiContext | undefined): Promise<void> {
     // The brake sits in front of the first signal: a state that is not drawn costs next to nothing.
     const show = latest<CaseView>((view) => this.view.set(view), this.limits.redrawsPerSecond);
     closed.addEventListener('abort', () => show.cancel());
@@ -118,7 +137,7 @@ export class CaseConnection implements OnInit {
       let delivered = false;
       let problem: Problem = 'offline';
       try {
-        for await (const view of this.client.watch(caseId, attempt.signal)) {
+        for await (const view of this.client.watch(caseId, attempt.signal, context)) {
           silence.restart();
           if (!view) continue;
           delivered = true;
