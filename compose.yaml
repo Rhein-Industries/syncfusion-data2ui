@@ -1,10 +1,10 @@
-# Startet die Demo: docker compose up --build, danach http://localhost:8080
+# Starts the demo: docker compose up --build, then http://localhost:8080
 services:
   demo:
     build:
       context: .
       args:
-        # Leer heisst: ohne Schlüssel bauen, mit Testbanner von Syncfusion.
+        # Empty means: build without a key, with the trial banner from Syncfusion.
         SYNCFUSION_LICENSE: ${SYNCFUSION_LICENSE:-}
     ports:
       - "8080:8080"

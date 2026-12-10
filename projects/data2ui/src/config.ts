@@ -1,28 +1,31 @@
-// Eigener Einstieg ohne Syncfusion, damit schon die Startseite ihn laden kann.
+// A separate entry point without Syncfusion, so that even the start page can load it.
 import { InjectionToken, type Provider, type Type, inject } from '@angular/core';
 import type { Interceptor } from '@connectrpc/connect';
 import type { ChartTheme } from '@syncfusion/ej2-angular-charts';
 import type { DataOf, Kind } from './kinds';
 import type { SectionComponent } from './section';
+import { type Data2uiTexts, ENGLISH } from './texts';
+
+export { type Data2uiTexts, ENGLISH, GERMAN } from './texts';
 
 /**
- * Schützt die Seite vor zu vielen oder zu grossen Daten. Jeder Wert muss grösser als 0 sein;
- * `Infinity` hebt eine Grenze auf. Das Backend muss sich selbst schützen.
+ * Protects the page from data that arrives too often or is too large. Every value must be greater than
+ * 0; `Infinity` removes a limit. The backend has to protect itself.
  */
 export interface Data2uiLimits {
-  /** So oft zeichnet ein Panel höchstens neu. Der neueste Stand gewinnt immer. */
+  /** A panel redraws at most this often. The newest state always wins. */
   redrawsPerSecond: number;
-  /** So viele Eingaben sendet ein Panel höchstens. */
+  /** A panel sends at most this many inputs. */
   inputsPerMinute: number;
-  /** So oft darf der Assistent die Grösse eines Panels höchstens ändern. */
+  /** The assistant may change the size of a panel at most this often. */
   sizeChangesPerMinute: number;
-  /** Mehr Abschnitte erscheinen nicht. */
+  /** Sections beyond this number do not appear. */
   sections: number;
-  /** Längere Listen werden gekürzt. */
+  /** Longer lists are shortened. */
   entries: number;
-  /** Längere Texte werden gekürzt. */
+  /** Longer texts are shortened. */
   characters: number;
-  /** Eine grössere Nachricht des Backends wird abgewiesen, bevor der Browser sie liest. */
+  /** A larger message from the backend is rejected before the browser reads it. */
   bytesPerMessage: number;
 }
 
@@ -37,42 +40,50 @@ export const DEFAULT_LIMITS: Readonly<Data2uiLimits> = {
 };
 
 export interface Data2uiDesign {
-  /** Welche Abschnitte erscheinen und in welcher Reihenfolge. Was fehlt, bleibt verborgen. */
+  /** Which sections appear, and in which order. A data type that is missing here stays hidden. */
   sections?: readonly Kind[];
-  /** Eigene Titel. */
+  /** Your own titles. They take precedence over `titles` in `texts`. */
   titles?: Partial<Record<Kind, string>>;
-  /** Ebene der Titel in der Gliederung der Seite, wie bei h2 bis h6. Ohne Angabe 3. */
+  /** Level of the titles in the outline of the page, as with h2 to h6. The default is 3. */
   headingLevel?: 2 | 3 | 4 | 5 | 6;
-  /** Eigene Komponenten. */
+  /** Your own components. */
   components?: { [K in Kind]?: Type<SectionComponent<DataOf<K>>> };
   /**
-   * Linie, Gitter und Tooltip des Diagramms: Syncfusion zeichnet sie nach einem eigenen Chart-Theme,
-   * nicht nach dem CSS. Nur die Achsenbeschriftung übernimmt Schrift und Textfarbe von ihrer Stelle.
+   * Line, grid and tooltip of the chart: Syncfusion draws them according to a separate chart theme,
+   * not according to the CSS. Only the axis labels take font and text color from the place they are in.
    */
   chart?: { theme?: ChartTheme; color?: string };
 }
 
 export interface Data2uiConfig {
-  /** Adresse des gRPC-Web-Endpunkts. Ohne Angabe der Host der Web-App. */
+  /** Address of the gRPC-Web endpoint. The default is the host of the web app. */
   baseUrl?: string;
-  /** Liefert das Token der angemeldeten Person. Wird vor jedem Aufruf neu gefragt. */
+  /**
+   * Returns the token of the signed-in person. The panel asks again before every call and sends the
+   * token as `Authorization: Bearer …`; `null` means: send none. If a panel has its own `accessToken`
+   * input, that one applies instead.
+   */
   accessToken?: () => string | null | Promise<string | null>;
-  /** Weitere Schritte vor jedem Aufruf, etwa für eigene Header. */
+  /** Further steps before every call, for example for your own headers. */
   interceptors?: Interceptor[];
-  /** Eigenes `fetch`, etwa mit `credentials: 'include'` für Cookies auf einem anderen Host. */
+  /** Your own `fetch`, for example with `credentials: 'include'` for cookies on another host. */
   fetch?: typeof fetch;
-  /** Was fehlt, kommt aus DEFAULT_LIMITS. */
+  /** Limits that you leave out come from `DEFAULT_LIMITS`. */
   limits?: Partial<Data2uiLimits>;
   design?: Data2uiDesign;
+  /** What the package says to the operator. Use `GERMAN` or your own texts; the rest stays English. */
+  texts?: Partial<Data2uiTexts>;
+  /** Language tag for dates and times, such as `de-CH`. Without it, the browser decides. */
+  locale?: string;
 }
 
-/** Die Einstellungen, die an einer Stelle gelten. Gesetzt werden sie mit `provideData2ui`. */
+/** The settings that apply at a place. You set them with `provideData2ui`. */
 export const DATA2UI_CONFIG = new InjectionToken<Data2uiConfig>('DATA2UI_CONFIG', { factory: () => ({}) });
 
 /**
- * Stellt Data2UI ein: in `app.config.ts` für die ganze App, in den `providers` einer Komponente nur
- * für diese Stelle. Eine Stelle übernimmt alles, was sie nicht selbst angibt, von weiter aussen.
- * Mit einer Funktion statt eines Objekts lässt sich `inject` verwenden.
+ * Configures Data2UI: in `app.config.ts` for the whole app, in the `providers` of a component only for
+ * that place. A place inherits everything it does not set itself from further out. If you pass a
+ * function instead of an object, you can use `inject` in it.
  */
 export function provideData2ui(config: Data2uiConfig | (() => Data2uiConfig)): Provider {
   return {
@@ -89,6 +100,7 @@ function merge(outer: Data2uiConfig, own: Data2uiConfig): Data2uiConfig {
     ...outer,
     ...own,
     limits: { ...outer.limits, ...own.limits },
+    texts: { ...outer.texts, ...own.texts },
     design: {
       ...outer.design,
       ...own.design,
@@ -99,14 +111,17 @@ function merge(outer: Data2uiConfig, own: Data2uiConfig): Data2uiConfig {
   };
 }
 
-/** Alle Grenzen mit gültigen Werten. Ein ungültiger Wert wird gemeldet und durch den Standard ersetzt. */
+/** The texts that apply at this place. */
+export const injectTexts = (): Data2uiTexts => ({ ...ENGLISH, ...inject(DATA2UI_CONFIG).texts });
+
+/** All limits with valid values. An invalid value is reported and replaced by the default. */
 export function resolveLimits(limits: Partial<Data2uiLimits> = {}): Data2uiLimits {
   const resolved = { ...DEFAULT_LIMITS };
   for (const name of Object.keys(DEFAULT_LIMITS) as (keyof Data2uiLimits)[]) {
     const value = limits[name];
     if (value === undefined) continue;
     if (typeof value === 'number' && value > 0) resolved[name] = value;
-    else console.warn(`Data2UI: Die Grenze ${name} = ${value} ist ungültig. Es gilt ${DEFAULT_LIMITS[name]}.`);
+    else console.warn(`Data2UI: The limit ${name} = ${value} is invalid. Using ${DEFAULT_LIMITS[name]}.`);
   }
   return resolved;
 }

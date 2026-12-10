@@ -1,4 +1,4 @@
 import { defineConfig } from 'vitest/config';
 
-// Syncfusion liefert ES-Module, kennzeichnet sie aber nicht so. Darum muss Vitest sie selbst laden.
+// Syncfusion ships ES modules but does not mark them as such. So Vitest has to load them itself.
 export default defineConfig({ test: { server: { deps: { inline: [/@syncfusion/] } } } });

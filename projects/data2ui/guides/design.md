@@ -1,25 +1,25 @@
-# Design anpassen
+# Changing the design
 
-Du passt das Aussehen des Panels an deine Web-App an. Die Anleitung beginnt mit dem, was ohne Zutun gilt, und geht dann von der leichtesten zur tiefsten Anpassung. Alles gilt gleich für `data2ui-case-panel` und `data2ui-case-view`. Am Backend ändert sich nichts. Die Demo zeigt ein Beispiel unter «Beispiele», «Design anpassen».
+This guide shows how to adapt the look of the panel to your web app. It starts with what applies by default, and then goes from the lightest change to the deepest. Everything applies equally to `data2ui-case-panel` and `data2ui-case-view`. Nothing changes in the backend. The demo shows a sample at `/samples/design`.
 
-## Was ohne Zutun gilt
+## What applies by default
 
-Dein Syncfusion-Theme gilt im Panel, ohne dass du etwas tust. Das Paket bringt kein Theme mit und verwendet gewöhnliche Syncfusion-Komponenten: Card für jeden Abschnitt, dazu CheckBox, Grid, Badge, Rating, TextArea, Button, Message und Skeleton. Ihre Farben, Schriften und Radien kommen aus deinem Theme. Texte, die Syncfusion selbst erzeugt, folgen deiner Spracheinstellung. Welche Styles dein Theme enthalten muss, steht in [Einbauen](einbauen.md).
+Your Syncfusion theme applies inside the panel without any work on your side. The package brings no theme of its own and uses ordinary Syncfusion components: a Card for each section, plus CheckBox, Grid, Badge, Rating, TextArea, Button, Message and Skeleton. Their colors, fonts and radii come from your theme. Texts that Syncfusion creates itself follow your language setting for Syncfusion. [Getting started](getting-started.md) lists the styles that your theme must contain.
 
-Briefing, Angaben und Verlauf sind HTML ohne Syncfusion. Sie erben Schrift und Farbe der Card. Die Ausnahme ist das Diagramm: Nur seine Beschriftung übernimmt Schrift und Textfarbe der Stelle, an der es steht. Alles andere stellst du im Abschnitt «Diagramm» ein.
+Briefing, facts and history are HTML without Syncfusion. They inherit the font and color of the Card. The exception is the chart: only its labels take the font and text color of the place where it stands. You set everything else as described under "Chart".
 
-## CSS-Variablen
+## CSS variables
 
-Abstände, Titelgrösse und zwei Farben setzt du mit CSS-Variablen. Setze sie auf dem Panel oder auf einem Element darum herum.
+You set spacing, title size and two colors with CSS variables. Set them on the panel or on an element around it.
 
-| Variable                    | Standard                     | Wirkung                                                                                           |
-| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------- |
-| `--d2-gap`                  | `16px`                       | Abstand zwischen den Abschnitten                                                                  |
-| `--d2-padding`              | `16px`                       | Innenabstand jedes Abschnitts                                                                     |
-| `--d2-title-size`           | `15px`                       | Schriftgrösse der Titel                                                                           |
-| `--d2-muted`                | Textfarbe mit 72 % Deckkraft | Farbe der Nebentexte: Hinweise, Zeiten im Verlauf, Bezeichnungen der Angaben                      |
-| `--d2-error`                | `#b3261e`                    | Farbe der Fehlertexte und der Grenzwertlinie im Diagramm                                          |
-| `--d2-height`, `--d2-width` | `480px`, `360px`             | Grösse des Rahmens, wenn das umgebende Element keine vorgibt. Siehe [Grösse steuern](groesse.md). |
+| Variable                    | Default                   | Effect                                                                                              |
+| --------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `--d2-gap`                  | `16px`                    | Space between the sections                                                                          |
+| `--d2-padding`              | `16px`                    | Padding inside each section                                                                         |
+| `--d2-title-size`           | `15px`                    | Font size of the titles                                                                             |
+| `--d2-muted`                | text color at 72% opacity | Color of secondary texts: notes, times in the history, labels of the facts                          |
+| `--d2-error`                | `#b3261e`                 | Color of error texts and of the limit line in the chart                                             |
+| `--d2-height`, `--d2-width` | `480px`, `360px`          | Size of the frame if the surrounding element does not set one. See [Controlling the size](size.md). |
 
 ```css
 data2ui-case-panel {
@@ -29,96 +29,119 @@ data2ui-case-panel {
 }
 ```
 
-## Eigenes CSS
+## Your own CSS
 
-Alles Weitere gestaltest du mit gewöhnlichem CSS auf den Klassen des Pakets. Fast alle Regeln des Pakets stehen in `:where()` und haben darum fast kein Gewicht. Eine Regel von dir, die eine Klasse nennt, gewinnt. Die drei Ausnahmen stehen unter dem Beispiel.
+You style everything else with ordinary CSS on the classes of the package. Almost all rules of the package are inside `:where()` and therefore have almost no specificity. A rule of yours that names a class wins. The three exceptions are listed below the example.
 
-| Klasse                                                   | Element                                                                                                         |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `.d2-frame`                                              | das Panel selbst                                                                                                |
-| `.d2-view`                                               | Spalte mit allen Abschnitten                                                                                    |
-| `.d2-section`                                            | ein Abschnitt. Trägt auch `.e-card` und im Attribut `data-kind` den Datentyp, etwa `briefing` oder `nextSteps`. |
-| `.d2-title`                                              | Titel eines Abschnitts                                                                                          |
-| `.d2-note`, `.d2-error`                                  | Nebentext, Fehlertext                                                                                           |
-| `.d2-checklist`, `.d2-facts`, `.d2-history`, `.d2-chart` | Checkliste der Next Steps, Liste der Angaben, Liste im Verlauf, Diagramm der Messwerte                          |
-| `.d2-actions`                                            | Zeile mit Schaltfläche und Rückmeldung im Feedback                                                              |
-| `.d2-sizes`, `.d2-broken`                                | Schaltflächen für die Grösse, Ersatz für einen abgestürzten Teil                                                |
+| Class                                                    | Element                                                                                                                             |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `.d2-frame`                                              | the panel itself                                                                                                                    |
+| `.d2-view`                                               | column with all sections                                                                                                            |
+| `.d2-section`                                            | one section. It also has the class `.e-card`, and its attribute `data-kind` holds the data type, such as `briefing` or `nextSteps`. |
+| `.d2-title`                                              | title of a section                                                                                                                  |
+| `.d2-note`, `.d2-error`                                  | secondary text, error text                                                                                                          |
+| `.d2-checklist`, `.d2-facts`, `.d2-history`, `.d2-chart` | checklist of the next steps, list of facts, list in the history, chart of the measurements                                          |
+| `.d2-actions`                                            | row with the button and the response in the feedback section                                                                        |
+| `.d2-sizes`, `.d2-broken`                                | buttons for the size, replacement for a crashed part                                                                                |
 
 ```css
-/* Die Card: zwei Klassen, siehe unten. */
+/* The Card: two classes, see below. */
 .d2-section.e-card {
   border: 0;
   border-left: 3px solid #006978;
   border-radius: 0;
 }
-/* data-kind nennt den Datentyp. */
+/* data-kind holds the data type. */
 .d2-section[data-kind='briefing'] {
   font-size: 16px;
 }
 ```
 
-- Das CSS gehört ins globale Stylesheet. Das CSS einer Komponente erreicht das Innere des Panels nicht, ausser sie hat `ViewEncapsulation.None`.
-- Drei Regeln des Pakets haben Gewicht, weil sie Syncfusion überstimmen müssen. Die Regel für die Card wiegt eine Klasse und wird erst mit dem Panel geladen, meist also nach deinem Stylesheet. Für `gap`, `line-height`, `display` oder `padding` der Card nennst du darum zwei Klassen: `.d2-section.e-card`. Der Umbruch im Text der CheckBox wiegt drei Klassen (`.d2-checklist .e-checkbox-wrapper .e-label`). Die Mindestbreite von 440 px der Ticket-Tabelle wiegt zwei (`.e-grid .e-table`). Diese beiden überstimmst du, wenn du `.d2-section` davorstellst.
-- Das Panel hat kein Shadow DOM. Allgemeine Regeln deiner Seite für Elemente wie `button` oder `li` wirken auch im Panel. Die Aussenabstände von `p`, `ol`, `dl` und `dd` in einem Abschnitt setzt das Paket aber selbst auf 0.
+- This CSS belongs in the global stylesheet. The CSS of a component does not reach the inside of the panel, unless the component has `ViewEncapsulation.None`.
+- Three rules of the package have a higher specificity because they must override Syncfusion. The rule for the Card counts as one class and loads together with the panel, so usually after your stylesheet. To change `gap`, `line-height`, `display` or `padding` of the Card, name two classes: `.d2-section.e-card`. The rule for line wrapping in the CheckBox text counts as three classes (`.d2-checklist .e-checkbox-wrapper .e-label`). The rule for the minimum width of the ticket table, 440 px, counts as two (`.e-grid .e-table`). You override these two by putting `.d2-section` in front.
+- The panel has no shadow DOM. General rules of your page for elements such as `button` or `li` also apply inside the panel. The package does set the margins of `p`, `ol`, `dl` and `dd` in a section to 0 itself.
 
-## Titel, Reihenfolge und Auswahl
+## Titles, order and selection
 
-Titel, Reihenfolge und Auswahl der Abschnitte legst du im Feld `design` von `provideData2ui` fest.
+You set the titles, the order and the selection of the sections in the field `design` of `provideData2ui`.
 
-| Feld           | Ohne Angabe                                                                                         | Wirkung                                                                                      |
-| -------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `sections`     | alle Datentypen: `briefing`, `nextSteps`, `measurements`, `facts`, `history`, `tickets`, `feedback` | Nur die genannten Datentypen erscheinen, in dieser Reihenfolge. Was fehlt, bleibt verborgen. |
-| `titles`       | «Briefing», «Next Steps», «Messwerte», «Angaben», «Verlauf», «Tickets», «War das hilfreich?»        | Eigener Titel je Datentyp                                                                    |
-| `headingLevel` | `3`                                                                                                 | Ebene der Titel in der Gliederung der Seite, `2` bis `6`                                     |
+| Field          | Default                                                                                            | Effect                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `sections`     | all data types: `briefing`, `nextSteps`, `measurements`, `facts`, `history`, `tickets`, `feedback` | Only the data types listed appear, in this order. What is missing stays hidden. |
+| `titles`       | "Briefing", "Next steps", "Measurements", "Key facts", "History", "Tickets", "Was this helpful?"   | Your own title per data type. It takes precedence over the titles in `texts`.   |
+| `headingLevel` | `3`                                                                                                | Level of the titles in the outline of the page, `2` to `6`                      |
 
 ```ts
 import type { Data2uiDesign } from '@rhein/syncfusion-data2ui/config';
 
 export const design: Data2uiDesign = {
   sections: ['nextSteps', 'briefing', 'measurements', 'facts'],
-  titles: { nextSteps: 'Jetzt zu tun', facts: 'Falldetails' },
+  titles: { nextSteps: 'To do now', facts: 'Case details' },
   headingLevel: 4,
 };
 ```
 
-- Das Objekt gehört in denselben Aufruf wie `baseUrl` und `accessToken`: `provideData2ui({ baseUrl, accessToken, design })`. Den Aufruf beschreibt [Einbauen](einbauen.md).
-- Mehrere Abschnitte desselben Datentyps bleiben in der Reihenfolge des Backends.
-- Verborgene Abschnitte zählen nicht zur Grenze `limits.sections`. Siehe [Grenzen und Abstürze](grenzen.md).
-- Der Titel ist ein `div` mit `role="heading"` und `aria-level`. `headingLevel` ändert die Gliederung für Screenreader, nicht das Aussehen. Das Aussehen bestimmen `--d2-title-size` und `.d2-title`.
+- The object belongs in the same call as `baseUrl` and `accessToken`: `provideData2ui({ baseUrl, accessToken, design })`. [Getting started](getting-started.md) describes the call.
+- Several sections of the same data type stay in the order of the backend.
+- Hidden sections do not count toward the limit `limits.sections`. See [Limits and crashes](limits.md).
+- The title is a `div` with `role="heading"` and `aria-level`. `headingLevel` changes the outline for screen readers, not the look. `--d2-title-size` and `.d2-title` determine the look.
 
-## Diagramm
+## Texts and language
 
-Syncfusion zeichnet Diagramme mit den Farben eines eigenen Chart-Themes. Dein CSS-Theme erreicht sie nicht. Zwei Dinge übernimmt das Paket trotzdem von der Stelle, an der das Diagramm steht: die Schrift und die Textfarbe (CSS `color`) der Achsenbeschriftung. Linie, Gitter und Tooltip setzt du in `design.chart`.
+The package shows its own texts to the operator: titles, messages, buttons, column headers and ticket statuses. They are English by default. You change them with `texts`, and the language of dates and times with `locale`. Both are fields of `provideData2ui`, next to `design`. [Getting started](getting-started.md) shows the call.
 
-`chart.theme` nennt ein Chart-Theme von Syncfusion (Typ `ChartTheme`), etwa `'Material3Dark'`, `'Fluent2'`, `'Bootstrap5'` oder `'Tailwind3'`. Ohne Angabe gilt `'Material3'`. `chart.color` setzt die Farbe der Messwertlinie. Ohne Angabe kommt sie aus dem Chart-Theme.
+| Field    | Default             | Effect                                                                                                                     |
+| -------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `texts`  | `ENGLISH`           | The texts of the package. `GERMAN` is a complete set. You can also name single texts. The ones you leave out stay English. |
+| `locale` | the browser decides | Language tag for dates and times, such as `de-CH`                                                                          |
 
-Beispiel: `design: { chart: { theme: 'Fluent2', color: '#006978' } }`. Die Grenzwertlinie nimmt die Farbe von `--d2-error`.
+```ts
+import { type Data2uiConfig, GERMAN } from '@rhein/syncfusion-data2ui/config';
 
-## Eigene Komponente für einen Datentyp
+/** The German texts, with dates and times as written in Switzerland. */
+export const german: Data2uiConfig = { texts: GERMAN, locale: 'de-CH' };
 
-Passt die Darstellung eines Datentyps nicht, ersetzt du seine Komponente. Card und Titel zeichnet weiterhin das Paket. Deine Komponente zeichnet den Inhalt.
+/** English, with two texts of your own. Some texts are functions, because they contain a value. */
+export const ownWords: Data2uiConfig = {
+  texts: { send: 'Submit', assessedAt: (time) => `Last assessment: ${time}` },
+};
+```
 
-1. Leite die Komponente von `SectionComponent<DataOf<'…'>>` ab. Sie bekommt `sectionId()` und die typisierten Daten in `data()`.
-2. Sende Eingaben mit `inject(SEND_INPUT)`. Das Promise schlägt fehl, wenn die Eingabe nicht gespeichert wurde. `failureText` liefert dann den Text für den Operator.
-3. Trage die Komponente ein: `design: { components: { nextSteps: OwnNextSteps } }`. Passt sie nicht zum Datentyp, schlägt der Build fehl.
+- The type `Data2uiTexts` lists all texts. It comes from `@rhein/syncfusion-data2ui/config`, like `ENGLISH` and `GERMAN`.
+- In `texts`, `titles` and `ticketStatuses` are always complete. To change a single title, use `design.titles`.
+- `locale` applies to the time of the assessment, the times in the history and the times of completed steps. The date in the ticket table follows the culture that your web app sets in Syncfusion.
+
+## Chart
+
+Syncfusion draws charts with the colors of a separate chart theme. Your CSS theme does not reach them. The package still takes two things from the place where the chart stands: the font and the text color (CSS `color`) of the axis labels. You set the line, the grid and the tooltip in `design.chart`.
+
+`chart.theme` names a Syncfusion chart theme (type `ChartTheme`), such as `'Material3Dark'`, `'Fluent2'`, `'Bootstrap5'` or `'Tailwind3'`. The default is `'Material3'`. `chart.color` sets the color of the measurement line. By default it comes from the chart theme.
+
+Example: `design: { chart: { theme: 'Fluent2', color: '#006978' } }`. The limit line uses the color of `--d2-error`.
+
+## Your own component for a data type
+
+If the way a data type is shown does not suit you, replace its component. The package still draws the Card and the title. Your component draws the content.
+
+1. Let the component extend `SectionComponent<DataOf<'…'>>`. It gets `sectionId()` and the typed data in `data()`.
+2. Send inputs with `inject(SEND_INPUT)`. The promise rejects with an `InputFailedError` if the input was not saved. `failureText` then returns the text for the operator, in the configured language.
+3. Register the component: `design: { components: { nextSteps: OwnNextSteps } }`. If it does not fit the data type, the build fails.
 
 ```ts
 import { Component, computed, inject, signal } from '@angular/core';
 import { type DataOf, SEND_INPUT, SectionComponent, failureText } from '@rhein/syncfusion-data2ui/section';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 
-/** Ersetzt die Checkliste: zeigt nur den nächsten offenen Schritt. */
+/** Replaces the checklist: shows only the next open step. */
 @Component({
   selector: 'app-own-next-steps',
   imports: [ButtonModule],
   template: `
     @if (next(); as step) {
       <p>{{ step.text }}</p>
-      <button ejs-button type="button" [attr.disabled]="sending() ? '' : null" (click)="finish(step.id)">
-        Erledigt
-      </button>
+      <button ejs-button type="button" [attr.disabled]="sending() ? '' : null" (click)="finish(step.id)">Done</button>
     } @else {
-      <p>Alles erledigt.</p>
+      <p>All done.</p>
     }
     @if (failure(); as failure) {
       <p class="d2-error" role="alert">{{ failure }}</p>
@@ -145,23 +168,24 @@ export class OwnNextSteps extends SectionComponent<DataOf<'nextSteps'>> {
 }
 ```
 
-- Es gibt zwei Eingaben: `{ case: 'step', value: { stepId, done } }` und `{ case: 'feedback', value: { stars, comment } }`.
-- Auch für deine Komponente gilt die Grenze `inputsPerMinute`. Stürzt sie beim Zeichnen ab, zeigt das Panel an ihrer Stelle «Dieser Teil lässt sich nicht anzeigen.», und die anderen Abschnitte bleiben stehen. Siehe [Grenzen und Abstürze](grenzen.md).
-- Sperre Syncfusion-Schaltflächen mit `[attr.disabled]`, nicht mit `[disabled]`: Syncfusion übernimmt die Eigenschaft erst beim nächsten Ereignis. Zeige Texte mit `{{ }}` an, nie als HTML. Weitere Fallen mit Syncfusion nennt [Datentyp ergänzen](datentyp.md).
+- There are two inputs: `{ case: 'step', value: { stepId, done } }` and `{ case: 'feedback', value: { stars, comment } }`.
+- The limit `inputsPerMinute` applies to your component too. After too many inputs, the `cause` of the `InputFailedError` is a `TooManyInputsError`. Both classes come from `@rhein/syncfusion-data2ui/section`.
+- If your component crashes while drawing, the panel shows "This part cannot be shown." in its place, and the other sections stay. See [Limits and crashes](limits.md).
+- Texts that you write into your component, such as "Done" above, do not change with `texts`. `injectTexts()` from `@rhein/syncfusion-data2ui/config` returns the configured texts of the package.
+- Disable Syncfusion buttons with `[attr.disabled]`, not with `[disabled]`: Syncfusion applies the property only at the next event. Show texts with `{{ }}`, never as HTML. [Adding a data type](data-types.md) lists more pitfalls with Syncfusion.
 
-## Design nur an einer Stelle
+## A design for one place only
 
-Soll ein Design nur an einer Stelle gelten, setzt du `provideData2ui` in die `providers` der Komponente, die das Panel enthält: `providers: [provideData2ui({ design })]`.
+If a design should apply to one place only, put `provideData2ui` in the `providers` of the component that contains the panel: `providers: [provideData2ui({ design })]`.
 
-- Die Stelle übernimmt von weiter aussen alles, was sie nicht angibt: `baseUrl`, `accessToken`, `limits` und das übrige Design.
-- `titles`, `components` und `chart` ergänzt sie Eintrag für Eintrag. `sections` und `headingLevel` ersetzt sie ganz.
-- Verwende je Stelle genau ein `provideData2ui`.
-- CSS-Variablen setzt du für eine Stelle auf ihrem umgebenden Element. Eigenes CSS schränkst du mit einer Klasse dieses Elements ein, etwa `.kurzansicht .d2-title`.
+- The place inherits everything it does not set itself from further out: `baseUrl`, `accessToken`, `limits`, `texts`, `locale` and the rest of the design.
+- `texts` and, in `design`, the fields `titles`, `components` and `chart` are merged entry by entry. `sections` and `headingLevel` are replaced as a whole.
+- Use exactly one `provideData2ui` per place.
+- To set CSS variables for one place, set them on its surrounding element. To limit your own CSS to one place, use a class of this element, such as `.compact-view .d2-title`.
 
-## Was sich nicht ändern lässt
+## What you cannot change
 
-- Die deutschen Texte des Pakets für den Operator: Meldungen, Schaltflächen, Spaltentitel und Status der Tickets. Einstellbar sind nur die Titel der Abschnitte. Andere Texte in einem Abschnitt bekommst du nur mit einer eigenen Komponente.
-- Das Datumsformat. Zeitpunkte erscheinen im Format für de-CH, etwa «10.12., 12:40». Die Ticket-Tabelle zeigt das Datum als `dd.MM.yyyy`, die Zeitachse des Diagramms die Zeit als `HH:mm`.
-- Die Höhe des Diagramms von 200 px.
-- Titel, Komponente und Platz in der Reihenfolge gelten je Datentyp, nicht je Abschnitt. Zwei Abschnitte desselben Datentyps tragen denselben Titel.
-- Das Design zur Laufzeit. Das Paket liest `design` einmal, wenn Angular die Stelle aufbaut. Spätere Änderungen wirken nicht. CSS und CSS-Variablen wirken dagegen sofort.
+- Which parts of a date appear. Times always show day, month, hour and minute. `locale` determines how they are written, for example "10/12, 12:40" with `en-GB`. The ticket table shows the date in the format `yMd` of your Syncfusion culture. The time axis of the chart shows the time as `HH:mm`.
+- The chart height of 200 px.
+- Title, component and position in the order apply per data type, not per section. Two sections of the same data type have the same title.
+- The design at runtime. The package reads `design`, `texts` and `locale` once, when Angular creates the place. Later changes have no effect. CSS and CSS variables, on the other hand, take effect at once.

@@ -1,21 +1,21 @@
 # @rhein/syncfusion-data2ui
 
-`@rhein/syncfusion-data2ui` ist ein Angular-Paket für Web-Apps mit Angular und Syncfusion. Es zeigt die Auswertung des Assistenten zu einem Case: Briefing, Next Steps und weitere Daten. Der Assistent liefert Daten. Das Paket stellt sie mit Syncfusion-Komponenten dar und hält sie per gRPC-Web aktuell.
+`@rhein/syncfusion-data2ui` is an Angular package for web apps with Angular and Syncfusion. It shows the assistant's assessment of a case: briefing, next steps and more data. The assistant delivers data. The package draws it with Syncfusion components and keeps it up to date over gRPC-Web.
 
-## Installieren
+## Install
 
-Das Paket kommt als Datei `rhein-syncfusion-data2ui-0.1.0.tgz`.
+The package comes as the file `rhein-syncfusion-data2ui-0.1.0.tgz`.
 
 ```bash
 npm install ./rhein-syncfusion-data2ui-0.1.0.tgz
 ```
 
-- Fehlt in der Web-App ein Paket aus «Voraussetzungen», installiere es mit.
-- Du bindest keine CSS-Datei ein. Das CSS des Pakets steckt in den Komponenten.
+- If your web app lacks a package listed under "Requirements", install it too.
+- You do not include a CSS file. The CSS of the package is inside its components.
 
-## Kürzester Einbau
+## Shortest setup
 
-Stelle in `app.config.ts` die Adresse des Backends ein. Importiere dort nur aus `@rhein/syncfusion-data2ui/config`.
+Set the address of the backend in `app.config.ts`. Import only from `@rhein/syncfusion-data2ui/config` there.
 
 ```ts
 import type { ApplicationConfig } from '@angular/core';
@@ -26,84 +26,121 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-Setze dann das Panel in ein `div` und gib ihm die Case-ID.
+Then put the panel into a `div` and give it the case ID and the token of the signed-in person.
 
 ```ts
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { Data2uiCasePanel } from '@rhein/syncfusion-data2ui';
+// Stands in for the service of your web app that signs people in. Its `token` is a signal.
+import { AuthService } from './auth.service';
 
 @Component({
   selector: 'app-case-page',
   imports: [Data2uiCasePanel],
-  // Das div bestimmt den Platz. Was nicht hineinpasst, scrollt im Panel.
+  // The div defines the space. What does not fit scrolls inside the panel.
   template: `
     <div style="width: 520px; height: 560px">
-      <data2ui-case-panel [caseId]="caseId()" />
+      <data2ui-case-panel [caseId]="caseId()" [accessToken]="token()" />
     </div>
   `,
 })
 export class CasePage {
-  /** Die Case-ID des Incidents. */
+  /** The case ID of the incident. */
   readonly caseId = input.required<string>();
+  protected readonly token = inject(AuthService).token;
 }
 ```
 
-- Das Panel verbindet sich, bleibt aktuell und verbindet sich nach einem Unterbruch neu.
-- Ohne `baseUrl` ruft das Paket den Host der Web-App auf.
-- Ohne `accessToken` sendet es kein Token. `accessToken` ist eine Funktion, die das Token der angemeldeten Person liefert.
-- Trage die Seite mit dem Panel über `loadComponent` in die Routen ein. Importiert die Startseite aus `@rhein/syncfusion-data2ui`, lädt der Browser den Syncfusion-Code des Pakets schon beim Start.
-- Die Schritte im Einzelnen, die Anmeldung mit `inject` und eine Prüfliste stehen in [Einbauen](guides/einbauen.md).
+- The panel connects, stays up to date and reconnects after an interruption.
+- Without `baseUrl`, the package calls the host of the web app.
+- Add the page with the panel to the routes with `loadComponent`. If the start page imports from `@rhein/syncfusion-data2ui`, the browser loads the Syncfusion code of the package at startup.
+- [Getting started](guides/getting-started.md) has the steps in detail, sign-in with `inject` and a checklist.
 
-## Was die Web-App steuert
+## Sign-in
 
-| Thema    | Was gilt                                                                                                                                                                                                      | Anleitung                                 |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Grösse   | Das Panel füllt sein `div` aus. Sein Inhalt ändert seine Grösse nie. Mit `[sizes]` und `locked` legst du fest, was Assistent und Operator ändern dürfen. Mit `[(size)]` liest und setzt du die Grösse selbst. | [Grösse steuern](guides/groesse.md)       |
-| Grenzen  | `limits` begrenzt Tempo und Menge je Panel: Neuzeichnen, Eingaben, Grössenwechsel, Abschnitte, Einträge, Zeichen und Bytes je Nachricht.                                                                      | [Grenzen und Abstürze](guides/grenzen.md) |
-| Abstürze | Stürzt ein Abschnitt beim Zeichnen ab, steht an seiner Stelle eine Meldung. Die anderen Abschnitte und die Seite laufen weiter. Dein `ErrorHandler` erfährt davon.                                            | [Grenzen und Abstürze](guides/grenzen.md) |
-| Design   | Dein Syncfusion-Theme gilt im Panel, ausser im Diagramm. Mit CSS-Variablen (`--d2-…`), eigenem CSS und `design` änderst du Abstände, Titel, Reihenfolge und Komponenten, mit `design.chart` das Diagramm.     | [Design anpassen](guides/design.md)       |
+The panel sends the token with every call as `Authorization: Bearer <token>`. You can set it in two places:
 
-`limits` und `design` gibst du in `provideData2ui` an. In `app.config.ts` gelten sie für die ganze App, in den `providers` einer Komponente nur für diese Stelle.
+| Place                                     | Value                                                          | When it applies                                                                                          |
+| ----------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `[accessToken]` on `<data2ui-case-panel>` | the token, or `null` to send none                              | whenever it is set. It takes precedence over `provideData2ui`.                                           |
+| `accessToken` in `provideData2ui`         | a function that returns the token or `null`, also as a promise | when `[accessToken]` is not set on the component. The package asks the function again before every call. |
 
-## Was im Paket liegt
+- If you set neither, the package sends no token.
+- The value may start with `Bearer `. The package does not send the word twice.
+- When the token on the component changes, the panel reconnects with the new one at once. The current state stays on screen.
+- After "Your session has expired. Please sign in again." the panel keeps trying. A new token on the component reconnects it at once.
+- After "You do not have permission to see this case." or "The assistant cannot show anything for this case." the panel does not retry by itself. It starts again when the token on the component changes. A new value from the function in `provideData2ui` does not start it again.
+- `<data2ui-case-view>` has no token, because it makes no calls.
 
-Nach der Installation liegt das Paket unter `node_modules/@rhein/syncfusion-data2ui`. Die Demo und das Python-Beispiel für das Backend liegen im Repository, nicht im Paket.
+## Language
 
-| Pfad darin                             | Inhalt                                                                                                                                                                                                                                              |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `README.md`                            | diese Übersicht                                                                                                                                                                                                                                     |
-| `guides/`                              | sechs Anleitungen: [Einbauen](guides/einbauen.md), [Grösse steuern](guides/groesse.md), [Grenzen und Abstürze](guides/grenzen.md), [Design anpassen](guides/design.md), [Backend bauen](guides/backend.md), [Datentyp ergänzen](guides/datentyp.md) |
-| `proto/rhein/data2ui/v1/data2ui.proto` | der Vertrag zwischen der Web-UI und dem Backend. Wer das Backend baut, erzeugt seinen Code aus dieser Datei.                                                                                                                                        |
-| `fesm2022/`, `types/`                  | Code und Typen der vier Einstiege                                                                                                                                                                                                                   |
+The texts that the package shows to the operator are English by default. The package also contains them in German. You choose them in `provideData2ui`:
 
-Du importierst aus vier Einstiegen. Jede Stelle importiert nur aus dem, den sie braucht. Alle Exporte nennt [Einbauen](guides/einbauen.md).
+```ts
+import type { ApplicationConfig } from '@angular/core';
+import { GERMAN, provideData2ui } from '@rhein/syncfusion-data2ui/config';
 
-| Import aus                           | Enthält                                                                                                                                                              | Wofür                                  |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel` holt die Daten selbst per gRPC-Web. `Data2uiCaseView` zeigt Daten, die du auf einem anderen Weg bekommst. Dazu Typen und Schemas aus dem Vertrag. | die Seite mit dem Panel                |
-| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `DEFAULT_LIMITS` und die Typen der Einstellungen. Enthält keinen Syncfusion-Code.                                                                  | Einstellungen, auch auf der Startseite |
-| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT` und Hilfen                                                                                                                          | eigene Komponenten für einen Datentyp  |
-| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                            | Beispieldaten je Datentyp, für Tests   |
+export const appConfig: ApplicationConfig = {
+  providers: [provideData2ui({ texts: GERMAN, locale: 'de-CH' })],
+};
+```
 
-## Voraussetzungen
+- Put `texts` and `locale` into the same call as `baseUrl`.
+- `texts` also takes your own texts. Missing ones stay English. The type `Data2uiTexts` lists all of them.
+- `locale` is the language tag for dates and times. Without it, the browser decides.
+- The date in the ticket table follows the culture that your web app has set in Syncfusion.
+- The content of a case comes from the backend. The package does not translate it.
 
-Die Web-App braucht diese Pakete. Das Paket nennt sie als Peer-Abhängigkeiten.
+## What the web app controls
 
-| Paket                                                                               | Version                 |
-| ----------------------------------------------------------------------------------- | ----------------------- |
-| `@angular/core`, `@angular/common`                                                  | ab 22.3.0, unter 22.4.0 |
-| `@syncfusion/ej2-angular-buttons`, `-charts`, `-grids`, `-inputs`, `-notifications` | ^35.2.12                |
-| `@bufbuild/protobuf`                                                                | ^2.17.0                 |
-| `@connectrpc/connect`, `@connectrpc/connect-web`                                    | ^2.3.2                  |
+| Topic   | What applies                                                                                                                                                                                                          | Guide                                   |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Size    | The panel fills its `div`. Its content never changes its size. With `[sizes]` and `locked` you define what the assistant and the operator may change. With `[(size)]` you read and set the size yourself.             | [Controlling the size](guides/size.md)  |
+| Limits  | `limits` restricts rate and volume per panel: redraws, inputs, size changes, sections, entries, characters and bytes per message.                                                                                     | [Limits and crashes](guides/limits.md)  |
+| Crashes | If a section crashes while it is drawn, a message takes its place. The other sections and the page keep running. Angular reports the crash to your `ErrorHandler`.                                                    | [Limits and crashes](guides/limits.md)  |
+| Design  | Your Syncfusion theme applies in the panel, except in the chart. With CSS variables (`--d2-…`), your own CSS and `design` you change spacing, titles, order and components. With `design.chart` you change the chart. | [Changing the design](guides/design.md) |
 
-- Der Bereich für Angular ist eng. Das Paket fängt Abstürze mit `@boundary` ab. Angular kennzeichnet den zugehörigen Typ `ErrorDetails` als Developer Preview. Er kann sich mit einer neuen Angular-Version ändern. Für Angular 22.4 braucht es eine neue Version des Pakets.
-- Das Paket bringt kein Syncfusion-Theme, keine Spracheinstellung und keinen Lizenzschlüssel mit. Es gilt, was die Web-App dafür eingerichtet hat. Welche Styles das Theme enthalten muss, steht in [Einbauen](guides/einbauen.md).
+You set `limits`, `design`, `texts` and `locale` in `provideData2ui`. In `app.config.ts` they apply to the whole app, in the `providers` of a component only to that place.
+
+## What is in the package
+
+After installation, the package is in `node_modules/@rhein/syncfusion-data2ui`. The demo and the example backend in Python are in the repository, not in the package.
+
+| Path inside                            | Content                                                                                                                                                                                                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `README.md`                            | this overview                                                                                                                                                                                                                                                            |
+| `guides/`                              | six guides: [Getting started](guides/getting-started.md), [Controlling the size](guides/size.md), [Limits and crashes](guides/limits.md), [Changing the design](guides/design.md), [Building the backend](guides/backend.md), [Adding a data type](guides/data-types.md) |
+| `proto/rhein/data2ui/v1/data2ui.proto` | the contract between the web UI and the backend. Whoever builds the backend generates their code from this file.                                                                                                                                                         |
+| `fesm2022/`, `types/`                  | code and types of the four entry points                                                                                                                                                                                                                                  |
+
+You import from four entry points. Each place imports only from the one it needs. [Getting started](guides/getting-started.md) lists all exports.
+
+| Import from                          | Contains                                                                                                                                                      | For                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel` fetches the data itself over gRPC-Web. `Data2uiCaseView` shows data that you get in another way. Also types and schemas from the contract. | the page with the panel                    |
+| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `DEFAULT_LIMITS`, the texts `ENGLISH` and `GERMAN`, and the types of the settings. Contains no Syncfusion code.                             | settings, also on the start page           |
+| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, the errors `InputFailedError` and `TooManyInputsError`, and helpers                                                         | your own components for a data type        |
+| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                     | example data for each data type, for tests |
+
+## Requirements
+
+The web app needs these packages. The package lists them as peer dependencies.
+
+| Package                                                                             | Version                       |
+| ----------------------------------------------------------------------------------- | ----------------------------- |
+| `@angular/core`, `@angular/common`                                                  | 22.3.0 or later, below 22.4.0 |
+| `@syncfusion/ej2-angular-buttons`, `-charts`, `-grids`, `-inputs`, `-notifications` | ^35.2.12                      |
+| `@bufbuild/protobuf`                                                                | ^2.17.0                       |
+| `@connectrpc/connect`, `@connectrpc/connect-web`                                    | ^2.3.2                        |
+
+- The range for Angular is narrow. The package catches crashes with `@boundary`. Angular marks the related type `ErrorDetails` as developer preview. It can change with a new Angular version. Angular 22.4 needs a new version of the package.
+- The package ships no Syncfusion theme, no Syncfusion culture and no license key. What the web app has set up for these applies. [Getting started](guides/getting-started.md) lists the styles that the theme must contain.
 
 ## Transport
 
-Das Panel spricht gRPC-Web. Jedes sichtbare Panel hält eine Verbindung zum Backend offen. Über HTTP/1.1 hält ein Browser höchstens sechs Verbindungen je Host offen, und jede Eingabe braucht kurz eine weitere. Sorge darum für eines von beiden:
+The panel speaks gRPC-Web. Each visible panel keeps one connection to the backend open. Over HTTP/1.1, a browser keeps at most six connections per host open, and each input briefly needs another one. So make sure that one of these is true:
 
-- Der Weg vom Backend bis zum Browser läuft über HTTP/2.
-- Das Backend bekommt einen eigenen Hostnamen, und `baseUrl` nennt ihn. Die Grenze von fünf sichtbaren Panels bleibt damit bestehen; die Streams halten dann aber die übrigen Anfragen der Web-App nicht auf.
+- The path from the backend to the browser uses HTTP/2 all the way.
+- The backend has its own host name, and `baseUrl` points to it. The limit of five visible panels remains, but the streams no longer hold up the other requests of the web app.
 
-Ein Tab im Hintergrund gibt seine Verbindung nach 30 Sekunden frei. Er verbindet sich neu, sobald er wieder sichtbar ist. Proxy und CORS beschreiben [Einbauen](guides/einbauen.md) und [Backend bauen](guides/backend.md).
+A tab in the background releases its connection after 30 seconds. It reconnects as soon as it is visible again. [Getting started](guides/getting-started.md) and [Building the backend](guides/backend.md) describe proxy and CORS.

@@ -3,22 +3,22 @@ import { Broken } from './broken';
 import { CaseConnection } from './case-connection';
 import { Data2uiFrame, SizeSwitch } from './frame';
 
-/** Alles zu einem Case, live per gRPC-Web. Ein Absturz bleibt in diesem Rahmen. */
+/** Everything about a case, live over gRPC-Web. A crash stays inside this frame. */
 @Component({
   selector: 'data2ui-case-panel',
   imports: [Broken, CaseConnection, SizeSwitch],
   hostDirectives: [{ directive: Data2uiFrame, inputs: ['sizes', 'locked', 'size'], outputs: ['sizeChange'] }],
-  // Hier draussen fängt nichts einen Fehler ab. Darum steht in diesem Template nichts, was scheitern kann.
+  // Nothing catches an error out here, so this template contains nothing that can fail.
   template: `
     @boundary {
       <d2-size-switch />
     } @error {}
-    <!-- Die Schleife baut für jeden Case alles neu auf. -->
+    <!-- The loop rebuilds everything for each case. -->
     @for (id of ids(); track id) {
       @boundary {
-        <d2-case-connection [caseId]="id" />
+        <d2-case-connection [caseId]="id" [accessToken]="accessToken()" />
       } @error {
-        <d2-broken text="Der Assistent lässt sich gerade nicht anzeigen." (retry)="$reset()" />
+        <d2-broken part="assistant" (retry)="$reset()" />
       }
     }
   `,
@@ -27,10 +27,16 @@ import { Data2uiFrame, SizeSwitch } from './frame';
 })
 export class Data2uiCasePanel {
   readonly caseId = input.required<string>();
+  /**
+   * Token of the signed-in person. The panel sends it with every call as `Authorization: Bearer …`.
+   * When it changes, the panel reconnects with the new one at once. Without this input, the token
+   * comes from `provideData2ui`; `null` means: send none.
+   */
+  readonly accessToken = input<string | null>();
   protected readonly ids = computed(() => [String(this.caseId() ?? '')]);
 
   constructor() {
-    // Die Wahl des Operators gilt für seinen Case. Baut sich die Anzeige nach einem Absturz neu auf, bleibt sie.
+    // The operator's choice applies to their case. It stays when the display is rebuilt after a crash.
     const frame = inject(Data2uiFrame);
     let shown: string | undefined;
     effect(() => {

@@ -32,7 +32,6 @@
     "@syncfusion/ej2-angular-notifications": "~35.2.17",
     "@syncfusion/ej2-base": "~35.2.15",
     "@syncfusion/ej2-cldr-data": "~35.2.12",
-    "@syncfusion/ej2-locale": "~35.2.12",
     "@syncfusion/ej2-material3-theme": "~35.2.17",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",

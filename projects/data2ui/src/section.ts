@@ -1,41 +1,49 @@
-// Eigener Einstieg: alles, was ein eigener Abschnitt braucht.
+// A separate entry point: everything that a section of your own needs.
 import { Directive, InjectionToken, input } from '@angular/core';
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import type { SubmitInputRequest, SubmitInputRequestSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
+import { ENGLISH } from './texts';
 
 export type { DataOf, Kind } from './kinds';
 export { TimePipe } from './time-pipe';
 
-/** Eingabe, wie ein Abschnitt sie sendet. Felder, die er weglässt, gelten als leer. */
+/** An input as a section sends it. Fields that the section leaves out count as empty. */
 export type SectionInput = Exclude<
   NonNullable<MessageInitShape<typeof SubmitInputRequestSchema>['input']>,
   { case: undefined }
 >;
 
-/** Damit senden Abschnitte ihre Eingaben. Schlägt fehl, wenn die Eingabe nicht gespeichert wurde. */
+/**
+ * Sections send their inputs with this function. It rejects with an `InputFailedError` if the input was
+ * not saved. `failureText` returns the text for the operator.
+ */
 export const SEND_INPUT = new InjectionToken<(sectionId: string, input: SectionInput) => Promise<void>>('SEND_INPUT');
 
-/** Eingabe eines Operators, wie die Web-App sie bekommt: vollständig ausgefüllt. */
+/** An operator's input as the web app receives it: with all fields filled in. */
 export type OperatorInput = Exclude<SubmitInputRequest['input'], { case: undefined }>;
 
-/** Speichert eine Eingabe. Muss fehlschlagen, wenn das nicht klappt: Dann nimmt der Abschnitt sie zurück. */
+/** Saves an input. Must reject if that fails, so that the section can take the input back. */
 export type SendInput = (sectionId: string, input: OperatorInput) => Promise<void>;
 
-/** Grundlage aller Abschnitte: Jeder bekommt seine Kennung und seine Daten. */
+/** The base of all sections: each one gets its ID and its data. */
 @Directive()
 export abstract class SectionComponent<Data> {
   readonly sectionId = input.required<string>();
   readonly data = input.required<Data>();
 }
 
-/** Der Operator hat in kurzer Zeit zu viel gesendet. */
+/**
+ * The operator sent too much in a short time. A section receives it as the `cause` of an
+ * `InputFailedError`.
+ */
 export class TooManyInputsError extends Error {}
 
-/** Was der Operator liest, wenn eine Eingabe nicht gespeichert wurde. */
-export const failureText = (error: unknown): string =>
-  error instanceof TooManyInputsError
-    ? 'Zu viele Eingaben. Bitte kurz warten.'
-    : 'Nicht gespeichert. Bitte nochmals versuchen.';
+/** An input was not saved. The message is what the operator should read, in the configured language. */
+export class InputFailedError extends Error {}
 
-/** Für Syncfusion-Eigenschaften, die ihren Text als HTML einsetzen. */
+/** What the operator reads when `SEND_INPUT` fails. */
+export const failureText = (error: unknown): string =>
+  error instanceof InputFailedError ? error.message : ENGLISH.notSaved;
+
+/** For Syncfusion properties that insert their text as HTML. */
 export const asHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);

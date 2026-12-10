@@ -5,7 +5,7 @@ import { injectLimits } from '../limits';
 import { SEND_INPUT, SectionComponent, asHtml, failureText } from '../section';
 import { TimePipe } from '../time-pipe';
 
-/** Checkliste. Ein Haken gilt sofort und springt zurück, wenn das Speichern scheitert. */
+/** Checklist. A tick applies at once and is reverted if saving fails. */
 @Component({
   selector: 'd2-next-steps',
   imports: [CheckBoxModule, TimePipe],
@@ -13,7 +13,7 @@ import { TimePipe } from '../time-pipe';
     <ol class="d2-checklist">
       @for (step of data().steps; track step.id) {
         <li>
-          <!-- CheckBox setzt die Beschriftung als HTML ein, darum asHtml. -->
+          <!-- CheckBox inserts the label as HTML, hence asHtml. -->
           <ejs-checkbox
             #box
             [label]="asHtml(step.text)"
@@ -35,16 +35,16 @@ import { TimePipe } from '../time-pipe';
 export class NextStepsSection extends SectionComponent<NextSteps> {
   private readonly send = inject(SEND_INPUT);
   protected readonly asHtml = asHtml;
-  /** Neue Daten zeigen, was wirklich gilt. Eine alte Fehlermeldung passt dann nicht mehr. */
+  /** New data shows what really applies. An old error message no longer fits then. */
   protected readonly failure = linkedSignal<NextSteps, string | null>({ source: this.data, computation: () => null });
   protected readonly sending = signal<ReadonlySet<string>>(new Set());
-  /** Gesetzte Haken, bis das Backend sie bestätigt. Neue Daten lösen sie ab. */
+  /** The operator's ticks until the backend confirms them. New data replaces them. */
   protected readonly chosen = linkedSignal<NextSteps, ReadonlyMap<string, boolean>>({
     source: this.data,
     computation: () => new Map(),
   });
 
-  /** Länger, als ein neuer Stand bis zur Anzeige braucht. */
+  /** Longer than a new state takes to appear on screen. */
   private readonly settle = 2_000 + 1_000 / injectLimits().redrawsPerSecond;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -62,24 +62,24 @@ export class NextStepsSection extends SectionComponent<NextSteps> {
   }
 
   protected async toggle(stepId: string, done: boolean | undefined, box: CheckBoxComponent): Promise<void> {
-    // Angular meldet bei (change) auch das gleichnamige Ereignis des Browsers, ohne `checked`.
+    // For (change), Angular also reports the browser event of the same name, without `checked`.
     if (done === undefined) return;
     this.failure.set(null);
     this.chosen.update((chosen) => new Map(chosen).set(stepId, done));
     this.sending.update((sending) => new Set(sending).add(stepId));
     try {
       await this.send(this.sectionId(), { case: 'step', value: { stepId, done } });
-      // Meist bestätigt der nächste Stand den Haken. Tut er es nicht, etwa weil jemand anderes ihn
-      // gleich wieder entfernt hat, zeigt die Checkliste nach kurzer Zeit wieder, was gilt.
+      // Usually the next state confirms the tick. If it does not, for example because someone else
+      // removed it right away, after a short time the checklist goes back to showing what applies.
       this.later(() =>
         this.chosen.update((chosen) => (chosen.get(stepId) === done ? without(chosen, stepId) : chosen)),
       );
     } catch (error) {
       this.chosen.update((chosen) => without(chosen, stepId));
-      // Kam nur die Antwort zu spät, ist der Schritt gespeichert und der neue Stand zeigt ihn schon.
+      // If only the response came too late, the step is saved and the new state already shows it.
       if (this.data().steps.find(({ id }) => id === stepId)?.done === done) return;
       this.failure.set(failureText(error));
-      // Scheitert es sofort, hat Angular den Haken nie gezeichnet und nimmt ihn auch nicht zurück.
+      // If it fails at once, Angular has never drawn the tick and does not take it back either.
       box.checked = !done;
     } finally {
       this.sending.update((sending) => new Set([...sending].filter((id) => id !== stepId)));

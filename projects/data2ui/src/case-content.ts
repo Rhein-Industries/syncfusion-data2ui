@@ -13,7 +13,7 @@ import {
 import { create } from '@bufbuild/protobuf';
 import { MessageModule } from '@syncfusion/ej2-angular-notifications';
 import { Broken } from './broken';
-import { DATA2UI_CONFIG } from './config';
+import { DATA2UI_CONFIG, injectTexts } from './config';
 import { Data2uiFrame } from './frame';
 import {
   type CaseView,
@@ -21,13 +21,13 @@ import {
   SectionSchema,
   SubmitInputRequestSchema,
 } from './gen/rhein/data2ui/v1/data2ui_pb';
-import { CHRONOLOGICAL, type Kind, TITLES, arrange, keepUnchanged } from './kinds';
+import { CHRONOLOGICAL, type Kind, arrange, keepUnchanged } from './kinds';
 import { injectLimits, shorten, throttled } from './limits';
 import { COMPONENTS } from './registry';
-import { SEND_INPUT, type SectionInput, type SendInput, TooManyInputsError } from './section';
+import { InputFailedError, SEND_INPUT, type SectionInput, type SendInput, TooManyInputsError } from './section';
 import { TimePipe } from './time-pipe';
 
-/** Die Abschnitte eines Case. Stürzt einer ab, bleiben die anderen stehen. */
+/** The sections of a case. If one crashes, the others stay. */
 @Component({
   selector: 'd2-case-content',
   imports: [Broken, MessageModule, NgComponentOutlet, TimePipe],
@@ -35,7 +35,7 @@ import { TimePipe } from './time-pipe';
     @if (shown(); as view) {
       @if (view.outdated) {
         <ejs-message severity="Warning">
-          <ng-template #content>Der Case hat sich geändert. Eine neue Auswertung folgt.</ng-template>
+          <ng-template #content>{{ texts.outdated }}</ng-template>
         </ejs-message>
       }
       @for (section of sections(); track section.id) {
@@ -52,20 +52,20 @@ import { TimePipe } from './time-pipe';
               "
             />
           } @error {
-            <d2-broken text="Dieser Teil lässt sich nicht anzeigen." [data]="section" (retry)="$reset()" />
+            <d2-broken part="section" [data]="section" (retry)="$reset()" />
           }
         </section>
       } @empty {
-        <p class="d2-note">Zu diesem Case gibt es noch keine Auswertung.</p>
+        <p class="d2-note">{{ texts.empty }}</p>
       }
       @if (shortened()) {
-        <p class="d2-note">Sehr lange Inhalte sind gekürzt.</p>
+        <p class="d2-note">{{ texts.shortened }}</p>
       }
       @if (arranged().unknown) {
-        <p class="d2-note">Weitere Inhalte sind erst nach einem Update sichtbar.</p>
+        <p class="d2-note">{{ texts.unknown }}</p>
       }
       @if (view.assessedAt) {
-        <p class="d2-note">Ausgewertet {{ view.assessedAt | d2Time }}</p>
+        <p class="d2-note">{{ texts.assessedAt(view.assessedAt | d2Time) }}</p>
       }
     }
   `,
@@ -76,11 +76,12 @@ export class CaseContent {
   readonly send = input.required<SendInput>();
 
   protected readonly design = inject(DATA2UI_CONFIG).design ?? {};
+  protected readonly texts = injectTexts();
   private readonly limits = injectLimits();
   private readonly frame = inject(Data2uiFrame);
 
   protected readonly shown = throttled(this.view, this.limits.redrawsPerSecond);
-  /** Erst auswählen und ordnen, dann begrenzen: So zählt nur, was auch erscheint. */
+  /** Select and order first, then limit. This way only what appears counts. */
   protected readonly arranged = computed(() => arrange(this.shown()?.sections ?? [], this.design.sections));
   private readonly short = computed(() =>
     this.arranged()
@@ -97,10 +98,15 @@ export class CaseContent {
   });
 
   private readonly limitedSend = async (id: string, value: SectionInput): Promise<void> => {
-    if (!this.frame.inputs.take(this.limits.inputsPerMinute)) throw new TooManyInputsError();
-    // Die Web-App bekommt vollständige Nachrichten, auch wenn ein Abschnitt Felder weglässt.
-    const { input } = create(SubmitInputRequestSchema, { input: value });
-    if (input.case) await this.send()(id, input);
+    try {
+      if (!this.frame.inputs.take(this.limits.inputsPerMinute)) throw new TooManyInputsError();
+      // The web app gets complete messages, even if a section leaves fields out.
+      const { input } = create(SubmitInputRequestSchema, { input: value });
+      if (input.case) await this.send()(id, input);
+    } catch (cause) {
+      const { tooManyInputs, notSaved } = this.texts;
+      throw new InputFailedError(cause instanceof TooManyInputsError ? tooManyInputs : notSaved, { cause });
+    }
   };
   protected readonly injector = Injector.create({
     parent: inject(Injector),
@@ -108,18 +114,18 @@ export class CaseContent {
   });
 
   constructor() {
-    // Jeder Stand wiederholt den Wunsch. Nur ein neuer zählt.
-    const wish = computed(() => this.shown()?.size, {
+    // Every state repeats the size request. Only a new one counts.
+    const request = computed(() => this.shown()?.size, {
       equal: (a, b) => a?.name === b?.name && a?.width === b?.width && a?.height === b?.height,
     });
     effect(() => {
-      const size = wish();
-      if (size) untracked(() => this.frame.wish(size));
+      const size = request();
+      if (size) untracked(() => this.frame.request(size));
     });
   }
 
   protected title(kind: Kind | undefined): string {
-    return this.design.titles?.[kind!] ?? TITLES[kind!];
+    return this.design.titles?.[kind!] ?? this.texts.titles[kind!];
   }
   protected component(kind: Kind | undefined): Type<unknown> {
     return this.design.components?.[kind!] ?? COMPONENTS[kind!];

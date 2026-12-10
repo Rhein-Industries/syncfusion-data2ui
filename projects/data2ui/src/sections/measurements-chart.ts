@@ -18,12 +18,12 @@ import {
   StripLineService,
   TooltipService,
 } from '@syncfusion/ej2-angular-charts';
-import { DATA2UI_CONFIG } from '../config';
+import { DATA2UI_CONFIG, injectTexts } from '../config';
 import type { Measurements } from '../gen/rhein/data2ui/v1/data2ui_pb';
 
 @Component({
   selector: 'd2-measurements-chart',
-  // Ein Block, damit der ResizeObserver seine Breite sieht. Bei einem Inline-Element meldet er nichts.
+  // A block, so that the ResizeObserver sees its width. For an inline element it reports nothing.
   host: { style: 'display: block' },
   imports: [ChartModule],
   providers: [DateTimeService, LineSeriesService, StripLineService, TooltipService],
@@ -31,7 +31,7 @@ import type { Measurements } from '../gen/rhein/data2ui/v1/data2ui_pb';
     <p>
       {{ data().name }}: <strong>{{ latest() }} {{ data().unit }}</strong>
       @if (data().limit !== undefined) {
-        <span class="d2-note">Grenzwert {{ data().limit }} {{ data().unit }}</span>
+        <span class="d2-note">{{ texts.limit(data().limit + ' ' + data().unit) }}</span>
       }
     </p>
     <ejs-chart
@@ -43,17 +43,18 @@ import type { Measurements } from '../gen/rhein/data2ui/v1/data2ui_pb';
       [series]="series()"
       [tooltip]="{ enable: true, header: '', format: '\${point.x}: \${point.y}' }"
       [chartArea]="{ border: { width: 0 } }"
-      [accessibility]="{ accessibilityDescription: 'Verlauf der Messwerte' }"
+      [accessibility]="{ accessibilityDescription: texts.chart }"
     />
   `,
 })
 export class MeasurementsChart {
   readonly data = input.required<Measurements>();
+  protected readonly texts = injectTexts();
   protected readonly look = inject(DATA2UI_CONFIG).design?.chart;
   private readonly chart = viewChild.required(ChartComponent);
 
   constructor() {
-    // Syncfusion achtet nur auf die Grösse des Fensters. Hier ändert sich aber die des Elements.
+    // Syncfusion only watches the size of the window. Here, the size of the element changes.
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyed = inject(DestroyRef);
     afterNextRender(() => {
@@ -68,7 +69,7 @@ export class MeasurementsChart {
           try {
             this.chart().refresh();
           } catch (error) {
-            console.warn('Data2UI: Das Diagramm liess sich nicht anpassen', error);
+            console.warn('Data2UI: the chart could not be resized', error);
           }
         }, 150);
       });
@@ -80,12 +81,12 @@ export class MeasurementsChart {
     });
   }
 
-  /** Syncfusion zeichnet in eigenen Timern, wo kein Fehler abgefangen wird. Darum kommt nur Gültiges dorthin. */
+  /** Syncfusion draws in timers of its own, where no error is caught. So it only gets valid points. */
   private readonly points = computed(() => this.data().points.filter(({ at, value }) => at && Number.isFinite(value)));
   protected readonly latest = computed(() => this.points().at(-1)?.value ?? '–');
   /**
-   * Diagramme von Syncfusion kennen das CSS-Theme nicht. Schrift und Textfarbe übernimmt dieses darum
-   * von der Stelle, an der es steht.
+   * Syncfusion charts do not know the CSS theme. This chart therefore takes the font and the text color
+   * from the place it is in.
    */
   private readonly labels = signal<{ color: string; fontFamily?: string }>({ color: 'currentColor' });
   protected readonly xAxis = computed(() => ({
@@ -105,7 +106,7 @@ export class MeasurementsChart {
       dataSource: this.points().map(({ at, value }) => ({ at: timestampDate(at!), value })),
     },
   ]);
-  /** Der Bereich umfasst immer auch den Grenzwert, damit seine Linie sichtbar ist. */
+  /** The range always includes the limit, so that its line is visible. */
   protected readonly yAxis = computed(() => {
     const limit = Number.isFinite(this.data().limit) ? this.data().limit : undefined;
     const values = [...this.points().map(({ value }) => value), ...(limit === undefined ? [] : [limit])];

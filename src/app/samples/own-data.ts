@@ -3,19 +3,19 @@ import { Component, signal } from '@angular/core';
 import { clone, create } from '@bufbuild/protobuf';
 import { CaseViewSchema, Data2uiCaseView, type OperatorInput, type SendInput } from '@rhein/syncfusion-data2ui';
 
-/** Woher die Daten kommen, ist Data2UI egal. Hier stehen sie im Code. */
+/** Data2UI does not care where the data comes from. Here it is in the code. */
 const START = create(CaseViewSchema, {
-  caseId: 'BEISPIEL',
+  caseId: 'EXAMPLE',
   sections: [
-    { id: 'a', content: { case: 'briefing', value: { text: 'Dieser Eintrag ist bereit zur Prüfung.' } } },
+    { id: 'a', content: { case: 'briefing', value: { text: 'This item is ready for review.' } } },
     {
       id: 'b',
       content: {
         case: 'nextSteps',
         value: {
           steps: [
-            { id: '1', text: 'Details prüfen' },
-            { id: '2', text: 'Case schliessen' },
+            { id: '1', text: 'Review the details' },
+            { id: '2', text: 'Close the case' },
           ],
         },
       },
@@ -30,7 +30,7 @@ const START = create(CaseViewSchema, {
     <div class="place">
       <data2ui-case-view [view]="view()" [send]="send" />
     </div>
-    <p>Letzte Eingabe: {{ last() | json }}</p>
+    <p>Last input: {{ last() | json }}</p>
   `,
   styles: `
     .place {
@@ -45,8 +45,8 @@ export class OwnDataSample {
   protected readonly last = signal<OperatorInput | null>(null);
 
   /**
-   * Speichert die Eingabe und gibt den neuen Stand über `view` zurück: Erst er zeigt, was gilt.
-   * Schlägt das Promise fehl, springt der Haken zurück und der Operator sieht eine Meldung.
+   * Saves the input and returns the new state through `view`: only the new state shows what applies.
+   * If the promise rejects, the tick jumps back and the operator sees a message.
    */
   protected readonly send: SendInput = async (sectionId, input) => {
     this.last.set(input);

@@ -1,4 +1,4 @@
-"""Erfundene Auswertungen. Ersetzt im Beispiel den Assistenten."""
+"""Invented assessments. They replace the assistant in this example."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ _versions = count(1)
 WORK_QUEUE = "DEMO-2001"
 REVIEW = "DEMO-2002"
 MARKUP = "DEMO-2003"
-# DEMO-2004 hat absichtlich keine Auswertung.
+# DEMO-2004 has no assessment on purpose.
 
 
 def ago(minutes: float) -> Timestamp:
@@ -38,8 +38,8 @@ def ago(minutes: float) -> Timestamp:
 
 
 def view(case_id: str, size: Size | None = None, **content: object) -> CaseView:
-    """view("X", briefing=Briefing(...)) ergibt einen Abschnitt je Argument."""
-    # Jede Auswertung bekommt neue Kennungen, auch wenn zwei in derselben Sekunde entstehen.
+    """view("X", briefing=Briefing(...)) gives one section per argument."""
+    # Every assessment gets new IDs, even if two are made within the same second.
     version = next(_versions)
     return CaseView(
         case_id=case_id,
@@ -74,8 +74,8 @@ def queue_points(until: int) -> list[Measurements.Point]:
 def review_pending() -> CaseView:
     return view(
         REVIEW,
-        briefing=Briefing(text="Die Prüfung steht seit 12 Minuten aus."),
-        next_steps=steps("Offene Einträge prüfen"),
+        briefing=Briefing(text="The review has been pending for 12 minutes."),
+        next_steps=steps("Check the items awaiting review"),
         feedback=Feedback(),
     )
 
@@ -83,8 +83,8 @@ def review_pending() -> CaseView:
 def review_complete() -> CaseView:
     return view(
         REVIEW,
-        briefing=Briefing(text="Die Prüfung ist abgeschlossen. Alle Einträge wurden geprüft."),
-        next_steps=steps("Ergebnis bestätigen", "Case schliessen"),
+        briefing=Briefing(text="The review is complete. All items have been checked."),
+        next_steps=steps("Confirm the review outcome", "Close the case"),
         feedback=Feedback(),
     )
 
@@ -93,32 +93,33 @@ def seed(store: CaseStore) -> None:
     store.save(
         view(
             WORK_QUEUE,
-            # Diagramm und Tabelle brauchen Platz. Ob der Wunsch gilt, entscheidet die Web-App.
-            size=Size(name="gross", width=560, height=720),
+            # The chart and the table need space. Whether the size request is granted is up to the
+            # web app.
+            size=Size(name="large", width=560, height=720),
             briefing=Briefing(
-                text="Die Anzahl offener Einträge steigt seit rund 20 Minuten.\n\n"
-                "Die Warteschlange liegt jetzt über dem Zielwert."
+                text="The number of pending items has been rising for about 20 minutes.\n\n"
+                "The work queue is now above its target."
             ),
             next_steps=steps(
-                "Die ältesten offenen Einträge prüfen",
-                "Nach blockierten Einträgen suchen",
-                "Weitere Bearbeitung zuweisen",
+                "Review the oldest pending items",
+                "Check whether any items are blocked",
+                "Assign a follow-up",
             ),
-            facts=facts(Warteschlange="Warteschlange A", Team="Beispielteam", Priorität="Normal"),
+            facts=facts(Queue="Example queue A", Owner="Example team", Priority="Normal"),
             measurements=Measurements(
-                name="Offene Einträge", unit="Einträge", limit=108, points=queue_points(40)
+                name="Pending items", unit="items", limit=108, points=queue_points(40)
             ),
             tickets=Tickets(
                 tickets=[
                     Tickets.Ticket(
                         number="T-1042",
-                        subject="Zuständigkeit für Warteschlange prüfen",
+                        subject="Review queue assignment",
                         status=Tickets.Status.CLOSED,
                         opened_at=ago(60 * 24 * 31),
                     ),
                     Tickets.Ticket(
                         number="T-1187",
-                        subject="Offene Einträge nachverfolgen",
+                        subject="Follow up on pending items",
                         status=Tickets.Status.IN_PROGRESS,
                         opened_at=ago(60 * 24 * 2),
                     ),
@@ -126,16 +127,16 @@ def seed(store: CaseStore) -> None:
             ),
             history=History(
                 entries=[
-                    History.Entry(at=ago(18), text="Warteschlange erreicht 100 offene Einträge"),
-                    History.Entry(at=ago(12), text="Warteschlange überschreitet den Zielwert"),
+                    History.Entry(at=ago(18), text="Queue reaches 100 pending items"),
+                    History.Entry(at=ago(12), text="Queue exceeds its target"),
                 ]
             ),
             feedback=Feedback(),
         )
     )
     store.save(review_pending())
-    # Prüft die Regel «nie als HTML»: Alles muss wörtlich erscheinen.
-    html = '<b>fett</b> <img src=x onerror="window.ausgefuehrt=1">'
+    # Tests the rule "never as HTML": everything must appear literally.
+    html = '<b>bold</b> <img src=x onerror="window.executed=1">'
     store.save(
         view(
             MARKUP,
@@ -154,7 +155,7 @@ def seed(store: CaseStore) -> None:
 
 
 async def play(store: CaseStore, interval: float) -> None:
-    """Neue Messwerte, und einmal eine veraltete Auswertung, die ersetzt wird."""
+    """New measurements all the time, and now and then an outdated assessment that gets replaced."""
     for tick in count(1):
         await asyncio.sleep(interval)
 
@@ -164,7 +165,7 @@ async def play(store: CaseStore, interval: float) -> None:
                     section.content.value.points = queue_points(minute)
 
         store.update(WORK_QUEUE, measure)
-        # Alle 12 Schritte dasselbe Spiel: Der Case ändert sich, dann folgt die neue Auswertung.
+        # The same thing every 12 ticks: the case changes, then the new assessment follows.
         if tick % 12 == 3:
             store.update(REVIEW, lambda case: setattr(case, "outdated", True))
         if tick % 12 == 5:

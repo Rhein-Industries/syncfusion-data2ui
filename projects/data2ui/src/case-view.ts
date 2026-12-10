@@ -5,24 +5,24 @@ import { Data2uiFrame, SizeSwitch } from './frame';
 import type { CaseView } from './gen/rhein/data2ui/v1/data2ui_pb';
 import type { SendInput } from './section';
 
-/** Wie das Panel, aber ohne gRPC-Web: Die Daten kommen von aussen. */
+/** Like the panel, but without gRPC-Web: the data comes from outside. */
 @Component({
   selector: 'data2ui-case-view',
   imports: [Broken, CaseContent, SizeSwitch],
   hostDirectives: [{ directive: Data2uiFrame, inputs: ['sizes', 'locked', 'size'], outputs: ['sizeChange'] }],
-  // Hier draussen fängt nichts einen Fehler ab. Darum steht in diesem Template nichts, was scheitern kann.
+  // Nothing catches an error out here, so this template contains nothing that can fail.
   template: `
     @boundary {
       <d2-size-switch />
     } @error {}
-    <!-- Die Schleife baut für jeden Case alles neu auf. -->
+    <!-- The loop rebuilds everything for each case. -->
     @for (id of ids(); track id) {
       @boundary {
         @if (view(); as view) {
           <d2-case-content [view]="view" [send]="send()" />
         }
       } @error {
-        <d2-broken text="Der Assistent lässt sich gerade nicht anzeigen." [data]="view()" (retry)="$reset()" />
+        <d2-broken part="assistant" [data]="view()" (retry)="$reset()" />
       }
     }
   `,
@@ -35,7 +35,7 @@ export class Data2uiCaseView {
   protected readonly ids = computed(() => [String(this.view()?.caseId ?? '')]);
 
   constructor() {
-    // Die Wahl des Operators gilt für seinen Case. Baut sich die Anzeige nach einem Absturz neu auf, bleibt sie.
+    // The operator's choice applies to their case. It stays when the display is rebuilt after a crash.
     const frame = inject(Data2uiFrame);
     let shown: string | undefined;
     effect(() => {

@@ -1,25 +1,31 @@
-import { Component, effect, inject, input, output } from '@angular/core';
+import { Component, computed, effect, inject, input, output } from '@angular/core';
+import { injectTexts } from './config';
 import { Data2uiFrame } from './frame';
 
-/** So oft je Minute beginnen abgestürzte Teile eines Panels von selbst neu. Die Schaltfläche geht immer. */
+/** How often per minute crashed parts of a panel start again by themselves. The button always works. */
 const AUTOMATIC_PER_MINUTE = 3;
 
 /**
- * Steht an der Stelle eines abgestürzten Teils. Mit neuen Daten versucht er es von selbst nochmals,
- * aber nicht beliebig oft: Sonst meldete ein dauerhaft defekter Teil bei jedem Stand denselben Fehler.
+ * Takes the place of a crashed part. With new data the part tries again by itself, but not without
+ * limit: otherwise a permanently broken part would report the same error with every state.
  */
 @Component({
   selector: 'd2-broken',
   template: `
     <p class="d2-error" role="alert">{{ text() }}</p>
-    <button type="button" class="e-btn e-small" (click)="retry.emit()">Nochmals versuchen</button>
+    <button type="button" class="e-btn e-small" (click)="retry.emit()">{{ texts.retry }}</button>
   `,
   host: { class: 'd2-broken' },
 })
 export class Broken {
-  readonly text = input.required<string>();
+  readonly part = input.required<'section' | 'assistant'>();
   readonly data = input<unknown>();
   readonly retry = output();
+
+  protected readonly texts = injectTexts();
+  protected readonly text = computed(() =>
+    this.part() === 'section' ? this.texts.sectionBroken : this.texts.assistantBroken,
+  );
 
   constructor() {
     const { retries } = inject(Data2uiFrame);

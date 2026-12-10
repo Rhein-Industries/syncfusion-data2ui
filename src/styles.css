@@ -84,7 +84,7 @@ pre code {
   font-size: inherit;
 }
 
-/* So funktioniert es */
+/* How it works */
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -123,7 +123,7 @@ pre code {
   font-size: 17px;
   font-weight: 600;
 }
-/* Nur die Linien, nicht die Pfeilspitze: Sie übernimmt die Farbe ihrer Linie. */
+/* Only the lines, not the arrowhead: it takes the color of its line. */
 .path .arrow > path {
   fill: none;
   stroke: #6b7280;
@@ -177,7 +177,7 @@ pre code {
   margin: 0;
 }
 
-/* Beispiele und Anleitungen */
+/* Samples and guides */
 .with-menu {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
@@ -296,7 +296,7 @@ app-code pre {
   color: #1a56a8;
 }
 
-/* Datentypen */
+/* Data types */
 .entry {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
@@ -307,8 +307,8 @@ app-code pre {
 .entry pre {
   max-height: 320px;
 }
-/* In dieser Übersicht soll jeder Datentyp so hoch sein wie sein Inhalt. Dafür gibt die Seite hier
-   bewusst die Trennung auf, die das Panel sonst hat: Der Inhalt bestimmt die Höhe. */
+/* In this overview, every data type should be as tall as its content. So the page deliberately gives up
+   the separation that the panel has everywhere else: here, the content determines the height. */
 .entry data2ui-case-view {
   contain: layout paint style;
   height: auto;

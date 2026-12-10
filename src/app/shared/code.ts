@@ -2,16 +2,16 @@ import { Component, input, linkedSignal, resource } from '@angular/core';
 import { highlight, loadText } from './highlight';
 
 export interface CodeFile {
-  /** Pfad unter /code. Der Build kopiert dorthin genau die Dateien, die auch laufen. */
+  /** Path under /code. The build copies the source files of the running demo there. */
   path: string;
-  side: 'Frontend' | 'Backend' | 'Vertrag';
+  side: 'Frontend' | 'Backend' | 'Contract';
 }
 
-/** Zeigt Quelldateien in Reitern. */
+/** Shows source files in tabs. */
 @Component({
   selector: 'app-code',
   template: `
-    <div class="tabs" role="group" aria-label="Datei">
+    <div class="tabs" role="group" aria-label="File">
       @for (file of files(); track file.path) {
         <button type="button" [attr.aria-pressed]="file === current()" (click)="current.set(file)">
           <small>{{ file.side }}</small> {{ name(file) }}
@@ -19,7 +19,7 @@ export interface CodeFile {
       }
     </div>
     @if (code.error()) {
-      <p>Die Datei liess sich nicht laden.</p>
+      <p>The file could not be loaded.</p>
     } @else {
       <pre tabindex="0" [attr.aria-label]="name(current())"><code [innerHTML]="code.value()"></code></pre>
     }

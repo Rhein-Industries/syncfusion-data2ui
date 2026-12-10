@@ -1,46 +1,48 @@
-// Data2UI: Vertrag zwischen der Web-UI und dem Backend, das ihr die Auswertungen des
-// Assistenten liefert. Beide Seiten erzeugen ihren Code aus dieser Datei. Was hier steht, gilt; was
-// ein Backend darüber hinaus tut, darf die Web-UI nicht voraussetzen.
+// Data2UI: the contract between the web UI and the backend that supplies it with the assistant's
+// assessments. Both sides generate their code from this file. What is written here applies. The web UI
+// must not rely on anything that a backend does beyond it.
 //
 // Transport
-//   gRPC-Web, binär (application/grpc-web+proto), am besten über HTTP/2 bis zum Browser. Über HTTP/1.1
-//   hält ein Browser höchstens sechs Verbindungen je Host offen. Jeder sichtbare Case belegt eine
-//   davon, und jede Eingabe braucht kurz eine weitere: Mehr als fünf sichtbare Cases gehen so nicht.
-//   Ein eigener Hostname für das Backend hebt diese Grenze nicht auf. Er verhindert nur, dass die
-//   Streams die übrigen Anfragen der Web-App aufhalten. Liegt das Backend auf einem anderen Host als
-//   die Web-App, muss es deren Herkunft per CORS zulassen.
+//   gRPC-Web, binary (application/grpc-web+proto), preferably over HTTP/2 all the way to the browser.
+//   Over HTTP/1.1, a browser keeps at most six connections open per host. Every visible case takes up
+//   one of them, and every input briefly needs another: more than five visible cases do not work this
+//   way. A separate hostname for the backend does not lift this limit. It only prevents the streams from
+//   holding up the other requests of the web app. If the backend is on a different host than the web
+//   app, it must allow the web app's origin through CORS.
 //
-// Anmeldung
-//   Die Web-UI sendet bei jedem Aufruf `authorization: Bearer <Token>`. Das Backend prüft es und
-//   bestimmt daraus, wer anfragt und ob diese Person den Case sehen darf: beim Lesen genauso wie beim
-//   Schreiben. In den Nachrichten steht die Person darum nie.
+// Sign-in
+//   The web UI sends `authorization: Bearer <token>` with every call. The backend verifies the token and
+//   determines from it who is asking and whether this person may see the case. This applies to reading
+//   as well as to writing. The messages therefore never name the person who is asking.
 //
-// Fehler, für beide Aufrufe
-//   UNAUTHENTICATED      Token fehlt oder ist abgelaufen
-//   PERMISSION_DENIED    Die Person darf diesen Case nicht sehen
-//   INVALID_ARGUMENT     Die Anfrage ist ungültig, etwa eine leere Case-ID
-//   RESOURCE_EXHAUSTED   Zu viele Aufrufe
-//   UNAVAILABLE          Vorübergehend gestört
+// Errors, for both calls
+//   UNAUTHENTICATED      The token is missing, invalid or expired
+//   PERMISSION_DENIED    The person may not see this case
+//   INVALID_ARGUMENT     The request is invalid, for example because the case ID is empty
+//   RESOURCE_EXHAUSTED   Too many calls
+//   UNAVAILABLE          The backend is temporarily unavailable
 //
-//   Bei WatchCase verbindet sich die Web-UI von selbst neu: nach UNAUTHENTICATED mit neuem Token, nach
-//   RESOURCE_EXHAUSTED erst nach einer längeren Pause, nach UNAVAILABLE und jedem anderen Fehler mit
-//   wachsendem Abstand. Nach PERMISSION_DENIED, INVALID_ARGUMENT, NOT_FOUND und UNIMPLEMENTED versucht
-//   sie es nicht erneut und zeigt nichts mehr an; dasselbe gilt, wenn ein Proxy mit HTTP 403 oder 404
-//   antwortet.
-//   Eine Eingabe wiederholt sie nie von selbst: Der Operator liest, dass sie nicht gespeichert wurde,
-//   und sendet sie nochmals.
+//   For WatchCase, the web UI reconnects by itself: after UNAUTHENTICATED with the token that is current
+//   by then, after RESOURCE_EXHAUSTED only after a longer pause, after UNAVAILABLE and any other error
+//   at growing intervals. After PERMISSION_DENIED, INVALID_ARGUMENT, NOT_FOUND and UNIMPLEMENTED it does
+//   not try again by itself and no longer shows the case. The same applies if a proxy answers with HTTP
+//   403 or 404. If the web app gives the panel a new token, the web UI reconnects with it at once, even
+//   after one of these errors.
+//   The web UI never repeats an input by itself: the operator reads that it was not saved and sends it
+//   again.
 //
-// Umfang
-//   Eine Nachricht hat höchstens 4 MiB, eine Kennung höchstens 100 Zeichen. Grössere Nachrichten weist
-//   die Web-UI ab. Sie zeigt ausserdem höchstens 20 Abschnitte, 200 Einträge je Liste und 5000 Zeichen
-//   je Text, solange die Web-App nichts anderes einstellt. Was darüber liegt, schneidet die Web-UI ab:
-//   bei Messwerten und im Verlauf die ältesten Einträge, in allen anderen Listen die letzten. Abschnitte
-//   ordnet sie zuerst nach ihrer Art und lässt dann die hintersten weg. Welche das sind, bestimmt also
-//   die Web-App und nicht die Reihenfolge in der Nachricht: am besten nie mehr als 20 Abschnitte senden.
+// Size limits
+//   A message may be at most 4 MiB, an ID at most 100 characters. The web UI rejects larger messages. It
+//   also shows at most 20 sections, 200 entries per list and 5000 characters per text, unless the web
+//   app configures something else. The web UI cuts off whatever exceeds this: the oldest entries of
+//   measurements and of the history, the last entries of all other lists. It first orders the sections
+//   by data type and then leaves out the ones at the end. Which ones these are is therefore decided by
+//   the web app and not by the order in the message: it is best never to send more than 20 sections.
 //
-// Änderungen
-//   Neue Felder und neue Arten von Abschnitten sind jederzeit möglich; ältere Web-UIs überspringen sie.
-//   Feldnummern und Typen bestehender Felder ändern sich nie. Reicht das nicht, entsteht ein Paket `v2`.
+// Changes
+//   New fields and new data types for sections are possible at any time; older web UIs skip them. The
+//   field numbers and types of existing fields never change. If that is not enough, a package `v2` is
+//   created.
 
 // @generated by protoc-gen-es v2.17.0 with parameter "target=ts"
 // @generated from file rhein/data2ui/v1/data2ui.proto (package rhein.data2ui.v1, syntax proto3)
@@ -80,7 +82,7 @@ export const WatchCaseRequestSchema: GenMessage<WatchCaseRequest> = /*@__PURE__*
  */
 export type WatchCaseResponse = Message<"rhein.data2ui.v1.WatchCaseResponse"> & {
   /**
-   * Fehlt beim Lebenszeichen.
+   * Missing in a heartbeat.
    *
    * @generated from field: rhein.data2ui.v1.CaseView view = 1;
    */
@@ -104,29 +106,29 @@ export type CaseView = Message<"rhein.data2ui.v1.CaseView"> & {
   caseId: string;
 
   /**
-   * Zeitpunkt der letzten Auswertung. Fehlt, solange es noch keine gibt.
+   * Time of the last assessment. Missing as long as there is none.
    *
    * @generated from field: google.protobuf.Timestamp assessed_at = 2;
    */
   assessedAt?: Timestamp | undefined;
 
   /**
-   * Der Case hat sich seit der Auswertung geändert, eine neue folgt.
+   * The case has changed since the assessment. A new assessment will follow.
    *
    * @generated from field: bool outdated = 3;
    */
   outdated: boolean;
 
   /**
-   * Die Reihenfolge der Arten bestimmt das Frontend. Mehrere Abschnitte derselben Art, z. B. Diagramme
-   * zu offenen und abgeschlossenen Einträgen, bleiben in der Reihenfolge, in der sie hier stehen.
+   * The frontend decides the order of the data types. Several sections of the same data type, for
+   * example charts of pending and completed items, stay in the order in which they appear here.
    *
    * @generated from field: repeated rhein.data2ui.v1.Section sections = 4;
    */
   sections: Section[];
 
   /**
-   * Wunsch des Assistenten, wie gross die Anzeige sein soll. Meist leer.
+   * The assistant's size request: how large the display should be. Usually empty.
    *
    * @generated from field: rhein.data2ui.v1.Size size = 5;
    */
@@ -141,18 +143,18 @@ export const CaseViewSchema: GenMessage<CaseView> = /*@__PURE__*/
   messageDesc(file_rhein_data2ui_v1_data2ui, 2);
 
 /**
- * Ob dieser Wunsch gilt, entscheidet die Web-App. Das Backend weiss nicht, was die Web-App erlaubt,
- * und sendet darum immer Name und Pixel zusammen.
+ * Whether this size request is granted is up to the web app. The backend does not know what the web app
+ * allows and therefore always sends the name and the pixels together.
  *
- * - Erlaubt die Web-App feste Grössen, zählt `name`. Die Namen vereinbaren die Web-App und das Backend.
- *   Ein Name, den die Web-App nicht kennt, bewirkt nichts.
- * - Erlaubt die Web-App jede Grösse, zählen `width` und `height`.
- * - Hat die Web-App die Grösse gesperrt oder nichts erlaubt, zählt nichts davon.
+ * - If the web app allows named sizes, `name` counts. The web app and the backend agree on the names. A
+ *   name that the web app does not know has no effect.
+ * - If the web app allows any size, `width` and `height` count.
+ * - If the web app has locked the size or allows nothing, none of this counts.
  *
- * Ein Wunsch wirkt, wenn er sich ändert. Ihn in jedem Stand zu wiederholen, schadet nicht. Fehlt er
- * später, bleibt die Grösse, wie sie ist. Wählt der Operator selbst eine Grösse, geht seine Wahl bis
- * zum nächsten Case vor. Die Web-UI nimmt nur wenige Änderungen je Minute an (sechs, solange die Web-App
- * nichts anderes einstellt) und merkt sich dazwischen den jeweils neuesten Wunsch.
+ * A size request takes effect when it changes. Repeating it in every state does no harm. If it is
+ * missing later, the size stays as it is. If the operator chooses a size, the operator's choice takes
+ * precedence until the next case. The web UI accepts only a few changes per minute (six, unless the web
+ * app configures something else) and in between remembers only the newest size request.
  *
  * @generated from message rhein.data2ui.v1.Size
  */
@@ -163,8 +165,8 @@ export type Size = Message<"rhein.data2ui.v1.Size"> & {
   name: string;
 
   /**
-   * In CSS-Pixeln, 200 bis 4000. 0 heisst: in dieser Richtung das umgebende Element ausfüllen. Sind
-   * beide 0, ändert sich nichts.
+   * In CSS pixels, 200 to 4000. 0 means: fill the surrounding element in this direction. If both are 0,
+   * nothing changes.
    *
    * @generated from field: uint32 width = 2;
    */
@@ -188,8 +190,8 @@ export const SizeSchema: GenMessage<Size> = /*@__PURE__*/
  */
 export type Section = Message<"rhein.data2ui.v1.Section"> & {
   /**
-   * Eindeutig innerhalb des Case. Bleibt gleich, solange sich nur Werte ändern: So behält der Operator
-   * einen angefangenen Kommentar. Eine neue Auswertung bekommt neue Kennungen.
+   * Unique within the case. Stays the same as long as only values change: this way the operator keeps a
+   * half-typed comment. A new assessment gets new IDs.
    *
    * @generated from field: string id = 1;
    */
@@ -251,7 +253,7 @@ export const SectionSchema: GenMessage<Section> = /*@__PURE__*/
   messageDesc(file_rhein_data2ui_v1_data2ui, 4);
 
 /**
- * Zusammenfassung des Case in wenigen Sätzen. Absätze sind durch Leerzeilen getrennt.
+ * Summary of the case in a few sentences. Paragraphs are separated by blank lines.
  *
  * @generated from message rhein.data2ui.v1.Briefing
  */
@@ -270,7 +272,7 @@ export const BriefingSchema: GenMessage<Briefing> = /*@__PURE__*/
   messageDesc(file_rhein_data2ui_v1_data2ui, 5);
 
 /**
- * Was der Operator als Nächstes tun soll, in dieser Reihenfolge.
+ * What the operator should do next, in this order.
  *
  * @generated from message rhein.data2ui.v1.NextSteps
  */
@@ -293,7 +295,7 @@ export const NextStepsSchema: GenMessage<NextSteps> = /*@__PURE__*/
  */
 export type NextSteps_Step = Message<"rhein.data2ui.v1.NextSteps.Step"> & {
   /**
-   * Eindeutig innerhalb des Abschnitts.
+   * Unique within the section.
    *
    * @generated from field: string id = 1;
    */
@@ -310,7 +312,7 @@ export type NextSteps_Step = Message<"rhein.data2ui.v1.NextSteps.Step"> & {
   done: boolean;
 
   /**
-   * Name zur Anzeige und Zeitpunkt. Nur gesetzt, wenn erledigt.
+   * Name for display, and time. Only set if the step is done.
    *
    * @generated from field: string done_by = 4;
    */
@@ -330,7 +332,7 @@ export const NextSteps_StepSchema: GenMessage<NextSteps_Step> = /*@__PURE__*/
   messageDesc(file_rhein_data2ui_v1_data2ui, 6, 0);
 
 /**
- * Wichtige Angaben zum Case.
+ * Important facts about the case.
  *
  * @generated from message rhein.data2ui.v1.Facts
  */
@@ -371,34 +373,34 @@ export const Facts_FactSchema: GenMessage<Facts_Fact> = /*@__PURE__*/
   messageDesc(file_rhein_data2ui_v1_data2ui, 7, 0);
 
 /**
- * Verlauf eines Messwerts.
+ * One measurement over time.
  *
  * @generated from message rhein.data2ui.v1.Measurements
  */
 export type Measurements = Message<"rhein.data2ui.v1.Measurements"> & {
   /**
-   * Was gemessen wird, z. B. «Offene Einträge».
+   * What is measured, for example "Pending items".
    *
    * @generated from field: string name = 1;
    */
   name: string;
 
   /**
-   * Einheit zur Anzeige, z. B. «Einträge».
+   * Unit for display, for example "items".
    *
    * @generated from field: string unit = 2;
    */
   unit: string;
 
   /**
-   * Beim Erreichen dieses Werts wurde ein Hinweis ausgelöst.
+   * The alert was raised when the measurement reached this value.
    *
    * @generated from field: optional double limit = 3;
    */
   limit?: number | undefined;
 
   /**
-   * Älteste zuerst.
+   * Oldest first.
    *
    * @generated from field: repeated rhein.data2ui.v1.Measurements.Point points = 4;
    */
@@ -435,7 +437,7 @@ export const Measurements_PointSchema: GenMessage<Measurements_Point> = /*@__PUR
   messageDesc(file_rhein_data2ui_v1_data2ui, 8, 0);
 
 /**
- * Tickets, die zum Case gehören oder ihm ähneln.
+ * Tickets that belong to the case or resemble it.
  *
  * @generated from message rhein.data2ui.v1.Tickets
  */
@@ -458,7 +460,7 @@ export const TicketsSchema: GenMessage<Tickets> = /*@__PURE__*/
  */
 export type Tickets_Ticket = Message<"rhein.data2ui.v1.Tickets.Ticket"> & {
   /**
-   * Die Nummer, wie der Operator sie kennt, z. B. «T-1042».
+   * The number as the operator knows it, for example "T-1042".
    *
    * @generated from field: string number = 1;
    */
@@ -519,7 +521,7 @@ export const Tickets_StatusSchema: GenEnum<Tickets_Status> = /*@__PURE__*/
   enumDesc(file_rhein_data2ui_v1_data2ui, 9, 0);
 
 /**
- * Was bisher geschah, älteste Einträge zuerst.
+ * What has happened so far, oldest entries first.
  *
  * @generated from message rhein.data2ui.v1.History
  */
@@ -560,14 +562,14 @@ export const History_EntrySchema: GenMessage<History_Entry> = /*@__PURE__*/
   messageDesc(file_rhein_data2ui_v1_data2ui, 10, 0);
 
 /**
- * Wie hilfreich die Auswertung für die angemeldete Person war. Jede Person sieht nur ihre eigene
- * Bewertung: Dieser Abschnitt ist der einzige, der sich je nach Person unterscheidet.
+ * How helpful the assessment was for the signed-in person. Each person sees only their own rating: this
+ * section is the only one that differs from person to person.
  *
  * @generated from message rhein.data2ui.v1.Feedback
  */
 export type Feedback = Message<"rhein.data2ui.v1.Feedback"> & {
   /**
-   * 1 bis 5. Fehlt, solange die Person nichts abgegeben hat.
+   * 1 to 5. Missing as long as the person has not submitted a rating.
    *
    * @generated from field: optional uint32 stars = 1;
    */
@@ -596,7 +598,7 @@ export type SubmitInputRequest = Message<"rhein.data2ui.v1.SubmitInputRequest"> 
   caseId: string;
 
   /**
-   * `Section.id` des Abschnitts, zu dem die Eingabe gehört.
+   * `Section.id` of the section that the input belongs to.
    *
    * @generated from field: string section_id = 2;
    */
@@ -628,8 +630,8 @@ export const SubmitInputRequestSchema: GenMessage<SubmitInputRequest> = /*@__PUR
   messageDesc(file_rhein_data2ui_v1_data2ui, 12);
 
 /**
- * Setzt oder entfernt einen Haken in `NextSteps`. Ist der Schritt schon im gewünschten Zustand, ändert
- * sich nichts, auch nicht, wer ihn erledigt hat.
+ * Sets or removes a tick in `NextSteps`. If the step is already in the requested state, nothing changes,
+ * not even who completed it.
  *
  * @generated from message rhein.data2ui.v1.StepInput
  */
@@ -653,20 +655,20 @@ export const StepInputSchema: GenMessage<StepInput> = /*@__PURE__*/
   messageDesc(file_rhein_data2ui_v1_data2ui, 13);
 
 /**
- * Ersetzt die bisherige Bewertung dieser Person.
+ * Replaces this person's previous rating.
  *
  * @generated from message rhein.data2ui.v1.FeedbackInput
  */
 export type FeedbackInput = Message<"rhein.data2ui.v1.FeedbackInput"> & {
   /**
-   * 1 bis 5.
+   * 1 to 5.
    *
    * @generated from field: uint32 stars = 1;
    */
   stars: number;
 
   /**
-   * Höchstens 500 Zeichen.
+   * At most 500 characters.
    *
    * @generated from field: string comment = 2;
    */
@@ -681,7 +683,7 @@ export const FeedbackInputSchema: GenMessage<FeedbackInput> = /*@__PURE__*/
   messageDesc(file_rhein_data2ui_v1_data2ui, 14);
 
 /**
- * Leer: Der neue Stand kommt über WatchCase.
+ * Empty: the new state comes through WatchCase.
  *
  * @generated from message rhein.data2ui.v1.SubmitInputResponse
  */
@@ -696,33 +698,33 @@ export const SubmitInputResponseSchema: GenMessage<SubmitInputResponse> = /*@__P
   messageDesc(file_rhein_data2ui_v1_data2ui, 15);
 
 /**
- * Der Assistent liefert Daten, und die Web-App stellt sie mit eigenen Komponenten dar. Darum gilt:
- * - Typen heissen nach ihrem Inhalt, nie nach einem UI-Element.
- * - Es gibt keine Angaben zu Layout, Farben oder Komponenten. Einzige Ausnahme ist `Size`, und das
- *   ist nur ein Wunsch.
- * - Alle Texte sind reiner Text. Sie stammen teils aus einem LLM und erscheinen nie als HTML.
- * - Zeitpunkte sind absolut (UTC). Die Web-UI zeigt sie in der Zeitzone des Operators.
- * - Felder namens `id` oder mit der Endung `_id` sind Kennungen. Die Web-UI zeigt sie nie an und
- *   kürzt sie nie.
+ * The assistant supplies data, and the web app displays it with its own components. Therefore:
+ * - Types are named after their content, never after a UI element.
+ * - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
+ *   only a request.
+ * - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
+ * - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+ * - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
+ *   them.
  *
  * @generated from service rhein.data2ui.v1.Data2UiService
  */
 export const Data2UiService: GenService<{
   /**
-   * Alles, was der Assistent der angemeldeten Person zu einem Case zeigt.
+   * Everything that the assistant shows the signed-in person about a case.
    *
-   * - Die erste Nachricht kommt sofort und enthält den aktuellen Stand. Gibt es zum Case noch keine
-   *   Auswertung oder kennt das Backend ihn noch nicht, ist das kein Fehler, sondern eine Ansicht ohne
-   *   Abschnitte. NOT_FOUND ist dafür die falsche Antwort: Danach fragt die Web-UI nicht mehr nach.
-   * - Danach folgt bei jeder Änderung der ganze neue Stand. Zwischenstände darf das Backend auslassen;
-   *   die Web-UI zeichnet ohnehin nur wenige Male je Sekunde.
-   * - Ändert sich nichts, sendet das Backend mindestens alle 30 Sekunden eine Nachricht ohne `view`.
-   *   Bleibt es 75 Sekunden still, hält die Web-UI die Verbindung für tot und baut sie neu auf.
-   * - Das Backend darf den Stream jederzeit beenden; die Web-UI verbindet sich dann neu. Ein Stream
-   *   darf weder sein Token noch die Berechtigung überleben: Läuft das Token ab, beendet ihn das Backend
-   *   mit UNAUTHENTICATED, verliert die Person den Zugriff, mit PERMISSION_DENIED.
-   * - Die Web-UI beendet den Stream selbst, wenn der Operator den Case schliesst oder der Tab länger
-   *   als 30 Sekunden im Hintergrund liegt.
+   * - The first message comes at once and contains the current state. If there is no assessment for the
+   *   case yet, or if the backend does not know the case yet, that is not an error but a view without
+   *   sections. NOT_FOUND is the wrong answer here: after it, the web UI does not ask again by itself.
+   * - After that, every change brings the whole new state. The backend may leave out intermediate
+   *   states; the web UI draws only a few times per second anyway.
+   * - If nothing changes, the backend sends a message without `view` at least every 30 seconds. After 75
+   *   seconds of silence, the web UI considers the connection dead and establishes a new one.
+   * - The backend may end the stream at any time; the web UI then reconnects. A stream must outlive
+   *   neither its token nor the permission: if the token expires, the backend ends the stream with
+   *   UNAUTHENTICATED; if the person loses access, with PERMISSION_DENIED.
+   * - The web UI ends the stream itself when the operator closes the case, when the web app gives the
+   *   panel a new token, or when the tab has been in the background for more than 30 seconds.
    *
    * @generated from rpc rhein.data2ui.v1.Data2UiService.WatchCase
    */
@@ -732,15 +734,15 @@ export const Data2UiService: GenService<{
     output: typeof WatchCaseResponseSchema;
   },
   /**
-   * Eingabe eines Operators. Die Antwort kommt erst, wenn die Eingabe gespeichert ist. Den neuen Stand
-   * bekommen danach alle, die den Case offen haben, über WatchCase.
+   * An operator's input. The response comes only once the input is saved. After that, everyone who has
+   * the case open gets the new state through WatchCase.
    *
-   * Nach 10 Sekunden ohne Antwort gibt die Web-UI auf, und der Operator kann dieselbe Eingabe nochmals
-   * senden: Zweimal muss wie einmal wirken.
+   * After 10 seconds without a response the web UI gives up, and the operator can send the same input
+   * again: twice must have the same effect as once.
    *
-   * Weitere Fehler:
-   *   INVALID_ARGUMENT      Eingabe fehlt oder liegt ausserhalb des erlaubten Bereichs
-   *   FAILED_PRECONDITION   Abschnitt oder Schritt gibt es nicht mehr, die Auswertung ist inzwischen neuer
+   * Further errors:
+   *   INVALID_ARGUMENT      The input is missing or outside the allowed range
+   *   FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
    *
    * @generated from rpc rhein.data2ui.v1.Data2UiService.SubmitInput
    */

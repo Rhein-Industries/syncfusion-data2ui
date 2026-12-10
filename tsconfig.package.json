@@ -1,4 +1,4 @@
-/* Für den Produktions-Build der Demo: Das Paket kommt aus node_modules, nicht aus dem Quellcode. */
+/* For the production build of the demo: the package comes from node_modules, not from the source. */
 {
   "extends": "./tsconfig.app.json",
   "compilerOptions": {

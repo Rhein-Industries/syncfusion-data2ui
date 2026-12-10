@@ -1,6 +1,7 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { RatingModule, TextAreaModule } from '@syncfusion/ej2-angular-inputs';
+import { injectTexts } from '../config';
 import type { Feedback } from '../gen/rhein/data2ui/v1/data2ui_pb';
 import { SEND_INPUT, SectionComponent, failureText } from '../section';
 
@@ -10,7 +11,7 @@ type Status = 'idle' | 'sending' | 'saved' | { failure: string };
   selector: 'd2-feedback',
   imports: [ButtonModule, RatingModule, TextAreaModule],
   template: `
-    <!-- Syncfusion bekommt den gespeicherten Wert und führt ihn beim Bearbeiten selbst. So bleibt der Cursor stehen. -->
+    <!-- Syncfusion gets the saved value and tracks edits itself. This way the cursor stays in place. -->
     <input
       ejs-rating
       [value]="data().stars ?? 0"
@@ -19,15 +20,15 @@ type Status = 'idle' | 'sending' | 'saved' | { failure: string };
     />
     <ejs-textarea
       width="100%"
-      placeholder="Kommentar (freiwillig)"
+      [placeholder]="texts.commentPlaceholder"
       [rows]="2"
       [maxLength]="500"
       [value]="data().comment"
       [enabled]="status() !== 'sending'"
-      [htmlAttributes]="{ 'aria-label': 'Kommentar' }"
+      [htmlAttributes]="{ 'aria-label': texts.comment }"
       (input)="write($event.value)"
     ></ejs-textarea>
-    <!-- attr.disabled statt disabled: Syncfusion übernimmt die Eigenschaft erst beim nächsten Ereignis. -->
+    <!-- attr.disabled instead of disabled: Syncfusion applies the property only at the next event. -->
     <div class="d2-actions">
       <button
         ejs-button
@@ -36,11 +37,11 @@ type Status = 'idle' | 'sending' | 'saved' | { failure: string };
         [attr.disabled]="!stars() || status() === 'sending' ? '' : null"
         (click)="submit()"
       >
-        Senden
+        {{ texts.send }}
       </button>
       <span role="status">
         @if (status() === 'saved') {
-          <span class="d2-note">Gespeichert</span>
+          <span class="d2-note">{{ texts.saved }}</span>
         }
         @if (failure(); as failure) {
           <span class="d2-error">{{ failure }}</span>
@@ -51,9 +52,10 @@ type Status = 'idle' | 'sending' | 'saved' | { failure: string };
 })
 export class FeedbackSection extends SectionComponent<Feedback> {
   private readonly send = inject(SEND_INPUT);
+  protected readonly texts = injectTexts();
   protected readonly stars = linkedSignal(() => this.data().stars ?? 0);
   private readonly comment = linkedSignal(() => this.data().comment);
-  /** Neue Daten zeigen, was gilt: Eine alte Fehlermeldung passt dann nicht mehr. Der Rest bleibt stehen. */
+  /** New data shows what applies, so an old error message no longer fits. Any other status stays. */
   protected readonly status = linkedSignal<Feedback, Status>({
     source: this.data,
     computation: (_, previous) => (typeof previous?.value === 'object' ? 'idle' : (previous?.value ?? 'idle')),
@@ -63,20 +65,23 @@ export class FeedbackSection extends SectionComponent<Feedback> {
     return typeof status === 'object' ? status.failure : null;
   });
 
-  /** Das gleichnamige Ereignis des Browsers kommt ohne Wert an und zählt nicht. */
+  /** The browser event of the same name arrives without a value and does not count. */
   protected write(comment: string | undefined): void {
     if (comment === undefined) return;
     this.comment.set(comment);
     this.edited();
   }
 
-  /** Syncfusion meldet auch Werte, die mit neuen Daten kommen. Als Änderung zählt nur, was der Operator wählt. */
+  /**
+   * Syncfusion also reports values that come with new data. Only what the operator chooses counts as a
+   * change.
+   */
   protected rate(stars: number, byOperator: boolean): void {
     this.stars.set(stars);
     if (byOperator) this.edited();
   }
 
-  /** «Gespeichert» gilt für das, was gesendet wurde, nicht für das, was der Operator danach ändert. */
+  /** "Saved" applies to what was sent, not to what the operator changes afterward. */
   private edited(): void {
     if (this.status() !== 'sending') this.status.set('idle');
   }

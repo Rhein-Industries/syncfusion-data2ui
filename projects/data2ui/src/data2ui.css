@@ -1,16 +1,17 @@
 /*
- * Fast alles hier hat absichtlich so wenig Gewicht wie möglich (:where): Eine Regel im CSS der Web-App,
- * die eine Klasse nennt, geht vor. Drei Regeln müssen Syncfusion überstimmen und wiegen darum mehr:
- * die Karte (.d2-section.e-card), der Umbruch in der Checkliste und die Mindestbreite der Tabelle.
- * Wer sie ändern will, nennt zwei Klassen, etwa `.d2-section.e-card`, oder setzt eine Variable.
- * Allgemeine Regeln der Seite für p, ol oder dl gelten im Panel nicht. Was mit --d2- beginnt, lässt
- * sich als Variable setzen.
+ * Almost everything here has as little specificity as possible on purpose (:where): a rule in the CSS of
+ * the web app that names a class wins. Three rules have to override Syncfusion and therefore have more:
+ * the card (.d2-section.e-card), the wrapping in the checklist and the minimum width of the table.
+ * To change the card, name two classes, `.d2-section.e-card`, or set a variable. To change the other
+ * two, use `.d2-section .d2-checklist .e-checkbox-wrapper .e-label` and `.d2-section .e-grid .e-table`.
+ * General rules of the page for p, ol or dl do not apply in the panel. Everything that starts with --d2-
+ * can be set as a variable.
  */
 
-/* Der Rahmen füllt das umgebende Element aus. `contain: strict` trennt ihn von der Seite: Sein Inhalt
-   bestimmt nie seine Grösse und verschiebt oder überdeckt nichts ausserhalb. Was nicht hineinpasst,
-   scrollt im Rahmen. Hat das umgebende Element keine eigene Höhe oder Breite, gelten --d2-height und
-   --d2-width. */
+/* The frame fills the surrounding element. `contain: strict` separates it from the page: its content
+   never determines its size, and never moves or covers anything outside. What does not fit scrolls
+   inside the frame. If the surrounding element has no height or width of its own, --d2-height and
+   --d2-width apply. */
 :where(.d2-frame) {
   display: block;
   box-sizing: border-box;
@@ -22,7 +23,7 @@
   contain: strict;
   contain-intrinsic-size: var(--d2-width, 360px) var(--d2-height, 480px);
 }
-/* Kleiner als die kleinste erlaubte Grösse lässt sich der Rahmen gar nicht erst ziehen. */
+/* The frame cannot even be dragged smaller than the smallest allowed size. */
 :where(.d2-free) {
   resize: both;
   min-width: 200px;
@@ -45,7 +46,7 @@
 :where(.d2-view) ejs-skeleton {
   margin-bottom: 12px;
 }
-/* Gleiches Gewicht wie .e-card von Syncfusion, aber später geladen. */
+/* Same specificity as .e-card from Syncfusion, but loaded later. */
 :where(.d2-section).e-card {
   line-height: 1.5;
   display: flex;
@@ -85,7 +86,7 @@
   display: block;
   margin-left: 26px;
 }
-/* Muss Syncfusion schlagen: Lange Schritte brechen um, statt abgeschnitten zu werden. */
+/* Has to override Syncfusion: long steps wrap instead of being cut off. */
 .d2-checklist .e-checkbox-wrapper .e-label {
   white-space: normal;
 }
@@ -115,7 +116,7 @@
   gap: 12px;
   margin-top: 12px;
 }
-/* Schmaler wird die Tabelle nicht. Der Rest scrollt seitwärts, statt dass der Betreff verschwindet. */
+/* The table gets no narrower than this. The rest scrolls sideways, so the subject does not disappear. */
 :where(.d2-section[data-kind='tickets']) .e-grid .e-table {
   min-width: 440px;
 }

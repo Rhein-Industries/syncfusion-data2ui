@@ -5,7 +5,7 @@ import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
 @Component({
   selector: 'sample-limits',
   imports: [Data2uiCasePanel],
-  // Gilt nur für diese Komponente. Adresse und Anmeldung kommen weiter aus app.config.ts.
+  // Applies only to this component. Everything else, such as the token, still comes from app.config.ts.
   providers: [
     provideData2ui({
       limits: {
@@ -17,11 +17,11 @@ import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
   ],
   template: `
     <p>
-      <button type="button" class="e-btn" (click)="clicks.set(clicks() + 1)">Die Seite reagiert: {{ clicks() }}</button>
+      <button type="button" class="e-btn" (click)="clicks.set(clicks() + 1)">The page responds: {{ clicks() }}</button>
     </p>
     <div class="places">
       <div class="place">
-        <data2ui-case-panel caseId="DEMO-FLUT" />
+        <data2ui-case-panel caseId="DEMO-FLOOD" />
       </div>
       <div class="place">
         <data2ui-case-panel caseId="DEMO-2001" />

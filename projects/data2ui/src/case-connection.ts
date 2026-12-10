@@ -1,34 +1,35 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, NgZone, type OnInit, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, NgZone, type OnInit, effect, inject, input, signal, untracked } from '@angular/core';
 import { MessageModule, SkeletonModule } from '@syncfusion/ej2-angular-notifications';
 import { Broken } from './broken';
 import { CaseContent } from './case-content';
 import { Data2uiClient, type Problem, problemOf } from './client';
+import { type Data2uiTexts, injectTexts } from './config';
 import type { CaseView } from './gen/rhein/data2ui/v1/data2ui_pb';
 import { injectLimits, latest } from './limits';
 import type { SendInput } from './section';
 
 const FIRST_RETRY_MS = 1_000;
 const MAX_RETRY_MS = 15_000;
-/** Erst wenn eine Verbindung so lange gehalten hat, beginnt die Wartezeit wieder von vorn. */
+/** The waiting time starts over only after a connection has lasted this long. */
 const STABLE_MS = 10_000;
-/** Das Backend meldet sich mindestens alle 30 Sekunden. Bleibt es so lange still, ist die Verbindung tot. */
+/** The backend sends something at least every 30 seconds. After this much silence the connection is dead. */
 const SILENT_MS = 75_000;
-/** Ein Tab im Hintergrund gibt seine Verbindung nach dieser Zeit frei. */
+/** A tab in the background gives up its connection after this time. */
 const HIDDEN_MS = 30_000;
 
-const TEXTS: Record<Problem, string> = {
-  offline: 'Keine Verbindung zum Assistenten. Neuer Versuch läuft.',
-  busy: 'Der Assistent ist gerade überlastet. Neuer Versuch läuft.',
-  'too-large': 'Der Assistent hat mehr Daten geschickt als erlaubt. Neuer Versuch läuft.',
-  'signed-out': 'Die Anmeldung ist abgelaufen. Bitte neu anmelden.',
-  denied: 'Für diesen Case fehlt dir die Berechtigung.',
-  rejected: 'Zu diesem Case kann der Assistent nichts anzeigen.',
-};
-/** Hier brächte ein neuer Versuch dasselbe. */
+const TEXT_OF = {
+  offline: 'offline',
+  busy: 'busy',
+  'too-large': 'tooLarge',
+  'signed-out': 'signedOut',
+  denied: 'denied',
+  rejected: 'rejected',
+} as const satisfies Record<Problem, keyof Data2uiTexts>;
+/** Trying again with the same token would end the same way. */
 const FINAL: readonly Problem[] = ['denied', 'rejected'];
 
-/** Verbindung zu einem Case. Bleibt aktuell und verbindet sich nach einem Unterbruch neu. */
+/** The connection to one case. Stays up to date and reconnects after an interruption. */
 @Component({
   selector: 'd2-case-connection',
   imports: [Broken, CaseContent, MessageModule, SkeletonModule],
@@ -36,18 +37,18 @@ const FINAL: readonly Problem[] = ['denied', 'rejected'];
   template: `
     @if (problem(); as problem) {
       <ejs-message [severity]="final.includes(problem) ? 'Warning' : 'Error'">
-        <ng-template #content>{{ texts[problem] }}</ng-template>
+        <ng-template #content>{{ texts[textOf[problem]] }}</ng-template>
       </ejs-message>
     }
     @if (view(); as view) {
-      <!-- Stürzt die Anzeige ab, bleibt die Verbindung bestehen. Der nächste Stand versucht es neu. -->
+      <!-- If the display crashes, the connection stays. The next state tries again. -->
       @boundary {
         <d2-case-content [view]="view" [send]="send" />
       } @error {
-        <d2-broken text="Der Assistent lässt sich gerade nicht anzeigen." [data]="view" (retry)="$reset()" />
+        <d2-broken part="assistant" [data]="view" (retry)="$reset()" />
       }
     } @else if (!problem()) {
-      <div aria-busy="true" aria-label="Auswertung wird geladen">
+      <div aria-busy="true" [attr.aria-label]="texts.loading">
         <ejs-skeleton width="40%" height="20px" />
         <ejs-skeleton width="100%" height="96px" />
       </div>
@@ -56,31 +57,42 @@ const FINAL: readonly Problem[] = ['denied', 'rejected'];
   host: { class: 'd2-view' },
 })
 export class CaseConnection implements OnInit {
-  /** Bleibt gleich: Zu einem anderen Case gehört eine neue Verbindung. */
+  /** Never changes: another case gets a new connection. */
   readonly caseId = input.required<string>();
+  readonly accessToken = input<string | null>();
 
   private readonly client = inject(Data2uiClient);
   private readonly zone = inject(NgZone);
   private readonly document = inject(DOCUMENT);
   private readonly limits = injectLimits();
   private readonly closed = new AbortController();
-  protected readonly texts = TEXTS;
+  /** Ends the current attempt or pause, so that a new token counts at once. */
+  private renew = () => {};
+  protected readonly texts = injectTexts();
+  protected readonly textOf = TEXT_OF;
   protected readonly final = FINAL;
   protected readonly view = signal<CaseView | null>(null);
   protected readonly problem = signal<Problem | null>(null);
   protected readonly send: SendInput = (sectionId, value) => this.client.submit(this.caseId(), sectionId, value);
 
   constructor() {
+    this.client.accessToken = () => this.accessToken();
     inject(DestroyRef).onDestroy(() => this.closed.abort());
+    let first = true;
+    effect(() => {
+      this.accessToken();
+      if (!first) untracked(() => this.renew());
+      first = false;
+    });
   }
 
   ngOnInit(): void {
-    // Ausserhalb der Zone prüft Angular nicht bei jeder Nachricht die ganze Seite.
+    // Outside the zone, Angular does not check the whole page for every message.
     this.zone.runOutsideAngular(() => void this.follow(this.caseId(), this.closed.signal));
   }
 
   private async follow(caseId: string, closed: AbortSignal): Promise<void> {
-    // Die Bremse sitzt vor dem ersten Signal: Ein Stand, der nicht gezeichnet wird, kostet fast nichts.
+    // The brake sits in front of the first signal: a state that is not drawn costs next to nothing.
     const show = latest<CaseView>((view) => this.view.set(view), this.limits.redrawsPerSecond);
     closed.addEventListener('abort', () => show.cancel());
     let delay = FIRST_RETRY_MS;
@@ -88,15 +100,20 @@ export class CaseConnection implements OnInit {
       await visible(this.document, closed);
       if (closed.aborted) return;
 
-      // Ein Versuch endet auch von hier aus: wenn das Panel verschwindet, das Backend verstummt oder
-      // der Tab lange im Hintergrund liegt. Eine offene Verbindung belegt einen der wenigen Plätze
-      // des Browsers.
+      // An attempt can also end from here: the panel disappears, the backend goes silent, the token
+      // changes, or the tab stays in the background. An open connection takes up one of the few
+      // that a browser has.
       const attempt = new AbortController();
-      const end = () => attempt.abort();
-      closed.addEventListener('abort', end);
-      let silent = false;
-      const silence = timer(SILENT_MS, () => ((silent = true), end()));
-      const background = whenHidden(this.document, HIDDEN_MS, end);
+      let ended: 'silent' | 'hidden' | 'renewed' | undefined;
+      const end = (why?: typeof ended) => {
+        ended ??= why;
+        attempt.abort();
+      };
+      const close = () => end();
+      closed.addEventListener('abort', close);
+      const silence = timer(SILENT_MS, () => end('silent'));
+      const background = whenHidden(this.document, HIDDEN_MS, () => end('hidden'));
+      this.renew = () => end('renewed');
       const opened = performance.now();
       let delivered = false;
       let problem: Problem = 'offline';
@@ -111,47 +128,59 @@ export class CaseConnection implements OnInit {
       } catch (error) {
         if (!attempt.signal.aborted) {
           problem = problemOf(error);
-          console.warn('Data2UI: Verbindung unterbrochen', error);
+          console.warn('Data2UI: connection interrupted', error);
         }
       } finally {
         silence.stop();
         background.stop();
-        closed.removeEventListener('abort', end);
+        this.renew = () => {};
+        closed.removeEventListener('abort', close);
       }
       if (closed.aborted) return;
-      // Nach dem Hintergrund geht es sofort weiter. Ein verstummtes Backend zählt dagegen als Unterbruch.
-      if (attempt.signal.aborted && !silent) continue;
-      if (silent) console.warn(`Data2UI: seit ${SILENT_MS / 1_000} Sekunden kein Lebenszeichen vom Backend`);
+      // With a new token, or back from the background, it goes on at once.
+      if (ended === 'renewed') delay = FIRST_RETRY_MS;
+      if (ended === 'renewed' || ended === 'hidden') continue;
+      if (ended === 'silent') console.warn(`Data2UI: no heartbeat from the backend for ${SILENT_MS / 1_000} seconds`);
 
       if (FINAL.includes(problem)) {
         show.cancel();
         this.view.set(null);
         this.problem.set(problem);
-        return;
+        // Only a new token can change the answer.
+        await this.pause(Infinity, closed);
+        if (closed.aborted) return;
+        this.problem.set(null);
+        delay = FIRST_RETRY_MS;
+        continue;
       }
-      // Lief die Verbindung und endet sie nur, etwa weil das Token abgelaufen ist, dann ist der erste
-      // neue Versuch still. Die Meldung erscheint, wenn auch er scheitert.
+      // If the connection worked and merely ended, for example because the token expired, the first
+      // new attempt is silent. The message appears if that one fails too.
       const quiet = delivered && (problem === 'offline' || problem === 'signed-out');
       if (quiet && performance.now() - opened >= STABLE_MS) delay = FIRST_RETRY_MS;
       else if (problem !== 'offline' && !quiet) delay = MAX_RETRY_MS;
       if (!quiet) this.problem.set(problem);
-      // Etwas Zufall, damit nicht alle Panels im selben Augenblick anklopfen.
-      await pause(delay * (0.75 + Math.random() / 2), closed);
-      delay = Math.min(delay * 2, MAX_RETRY_MS);
+      // A little randomness, so that not all panels knock at the same moment.
+      const renewed = await this.pause(delay * (0.75 + Math.random() / 2), closed);
+      delay = renewed ? FIRST_RETRY_MS : Math.min(delay * 2, MAX_RETRY_MS);
     }
   }
-}
 
-const pause = (ms: number, closed: AbortSignal) =>
-  new Promise<void>((resolve) => {
-    const done = () => {
-      clearTimeout(wait);
-      closed.removeEventListener('abort', done);
-      resolve();
-    };
-    const wait = setTimeout(done, ms);
-    closed.addEventListener('abort', done);
-  });
+  /** Waits, but ends early when the panel closes or the token changes. Returns whether it was the token. */
+  private pause(ms: number, closed: AbortSignal): Promise<boolean> {
+    return new Promise((resolve) => {
+      const finish = (renewed: boolean) => {
+        clearTimeout(wait);
+        closed.removeEventListener('abort', elapsed);
+        this.renew = () => {};
+        resolve(renewed);
+      };
+      const elapsed = () => finish(false);
+      const wait = Number.isFinite(ms) ? setTimeout(elapsed, ms) : undefined;
+      closed.addEventListener('abort', elapsed);
+      this.renew = () => finish(true);
+    });
+  }
+}
 
 function timer(ms: number, fire: () => void): { restart(): void; stop(): void } {
   let running = setTimeout(fire, ms);
@@ -159,7 +188,7 @@ function timer(ms: number, fire: () => void): { restart(): void; stop(): void } 
   return { stop, restart: () => (stop(), (running = setTimeout(fire, ms))) };
 }
 
-/** Wartet, bis der Tab zu sehen ist. */
+/** Waits until the tab is visible. */
 function visible(document: Document, closed: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     const check = () => {
@@ -174,7 +203,7 @@ function visible(document: Document, closed: AbortSignal): Promise<void> {
   });
 }
 
-/** Ruft `fire`, sobald der Tab `ms` lang ununterbrochen im Hintergrund war. */
+/** Calls `fire` once the tab has been in the background for `ms` without a break. */
 function whenHidden(document: Document, ms: number, fire: () => void): { stop(): void } {
   let waiting: ReturnType<typeof setTimeout> | undefined;
   const check = () => {

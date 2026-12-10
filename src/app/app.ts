@@ -7,7 +7,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   template: `
     <header>
       <strong>Data2UI</strong>
-      <nav aria-label="Seiten">
+      <nav aria-label="Pages">
         @for (page of pages; track page.path) {
           <a
             [routerLink]="page.path"
@@ -24,9 +24,9 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 })
 export class App {
   protected readonly pages = [
-    { path: '/', title: 'So funktioniert es' },
-    { path: '/beispiele', title: 'Beispiele' },
-    { path: '/datentypen', title: 'Datentypen' },
-    { path: '/anleitungen', title: 'Anleitungen' },
+    { path: '/', title: 'How it works' },
+    { path: '/samples', title: 'Samples' },
+    { path: '/data-types', title: 'Data types' },
+    { path: '/guides', title: 'Guides' },
   ];
 }

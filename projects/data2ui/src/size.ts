@@ -1,17 +1,17 @@
-/** Breite und Höhe in Pixeln. Was fehlt, füllt das umgebende Element aus. */
+/** Width and height in pixels. A missing one fills the surrounding element in that direction. */
 export interface Dimensions {
   width?: number;
   height?: number;
 }
 
-/** Der Name einer erlaubten Grösse oder eine freie Grösse. */
+/** The name of an allowed size, or a free size. */
 export type Data2uiSize = string | Dimensions;
 
-/** Welche Grössen Data2UI annehmen darf: feste mit Namen, oder jede. */
+/** Which sizes Data2UI may take: named sizes, or any size with `'free'`. */
 export type Data2uiSizes = Readonly<Record<string, Dimensions>> | 'free';
 
-/** Ein Wunsch des Assistenten oder des Operators. */
-export type Wish = Dimensions & { name?: string };
+/** A size that the assistant or the operator asks for. */
+export type SizeRequest = Dimensions & { name?: string };
 
 const MIN = 200;
 const MAX = 4_000;
@@ -22,17 +22,17 @@ export const known = (sizes: Data2uiSizes | null | undefined, name: string): boo
   !!sizes && sizes !== 'free' && Object.hasOwn(sizes, name);
 
 /**
- * Die einzige Stelle, an der Data2UI zu einer neuen Grösse kommt. Der Wunsch stammt vom Assistenten
- * oder vom Operator, die Erlaubnis immer von der Web-App. `null` heisst: abgelehnt.
+ * The only place where Data2UI gets a new size. The request comes from the assistant or the operator,
+ * but the web app always decides what is allowed. `null` means: rejected.
  */
-export function permit(wish: Wish, sizes: Data2uiSizes | null, locked: boolean): Data2uiSize | null {
+export function permit(request: SizeRequest, sizes: Data2uiSizes | null, locked: boolean): Data2uiSize | null {
   if (locked || !sizes) return null;
-  if (sizes !== 'free') return wish.name && known(sizes, wish.name) ? wish.name : null;
-  const [width, height] = [pixels(wish.width), pixels(wish.height)];
+  if (sizes !== 'free') return request.name && known(sizes, request.name) ? request.name : null;
+  const [width, height] = [pixels(request.width), pixels(request.height)];
   return width || height ? { width, height } : null;
 }
 
-/** Die Fläche zu einer Grösse. Ein Name, den es nicht gibt, füllt das umgebende Element aus. */
+/** The dimensions of a size. For an unknown name, the panel fills the surrounding element. */
 export function dimensions(size: Data2uiSize | null, sizes: Data2uiSizes | null | undefined): Dimensions {
   const box =
     typeof size === 'string' ? (known(sizes, size) ? (sizes as Record<string, Dimensions>)[size] : null) : size;

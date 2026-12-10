@@ -17,18 +17,15 @@ interface Entry {
   json: unknown;
 }
 
-/** Übersicht für Entwickler: jeder Datentyp mit seinen Daten. Läuft ohne Backend. */
+/** Overview for developers: every data type with its data. Runs without a backend. */
 @Component({
   selector: 'app-catalog-page',
   imports: [Data2uiCaseView, JsonPipe],
   template: `
-    <h1>Datentypen</h1>
+    <h1>Data types</h1>
     <p>
-      Links die Daten vom Backend, rechts die Darstellung in der Web-App.
-      <label
-        ><input type="checkbox" [checked]="failing()" (change)="failing.set(!failing())" /> Speichern scheitern
-        lassen</label
-      >
+      On the left, the data from the backend. On the right, how the web app shows it.
+      <label><input type="checkbox" [checked]="failing()" (change)="failing.set(!failing())" /> Make saving fail</label>
     </p>
     @for (entry of entries; track entry.kind) {
       <h2>{{ entry.kind }}</h2>
@@ -38,7 +35,7 @@ interface Entry {
       </div>
     }
     @if (last(); as last) {
-      <h2>Letzte Eingabe</h2>
+      <h2>Last input</h2>
       <pre class="last">{{ last | json }}</pre>
     }
   `,
@@ -53,7 +50,7 @@ export class CatalogPage {
 
   protected readonly send: SendInput = async (_sectionId, input) => {
     await new Promise((resolve) => setTimeout(resolve, 300));
-    if (this.failing()) throw new Error('In der Übersicht ausgelöster Fehler');
+    if (this.failing()) throw new Error('Error triggered in the overview');
     this.last.set(input);
   };
 }

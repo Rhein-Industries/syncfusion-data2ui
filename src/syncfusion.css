@@ -1,4 +1,4 @@
-/* Nur die Teile des Syncfusion-Themes, die Data2UI braucht. Das ganze Theme ist rund 4 MB gross. */
+/* Only the parts of the Syncfusion theme that Data2UI needs. The whole theme is about 4 MB. */
 @import '@syncfusion/ej2-material3-theme/styles/base/base.css';
 @import '@syncfusion/ej2-material3-theme/styles/button/button-lite.css';
 @import '@syncfusion/ej2-material3-theme/styles/check-box/check-box-lite.css';

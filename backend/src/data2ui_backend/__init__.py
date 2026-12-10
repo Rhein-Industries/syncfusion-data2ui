@@ -1,1 +1,1 @@
-"""Beispiel-Backend für Data2UI."""
+"""Example backend for Data2UI."""

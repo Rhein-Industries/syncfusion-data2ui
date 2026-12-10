@@ -10,19 +10,23 @@ import { provideData2ui } from './config';
 import { exampleView } from './examples';
 import { type CaseView, CaseViewSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
 
-const END = Symbol('Ende');
+const END = Symbol('end');
 interface Stream {
   caseId: string;
+  /** The panel's own token at the moment the stream was opened. */
+  token: string | null | undefined;
   signal: AbortSignal;
   push(view: CaseView | null): void;
   fail(error: unknown): void;
   end(): void;
 }
 
-/** Steht für das Backend: Der Test bestimmt, was jeder Stream liefert. */
+/** Stands in for the backend: the test decides what each stream delivers. */
 class FakeClient {
   readonly streams: Stream[] = [];
   readonly submit = vi.fn(async () => {});
+  /** The panel replaces this function, as it does with the real client. */
+  accessToken: () => string | null | undefined = () => undefined;
 
   async *watch(caseId: string, signal: AbortSignal): AsyncGenerator<CaseView | null> {
     const events: (() => CaseView | null | typeof END)[] = [];
@@ -35,8 +39,9 @@ class FakeClient {
       add(() => {
         throw error;
       });
-    this.streams.push({ caseId, signal, push: (view) => add(() => view), fail, end: () => add(() => END) });
-    signal.addEventListener('abort', () => fail(new Error('abgebrochen')));
+    const token = this.accessToken();
+    this.streams.push({ caseId, token, signal, push: (view) => add(() => view), fail, end: () => add(() => END) });
+    signal.addEventListener('abort', () => fail(new Error('aborted')));
     for (;;) {
       while (events.length) {
         const value = events.shift()!();
@@ -48,18 +53,22 @@ class FakeClient {
   }
 }
 
-@Component({ imports: [Data2uiCasePanel], template: `<data2ui-case-panel [caseId]="caseId()" />` })
+@Component({
+  imports: [Data2uiCasePanel],
+  template: `<data2ui-case-panel [caseId]="caseId()" [accessToken]="accessToken()" />`,
+})
 class Host {
   readonly caseId = signal('A');
+  readonly accessToken = signal('token-1');
 }
 
 const briefing = (caseId: string) => create(CaseViewSchema, { ...exampleView('briefing'), caseId });
 
-// Angular merkt sich über Tests hinweg, wie das Panel seine Verbindung baut. Darum fragt die
-// Verbindung bei jedem Aufbau hier nach dem Client des laufenden Tests.
+// Angular remembers across tests how the panel builds its connection. That is why every new connection
+// asks here for the client of the running test.
 let client: FakeClient;
 
-/** Wie viele ältere Seiten: Angular prüft sie bei jedem Durchgang ganz, ob sich etwas geändert hat oder nicht. */
+/** Like many older pages: Angular checks all of it on every pass, whether something changed or not. */
 const checked = vi.fn();
 @Component({
   imports: [Data2uiCasePanel],
@@ -94,11 +103,11 @@ async function start(host: Type<unknown> = Host, redrawsPerSecond = 1_000) {
   return { client, host: fixture.componentInstance as Host, page, settle };
 }
 
-test('ein anderer Case schliesst die alte Verbindung und öffnet eine neue', async () => {
+test('another case closes the old connection and opens a new one', async () => {
   const { client, host, page, settle } = await start();
   client.streams[0].push(briefing('A'));
   await settle();
-  expect(page.textContent).toContain('Die Warteschlange liegt');
+  expect(page.textContent).toContain('The review queue has been above its limit');
 
   host.caseId.set('B');
   await settle();
@@ -106,35 +115,66 @@ test('ein anderer Case schliesst die alte Verbindung und öffnet eine neue', asy
     ['A', true],
     ['B', false],
   ]);
-  expect(page.textContent).not.toContain('Die Warteschlange liegt');
-  expect(page.textContent).not.toContain('Keine Verbindung');
+  expect(page.textContent).not.toContain('The review queue has been above its limit');
+  expect(page.textContent).not.toContain('No connection');
 });
 
-test('stürzt die Anzeige ab, bleibt die Verbindung offen, und der nächste Stand bringt sie zurück', async () => {
+test('a new token ends the running stream and opens a new one at once, while the current state stays', async () => {
+  const { client, host, page, settle } = await start();
+  client.streams[0].push(briefing('A'));
+  await settle();
+
+  host.accessToken.set('token-2');
+  await settle();
+  expect(client.streams.map(({ caseId, token, signal }) => [caseId, token, signal.aborted])).toEqual([
+    ['A', 'token-1', true],
+    ['A', 'token-2', false],
+  ]);
+  expect(page.textContent).toContain('The review queue has been above its limit');
+  expect(page.textContent).not.toContain('No connection');
+});
+
+test('if the display crashes, the connection stays open and the next state brings the display back', async () => {
   const { client, page, settle } = await start();
   client.streams[0].push({ ...briefing('A'), sections: [null] } as unknown as CaseView);
   await settle();
-  expect(page.textContent).toContain('Der Assistent lässt sich gerade nicht anzeigen.');
+  expect(page.textContent).toContain('The assistant cannot be shown right now.');
   expect(client.streams).toHaveLength(1);
   expect(client.streams[0].signal.aborted).toBe(false);
 
   client.streams[0].push(briefing('A'));
   await settle();
-  expect(page.textContent).toContain('Die Warteschlange liegt');
+  expect(page.textContent).toContain('The review queue has been above its limit');
 });
 
-test('ohne Berechtigung bleibt nichts stehen und es folgt kein neuer Versuch', async () => {
+test('without permission, nothing stays on screen and no new attempt follows', async () => {
   const { client, page, settle } = await start();
   client.streams[0].push(briefing('A'));
   await settle();
-  client.streams[0].fail(new ConnectError('nein', Code.PermissionDenied));
+  client.streams[0].fail(new ConnectError('no', Code.PermissionDenied));
   await settle(1_400);
-  expect(page.textContent).toContain('Für diesen Case fehlt dir die Berechtigung.');
-  expect(page.textContent).not.toContain('Die Warteschlange liegt');
+  expect(page.textContent).toContain('You do not have permission to see this case.');
+  expect(page.textContent).not.toContain('The review queue has been above its limit');
   expect(client.streams).toHaveLength(1);
 });
 
-test('endet eine laufende Verbindung, ist der erste neue Versuch still', async () => {
+test('after "no permission", a new token starts the panel again and the message disappears', async () => {
+  const { client, host, page, settle } = await start();
+  client.streams[0].fail(new ConnectError('no', Code.PermissionDenied));
+  await settle();
+  expect(page.textContent).toContain('You do not have permission to see this case.');
+
+  host.accessToken.set('token-2');
+  await settle();
+  expect(client.streams.map(({ token }) => token)).toEqual(['token-1', 'token-2']);
+  expect(page.textContent).not.toContain('You do not have permission');
+
+  client.streams[1].push(briefing('A'));
+  await settle();
+  expect(page.textContent).toContain('The review queue has been above its limit');
+});
+
+test('when a running connection ends, the first new attempt is silent', async () => {
   const { client, page, settle } = await start();
   client.streams[0].push(null);
   client.streams[0].push(briefing('A'));
@@ -142,50 +182,68 @@ test('endet eine laufende Verbindung, ist der erste neue Versuch still', async (
   client.streams[0].end();
   await settle(1_400);
   expect(client.streams).toHaveLength(2);
-  expect(page.textContent).toContain('Die Warteschlange liegt');
-  expect(page.textContent).not.toContain('Keine Verbindung');
+  expect(page.textContent).toContain('The review queue has been above its limit');
+  expect(page.textContent).not.toContain('No connection');
 
-  // Scheitert auch der neue Versuch, erfährt es der Operator. Der letzte Stand bleibt stehen.
-  client.streams[1].fail(new ConnectError('weg', Code.Unavailable));
+  // If the new attempt fails too, the operator is told. The last state stays on screen.
+  client.streams[1].fail(new ConnectError('gone', Code.Unavailable));
   await settle();
-  expect(page.textContent).toContain('Keine Verbindung zum Assistenten.');
-  expect(page.textContent).toContain('Die Warteschlange liegt');
+  expect(page.textContent).toContain('No connection to the assistant.');
+  expect(page.textContent).toContain('The review queue has been above its limit');
 });
 
-test('ein überlastetes Backend bekommt eine lange Pause', async () => {
+test('an overloaded backend gets a long pause', async () => {
   const { client, page, settle } = await start();
-  client.streams[0].fail(new ConnectError('zu viel', Code.ResourceExhausted));
+  client.streams[0].fail(new ConnectError('too much', Code.ResourceExhausted));
   await settle(1_600);
-  expect(page.textContent).toContain('Der Assistent ist gerade überlastet.');
+  expect(page.textContent).toContain('The assistant is overloaded.');
   expect(client.streams).toHaveLength(1);
 });
 
-test('läuft das Token ab, verbindet sich das Panel still neu', async () => {
+test('when the token expires, the panel reconnects silently', async () => {
   const { page, settle } = await start();
   client.streams[0].push(briefing('A'));
   await settle();
-  client.streams[0].fail(new ConnectError('abgelaufen', Code.Unauthenticated));
+  client.streams[0].fail(new ConnectError('expired', Code.Unauthenticated));
   await settle(1_400);
   expect(client.streams).toHaveLength(2);
-  expect(page.textContent).not.toContain('Anmeldung');
+  expect(page.textContent).not.toContain('session');
 
-  // Scheitert auch der neue Versuch an der Anmeldung, erfährt es der Operator.
-  client.streams[1].fail(new ConnectError('abgelaufen', Code.Unauthenticated));
+  // If the new attempt fails at sign-in too, the operator is told.
+  client.streams[1].fail(new ConnectError('expired', Code.Unauthenticated));
   await settle();
-  expect(page.textContent).toContain('Die Anmeldung ist abgelaufen. Bitte neu anmelden.');
+  expect(page.textContent).toContain('Your session has expired. Please sign in again.');
 });
 
-test('eine Flut von Ständen lässt Angular die Seite nicht bei jedem Stand prüfen', async () => {
+test('after "session expired", a new token reconnects without waiting for the long pause', async () => {
+  const { client, host, page, settle } = await start();
+  client.streams[0].fail(new ConnectError('expired', Code.Unauthenticated));
+  // Longer than a short pause can last: without a new token, the panel would go on waiting.
+  await settle(1_600);
+  expect(page.textContent).toContain('Your session has expired. Please sign in again.');
+  expect(client.streams).toHaveLength(1);
+
+  host.accessToken.set('token-2');
+  await settle();
+  expect(client.streams.map(({ token }) => token)).toEqual(['token-1', 'token-2']);
+
+  client.streams[1].push(briefing('A'));
+  await settle();
+  expect(page.textContent).toContain('The review queue has been above its limit');
+  expect(page.textContent).not.toContain('session');
+});
+
+test('a flood of states does not make Angular check the page for every state', async () => {
   const { page, settle } = await start(EagerHost, 10);
   checked.mockClear();
   for (let i = 1; i <= 200; i++) {
     const view = briefing('A');
-    if (view.sections[0].content.case === 'briefing') view.sections[0].content.value.text = `Stand ${i}`;
+    if (view.sections[0].content.case === 'briefing') view.sections[0].content.value.text = `State ${i}`;
     client.streams[0].push(view);
     await new Promise((resolve) => setTimeout(resolve, 2));
   }
   await settle(200);
-  expect(page.textContent).toContain('Stand 200');
-  // 200 Stände in gut einer halben Sekunde, zehn Zeichnungen je Sekunde erlaubt.
+  expect(page.textContent).toContain('State 200');
+  // 200 states in a little over half a second, with ten redraws per second allowed.
   expect(checked.mock.calls.length).toBeLessThan(40);
 });

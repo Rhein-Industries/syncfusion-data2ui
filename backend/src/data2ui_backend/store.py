@@ -1,6 +1,6 @@
-"""Was der Assistent zu jedem Case zeigt, im Arbeitsspeicher.
+"""What the assistant shows for each case, kept in memory.
 
-Die Nachrichten kommen aus `protobuf-py` (Import `protobuf`), nicht aus dem Paket `protobuf` von
+The messages come from `protobuf-py` (imported as `protobuf`), not from the `protobuf` package from
 Google.
 """
 
@@ -19,36 +19,36 @@ MAX_COMMENT = 500
 
 
 class InputRejectedError(Exception):
-    """Die Eingabe passt nicht zum aktuellen Stand. Der Text nennt den Grund."""
+    """The input does not fit the current state. The message gives the reason."""
 
 
 class InvalidInputError(InputRejectedError):
-    """Die Eingabe wäre bei keinem Stand gültig."""
+    """The input would not be valid for any state."""
 
 
 class CaseStore:
-    """Nur für einen Prozess, und nur aus der Event-Loop des Servers aufzurufen.
+    """For one process only, and only to be called from the event loop of the server.
 
-    Aus einem anderen Thread: `loop.call_soon_threadsafe(store.save, view)`. Mit mehreren Prozessen
-    braucht es einen gemeinsamen Speicher, der Änderungen an alle weitermeldet.
+    From another thread: `loop.call_soon_threadsafe(store.save, view)`. Several processes need a
+    shared store that reports changes to all of them.
     """
 
     def __init__(self) -> None:
         self._views: dict[str, CaseView] = {}
-        # Bewertungen gehören der Person: je Case, Abschnitt und Person eine. Der Case gehört dazu,
-        # weil eine Kennung nur innerhalb ihres Case eindeutig ist.
+        # Ratings belong to the person: one per case, section and person. The case is part of the
+        # key because an ID is unique only within its case.
         self._feedback: dict[tuple[str, str, str], Feedback] = {}
         self._changed: dict[str, asyncio.Event] = {}
         self._watchers: dict[str, int] = {}
 
     def get(self, case_id: str, person: str) -> CaseView:
-        """Der Stand für diese Person. Ein Case ohne Auswertung hat eine leere Ansicht."""
+        """The state for this person. A case without an assessment has an empty view."""
         shared = self._views.get(case_id) or CaseView(case_id=case_id)
         own = [
             (i, self._feedback.get((case_id, s.id, person))) for i, s in enumerate(shared.sections)
         ]
-        # Nur über einen Abschnitt, der noch eine Bewertung ist: Eine neue Auswertung darf dieselbe
-        # Kennung für etwas anderes verwenden.
+        # Only replace a section that is still a rating: a new assessment may use the same ID for
+        # something else.
         own = [
             (i, feedback)
             for i, feedback in own
@@ -56,7 +56,7 @@ class CaseStore:
         ]
         if not own:
             return shared
-        # Gespeicherte Ansichten werden nie verändert. Die eigene Bewertung kommt in eine Kopie.
+        # Saved views are never changed. The person's own rating goes into a copy.
         view = copy(shared)
         view.sections = list(shared.sections)
         for i, feedback in own:
@@ -66,9 +66,9 @@ class CaseStore:
         return view
 
     def save(self, view: CaseView) -> None:
-        """Ersetzt den Stand eines Case.
+        """Replaces the state of a case.
 
-        Hier schliesst im echten Backend an, was die Auswertungen des Assistenten empfängt.
+        In a real backend, whatever receives the assistant's assessments connects here.
         """
         ids = {section.id for section in view.sections}
         old = self._views.get(view.case_id)
@@ -86,9 +86,9 @@ class CaseStore:
     async def watch(
         self, case_id: str, person: str, keepalive: float
     ) -> AsyncIterator[CaseView | None]:
-        """Aktueller Stand, dann jeder neue. Wer langsam liest, überspringt Zwischenstände.
+        """The current state, then every new one. A slow reader skips intermediate states.
 
-        Ändert sich `keepalive` Sekunden lang nichts, kommt `None`: das Lebenszeichen.
+        If nothing changes for `keepalive` seconds, it yields `None`: the heartbeat.
         """
         self._watchers[case_id] = self._watchers.get(case_id, 0) + 1
         try:
@@ -103,7 +103,7 @@ class CaseStore:
         finally:
             self._watchers[case_id] -= 1
             if not self._watchers[case_id]:
-                # Ohne Zuschauer bleibt nichts zurück, auch nicht für Case-IDs, die es nie gab.
+                # Without watchers nothing stays behind, not even for case IDs that never existed.
                 del self._watchers[case_id]
                 self._changed.pop(case_id, None)
 
@@ -114,9 +114,9 @@ class CaseStore:
             steps = _content(view, section_id, NextSteps).steps
             step = next((s for s in steps if s.id == step_id), None)
             if step is None:
-                raise InputRejectedError("Diesen Schritt gibt es nicht mehr")
+                raise InputRejectedError("This step no longer exists")
             if step.done == done:
-                # Dieselbe Eingabe nochmals: Wer es zuerst erledigt hat, bleibt stehen.
+                # The same input again: whoever completed the step first stays recorded.
                 return
             step.done = done
             step.done_by = person if done else ""
@@ -128,9 +128,9 @@ class CaseStore:
         self, case_id: str, section_id: str, stars: int, comment: str, person: str
     ) -> None:
         if not 1 <= stars <= 5:
-            raise InvalidInputError("Die Bewertung muss zwischen 1 und 5 liegen")
+            raise InvalidInputError("The rating must be between 1 and 5")
         if len(comment) > MAX_COMMENT:
-            raise InvalidInputError(f"Der Kommentar hat mehr als {MAX_COMMENT} Zeichen")
+            raise InvalidInputError(f"The comment has more than {MAX_COMMENT} characters")
         _content(self._views.get(case_id) or CaseView(case_id=case_id), section_id, Feedback)
         self._feedback[(case_id, section_id, person)] = Feedback(
             stars=stars, comment=comment.strip()
@@ -149,5 +149,5 @@ class CaseStore:
 def _content[T](view: CaseView, section_id: str, kind: type[T]) -> T:
     section: Section | None = next((s for s in view.sections if s.id == section_id), None)
     if section is None or section.content is None or not isinstance(section.content.value, kind):
-        raise InputRejectedError("Die Auswertung ist inzwischen neuer")
+        raise InputRejectedError("There is a newer assessment by now")
     return section.content.value

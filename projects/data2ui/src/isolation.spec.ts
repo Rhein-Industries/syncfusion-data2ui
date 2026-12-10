@@ -3,22 +3,30 @@ import { TestBed } from '@angular/core/testing';
 import { create } from '@bufbuild/protobuf';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Data2uiCaseView } from './case-view';
-import { DATA2UI_CONFIG, type Data2uiConfig, provideData2ui } from './config';
+import { DATA2UI_CONFIG, type Data2uiConfig, GERMAN, provideData2ui } from './config';
 import { exampleView } from './examples';
 import { type CaseView, CaseViewSchema, SizeSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
 import type { DataOf, Kind } from './kinds';
-import { type OperatorInput, SEND_INPUT, SectionComponent, type SendInput } from './section';
+import {
+  InputFailedError,
+  type OperatorInput,
+  SEND_INPUT,
+  SectionComponent,
+  type SendInput,
+  failureText,
+} from './section';
 import type { Data2uiSize, Data2uiSizes } from './size';
 
 /**
- * Ein Teil der Web-App, der im Baum nach Data2UI kommt. Bricht Data2UI die Prüfung ab, bleibt er stehen.
+ * A part of the web app that comes after Data2UI in the tree. If Data2UI makes Angular abort its
+ * check, this part no longer updates.
  */
 @Component({ selector: 'after-panel', template: `<output>{{ counter() }}</output>` })
 class AfterPanel {
   readonly counter = input(0);
 }
 
-/** Steht für eine Seite der Web-App. */
+/** Stands in for a page of the web app. */
 @Component({
   imports: [AfterPanel, Data2uiCaseView],
   template: `
@@ -39,7 +47,7 @@ class Host {
 const views = (...kinds: Kind[]): CaseView =>
   create(CaseViewSchema, { caseId: 'A', sections: kinds.flatMap((kind) => exampleView(kind).sections) });
 
-/** Daten, an denen der Abschnitt «Angaben» beim Zeichnen scheitert. */
+/** Data that makes the section "Key facts" fail while it is drawn. */
 function damaged(): CaseView {
   const view = views('briefing', 'facts');
   (view.sections[1].content as { value: unknown }).value = undefined;
@@ -68,15 +76,15 @@ async function start(config: Data2uiConfig = {}) {
   return { host: fixture.componentInstance, page, settle };
 }
 
-test('ein Absturz trifft nur seinen Abschnitt und endet mit neuen Daten', async () => {
+test('a crash affects only its own section and ends with new data', async () => {
   const { host, page, settle } = await start();
-  expect(page.textContent).toContain('Liste A');
+  expect(page.textContent).toContain('Queue A');
 
   host.view.set(damaged());
   host.counter.set(1);
   await settle();
-  expect(page.textContent).toContain('Dieser Teil lässt sich nicht anzeigen.');
-  expect(page.textContent).toContain('Die Warteschlange liegt');
+  expect(page.textContent).toContain('This part cannot be shown.');
+  expect(page.textContent).toContain('The review queue has been above its limit');
   expect(page.querySelector('output')?.textContent).toBe('1');
   expect(handleError).toHaveBeenCalledOnce();
 
@@ -86,29 +94,37 @@ test('ein Absturz trifft nur seinen Abschnitt und endet mit neuen Daten', async 
 
   host.view.set(views('briefing', 'facts'));
   await settle();
-  expect(page.textContent).toContain('Liste A');
-  expect(page.textContent).not.toContain('lässt sich nicht anzeigen');
+  expect(page.textContent).toContain('Queue A');
+  expect(page.textContent).not.toContain('cannot be shown');
 });
 
-test('auch ganz unbrauchbare Daten treffen die Seite nicht', async () => {
+test('even completely unusable data does not affect the page', async () => {
   const { host, page, settle } = await start();
   host.view.set({ ...views('briefing'), sections: [null] } as unknown as CaseView);
   host.counter.set(1);
   await settle();
-  expect(page.textContent).toContain('Der Assistent lässt sich gerade nicht anzeigen.');
+  expect(page.textContent).toContain('The assistant cannot be shown right now.');
   expect(page.querySelector('output')?.textContent).toBe('1');
 
-  // Derselbe Case, gültige Daten: Die Anzeige kommt von selbst zurück.
+  // The same case, valid data: the display comes back by itself.
   host.view.set(views('briefing'));
   await settle();
-  expect(page.textContent).toContain('Die Warteschlange liegt');
+  expect(page.textContent).toContain('The review queue has been above its limit');
 });
 
-test('fehlt die Ansicht oder ist eine Grösse unbrauchbar, läuft die Seite weiter', async () => {
+test('with the German texts, a broken section shows the German text', async () => {
+  const { host, page, settle } = await start({ texts: GERMAN });
+  host.view.set(damaged());
+  await settle();
+  expect(page.textContent).toContain(GERMAN.sectionBroken);
+  expect(page.textContent).not.toContain('This part cannot be shown.');
+});
+
+test('if the view is missing or a size is unusable, the page keeps running', async () => {
   const { host, page, settle } = await start();
   host.view.set(null);
-  host.sizes.set({ klein: null } as never);
-  host.size.set('klein');
+  host.sizes.set({ small: null } as never);
+  host.size.set('small');
   host.counter.set(1);
   await settle();
   expect(page.querySelector('output')?.textContent).toBe('1');
@@ -116,41 +132,41 @@ test('fehlt die Ansicht oder ist eine Grösse unbrauchbar, läuft die Seite weit
   expect(handleError).not.toHaveBeenCalled();
 });
 
-test('ein dauerhaft defekter Teil meldet seinen Fehler nicht bei jedem Stand', async () => {
+test('a permanently broken part does not report its error for every state', async () => {
   const { host, settle } = await start({ design: { components: { facts: Crashing } } });
   for (let i = 0; i < 10; i++) {
     const view = views('briefing', 'facts');
-    if (view.sections[1].content.case === 'facts') view.sections[1].content.value.facts[0].value = `Stand ${i}`;
+    if (view.sections[1].content.case === 'facts') view.sections[1].content.value.facts[0].value = `State ${i}`;
     host.view.set(view);
     await settle();
   }
-  // Einmal beim ersten Absturz, dann höchstens dreimal je Minute von selbst.
+  // Once at the first crash, then by itself at most three times per minute.
   expect(handleError.mock.calls.length).toBeLessThanOrEqual(4);
 });
 
-@Component({ template: `Eigene Angaben: {{ data().facts.length }}` })
+@Component({ template: `Own facts: {{ data().facts.length }}` })
 class OwnFacts extends SectionComponent<DataOf<'facts'>> {}
 
 @Component({ template: '' })
 class Crashing extends SectionComponent<DataOf<'facts'>> {
   constructor() {
     super();
-    throw new Error('Absturz beim Aufbau');
+    throw new Error('Crash during construction');
   }
 }
 
-test('das Design setzt Titel, Reihenfolge und eigene Komponenten', async () => {
+test('the design sets titles, order and custom components', async () => {
   const { page } = await start({
-    design: { sections: ['facts'], titles: { facts: 'Falldetails' }, components: { facts: OwnFacts } },
+    design: { sections: ['facts'], titles: { facts: 'Case details' }, components: { facts: OwnFacts } },
   });
-  expect(titles(page)).toEqual(['Falldetails']);
-  expect(page.textContent).toContain('Eigene Angaben: 2');
+  expect(titles(page)).toEqual(['Case details']);
+  expect(page.textContent).toContain('Own facts: 2');
 });
 
-test('stürzt eine eigene Komponente schon beim Aufbau ab, bleibt der Rest stehen', async () => {
+test('if a custom component crashes during construction, the rest stays on screen', async () => {
   const { page } = await start({ design: { components: { facts: Crashing } } });
-  expect(page.textContent).toContain('Die Warteschlange liegt');
-  expect(page.textContent).toContain('Dieser Teil lässt sich nicht anzeigen.');
+  expect(page.textContent).toContain('The review queue has been above its limit');
+  expect(page.textContent).toContain('This part cannot be shown.');
 });
 
 const drawn = vi.fn();
@@ -162,102 +178,103 @@ class Counting extends SectionComponent<DataOf<'briefing'>> {
   }
 }
 
-test('viele Stände in kurzer Zeit: wenige werden gezeichnet, der letzte immer', async () => {
+test('many states in a short time: few are drawn, the last one always', async () => {
   const { host, page } = await start({
     limits: { redrawsPerSecond: 10 },
     design: { components: { briefing: Counting } },
   });
   for (let i = 1; i <= 100; i++) {
     const view = views('briefing');
-    if (view.sections[0].content.case === 'briefing') view.sections[0].content.value.text = `Stand ${i}`;
+    if (view.sections[0].content.case === 'briefing') view.sections[0].content.value.text = `State ${i}`;
     host.view.set(view);
     await new Promise((resolve) => setTimeout(resolve, 2));
   }
   await new Promise((resolve) => setTimeout(resolve, 150));
-  expect(page.textContent).toContain('Stand 100');
+  expect(page.textContent).toContain('State 100');
   expect(new Set(drawn.mock.calls.map(([text]) => text)).size).toBeLessThan(15);
 });
 
-test('der Assistent bekommt nur erlaubte Grössen', async () => {
+test('the assistant gets only allowed sizes', async () => {
   const { host, page, settle } = await start();
   const frame = page.querySelector<HTMLElement>('data2ui-case-view')!;
-  const wish = async (name: string) => {
+  const request = async (name: string) => {
     host.view.set(
       create(CaseViewSchema, { ...views('briefing'), size: create(SizeSchema, { name, width: 999, height: 999 }) }),
     );
     await settle();
   };
-  await wish('gross');
+  await request('large');
   expect(frame.style.width).toBe('');
 
-  host.sizes.set({ klein: { width: 320 }, gross: { width: 640, height: 700 } });
-  await wish('riesig');
+  host.sizes.set({ small: { width: 320 }, large: { width: 640, height: 700 } });
+  await request('huge');
   expect(frame.style.width).toBe('');
-  await wish('gross');
-  expect([frame.style.width, frame.style.height, host.size()]).toEqual(['640px', '700px', 'gross']);
+  await request('large');
+  expect([frame.style.width, frame.style.height, host.size()]).toEqual(['640px', '700px', 'large']);
 
-  // Die Web-App selbst darf immer, auch wenn die Grösse für Data2UI gesperrt ist.
+  // The web app itself may always set a size, even if the size is locked for Data2UI.
   host.locked.set(true);
   host.size.set({ width: 400 });
-  await wish('klein');
+  await request('small');
   expect([frame.style.width, frame.style.height]).toEqual(['400px', '']);
 });
 
-test('die Wahl des Operators geht dem Wunsch des Assistenten vor', async () => {
+test("the operator's choice takes precedence over the assistant's size request", async () => {
   const { host, page, settle } = await start();
-  host.sizes.set({ klein: { width: 320 }, gross: { width: 640 } });
+  host.sizes.set({ small: { width: 320 }, large: { width: 640 } });
   await settle();
   [...page.querySelectorAll<HTMLButtonElement>('.d2-sizes button')]
-    .find((b) => b.textContent?.includes('klein'))!
+    .find((b) => b.textContent?.includes('small'))!
     .click();
-  host.view.set(create(CaseViewSchema, { ...views('briefing'), size: create(SizeSchema, { name: 'gross' }) }));
+  host.view.set(create(CaseViewSchema, { ...views('briefing'), size: create(SizeSchema, { name: 'large' }) }));
   await settle();
-  expect(host.size()).toBe('klein');
+  expect(host.size()).toBe('small');
 });
 
-test('die Wahl des Operators gilt nur für seinen Case', async () => {
+test("the operator's choice applies only to their case", async () => {
   const { host, page, settle } = await start();
-  host.sizes.set({ klein: { width: 320 }, gross: { width: 640 } });
+  host.sizes.set({ small: { width: 320 }, large: { width: 640 } });
   await settle();
   page.querySelector<HTMLButtonElement>('.d2-sizes button')!.click();
   host.view.set(
-    create(CaseViewSchema, { ...views('briefing'), caseId: 'B', size: create(SizeSchema, { name: 'gross' }) }),
+    create(CaseViewSchema, { ...views('briefing'), caseId: 'B', size: create(SizeSchema, { name: 'large' }) }),
   );
   await settle();
-  expect(host.size()).toBe('gross');
+  expect(host.size()).toBe('large');
 });
 
-test('setzt die Web-App selbst eine Grösse, gilt sie auch gegen einen Namen, den es nicht mehr gibt', async () => {
+test('a size set by the web app itself still applies when its name no longer exists', async () => {
   const { host, page, settle } = await start();
   const frame = page.querySelector<HTMLElement>('data2ui-case-view')!;
-  host.sizes.set({ klein: { width: 320, height: 240 } });
-  host.size.set('klein');
+  host.sizes.set({ small: { width: 320, height: 240 } });
+  host.size.set('small');
   await settle();
   expect(frame.style.width).toBe('320px');
-  // Unter «frei» bleibt die Fläche, und die Web-App erfährt die neue Grösse.
+  // With "free", the dimensions stay, and the web app learns the new size.
   host.sizes.set('free');
   await settle();
   expect([frame.style.width, frame.style.height]).toEqual(['320px', '240px']);
   expect(host.size()).toEqual({ width: 320, height: 240 });
 });
 
-test('die Grenze für Abschnitte zählt nur, was das Design zeigt', async () => {
+test('the limit for sections counts only what the design shows', async () => {
   const { host, page, settle } = await start({ limits: { sections: 1 }, design: { sections: ['briefing'] } });
   host.view.set(views('feedback', 'facts', 'briefing'));
   await settle();
   expect(titles(page)).toEqual(['Briefing']);
-  expect(page.textContent).not.toContain('gekürzt');
+  expect(page.textContent).not.toContain('shortened');
 });
 
-@Component({ template: `<button type="button" (click)="rate()">Bewerten</button>` })
+const rejected = vi.fn();
+@Component({ template: `<button type="button" (click)="rate()">Rate</button>` })
 class Rating extends SectionComponent<DataOf<'briefing'>> {
   private readonly send = inject(SEND_INPUT);
   protected rate(): void {
-    this.send(this.sectionId(), { case: 'feedback', value: { stars: 3 } }).catch(() => {});
+    this.send(this.sectionId(), { case: 'feedback', value: { stars: 3 } }).catch(rejected);
   }
 }
 
-test('die Web-App bekommt Eingaben vollständig, und nur so viele wie erlaubt', async () => {
+test('the web app gets complete inputs, and only as many as allowed', async () => {
   const { host, page, settle } = await start({
     limits: { inputsPerMinute: 2 },
     design: { components: { briefing: Rating } },
@@ -270,42 +287,57 @@ test('die Web-App bekommt Eingaben vollständig, und nur so viele wie erlaubt', 
   expect(received[0]).toMatchObject({ case: 'feedback', value: { stars: 3, comment: '' } });
 });
 
-test('eine Stelle übernimmt alle Einstellungen, die sie nicht selbst angibt', () => {
-  const token = () => 'geheim';
+test('with the German texts, an input refused by the limit rejects with the German text', async () => {
+  const { page, settle } = await start({
+    texts: GERMAN,
+    limits: { inputsPerMinute: 1 },
+    design: { components: { briefing: Rating } },
+  });
+  rejected.mockClear();
+  for (let i = 0; i < 2; i++) page.querySelector<HTMLButtonElement>('d2-case-content button')!.click();
+  await settle();
+  expect(rejected).toHaveBeenCalledOnce();
+  const [error] = rejected.mock.calls[0];
+  expect(error).toBeInstanceOf(InputFailedError);
+  expect(failureText(error)).toBe('Zu viele Eingaben. Bitte kurz warten.');
+});
+
+test('a place inherits all settings that it does not set itself', () => {
+  const token = () => 'secret';
   TestBed.configureTestingModule({
-    providers: [provideData2ui({ baseUrl: 'https://beispiel.test', accessToken: token, limits: { entries: 7 } })],
+    providers: [provideData2ui({ baseUrl: 'https://example.test', accessToken: token, limits: { entries: 7 } })],
   });
   const place = Injector.create({
     parent: TestBed.inject(Injector),
-    providers: [provideData2ui(() => ({ limits: { characters: 9 }, design: { titles: { facts: 'Falldetails' } } }))],
+    providers: [provideData2ui(() => ({ limits: { characters: 9 }, design: { titles: { facts: 'Case details' } } }))],
   });
   expect(place.get(DATA2UI_CONFIG)).toMatchObject({
-    baseUrl: 'https://beispiel.test',
+    baseUrl: 'https://example.test',
     accessToken: token,
     limits: { entries: 7, characters: 9 },
-    design: { titles: { facts: 'Falldetails' } },
+    design: { titles: { facts: 'Case details' } },
   });
 });
 
-test('setzt die Web-App eine Grösse, verdrängt sie jeden wartenden Wunsch, auch wenn sie der letzten eigenen gleicht', async () => {
+test('a size set by the web app displaces any waiting size request, even if it equals the last one the frame set', async () => {
   const { host, settle } = await start({ limits: { sizeChangesPerMinute: 120 } });
-  // Ohne whenStable: Das würde auf genau den Wunsch warten, der hier noch nicht gelten darf.
+  // Without whenStable: it would wait for exactly the size request that must not apply here yet.
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-  const wish = (name: string) =>
+  const request = (name: string) =>
     host.view.set(create(CaseViewSchema, { ...views('briefing'), size: create(SizeSchema, { name }) }));
 
-  host.sizes.set({ klein: { width: 320 }, mittel: { width: 480 }, gross: { width: 640 } });
-  wish('gross');
+  host.sizes.set({ small: { width: 320 }, medium: { width: 480 }, large: { width: 640 } });
+  request('large');
   await settle();
-  expect(host.size()).toBe('gross');
+  expect(host.size()).toBe('large');
 
-  host.size.set('klein');
+  host.size.set('small');
   await pause(30);
-  wish('mittel');
+  request('medium');
   await pause(30);
-  expect(host.size()).toBe('klein');
+  expect(host.size()).toBe('small');
 
-  host.size.set('gross');
+  host.size.set('large');
   await pause(700);
-  expect(host.size()).toBe('gross');
+  expect(host.size()).toBe('large');
 });

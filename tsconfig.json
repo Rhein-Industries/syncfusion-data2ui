@@ -3,7 +3,8 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    // Die Demo nutzt das Paket unter seinem Namen, aber direkt aus dem Quellcode. So wirkt jede Änderung sofort.
+    // The demo uses the package under its name, but directly from the source code. That way, every
+    // change takes effect at once.
     "paths": {
       "@rhein/syncfusion-data2ui": ["./projects/data2ui/src/public-api.ts"],
       "@rhein/syncfusion-data2ui/*": ["./projects/data2ui/src/*.ts"]

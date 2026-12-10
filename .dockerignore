@@ -1,13 +1,14 @@
-# Alles, was der Build selbst erzeugt oder nicht braucht
+# Everything that the build creates itself or does not need
 node_modules
 dist
 .angular
 .git
+docs
 .claude
 **/.venv
 **/__pycache__
 **/.pytest_cache
 **/.DS_Store
 
-# Der Lizenzschlüssel kommt als Build-Argument SYNCFUSION_LICENSE in den Build, nie als Datei
+# The license key enters the build as the build argument SYNCFUSION_LICENSE, never as a file
 syncfusion-license.txt

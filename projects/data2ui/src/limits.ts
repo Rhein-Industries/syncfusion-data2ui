@@ -5,8 +5,8 @@ import { DATA2UI_CONFIG, type Data2uiLimits, resolveLimits } from './config';
 export const injectLimits = (): Data2uiLimits => resolveLimits(inject(DATA2UI_CONFIG).limits);
 
 /**
- * Gibt Werte höchstens so oft weiter wie erlaubt: den ersten sofort, danach den jeweils neuesten.
- * Zwischenwerte fallen weg, der letzte nie.
+ * Passes values on at most as often as allowed: the first one at once, after that always the newest.
+ * Values in between are dropped, the last one never is.
  */
 export function latest<T>(deliver: (value: T) => void, perSecond: number): { push(value: T): void; cancel(): void } {
   const interval = 1_000 / perSecond;
@@ -37,7 +37,7 @@ export function latest<T>(deliver: (value: T) => void, perSecond: number): { pus
   };
 }
 
-/** Folgt `source`, aber höchstens so oft wie erlaubt. */
+/** Follows `source`, but at most as often as allowed. */
 export function throttled<T>(source: () => T, perSecond: number): Signal<T | undefined> {
   const shown = signal<T | undefined>(undefined);
   const gate = latest<T>((value) => shown.set(value), perSecond);
@@ -46,7 +46,7 @@ export function throttled<T>(source: () => T, perSecond: number): Signal<T | und
   return shown.asReadonly();
 }
 
-/** Zählt Vorgänge. `take` erlaubt höchstens `max` in jeder Zeitspanne von einer Minute. */
+/** Counts events. `take` allows at most `max` of them in any period of one minute. */
 export class PerMinute {
   private times: number[] = [];
 
@@ -61,8 +61,8 @@ export class PerMinute {
 type Cut = Pick<Data2uiLimits, 'entries' | 'characters'>;
 
 /**
- * Kürzt die Listen und Texte einer Nachricht, auch verschachtelte. Kennungen bleiben ganz. Ist nichts
- * zu kürzen, kommt dasselbe Objekt zurück. Das Original bleibt unverändert.
+ * Shortens the lists and texts of a message, including nested ones. IDs stay complete. If there is
+ * nothing to shorten, the same object comes back. The original stays unchanged.
  */
 export function shorten<T extends object>(schema: DescMessage, message: T, cut: Cut, keepNewest = false): T {
   const source = message as Record<string, unknown>;
@@ -87,7 +87,7 @@ export function shorten<T extends object>(schema: DescMessage, message: T, cut: 
   return (copy as T | undefined) ?? message;
 }
 
-/** Kennungen heissen im Vertrag `id` oder enden auf `_id`. */
+/** In the contract, IDs are named `id` or end in `_id`. */
 const isId = ({ name }: DescField) => name === 'id' || name.endsWith('_id');
 const isText = (field: DescField) => field.scalar === ScalarType.STRING && !isId(field);
 const cutText = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);

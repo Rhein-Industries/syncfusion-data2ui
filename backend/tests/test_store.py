@@ -13,7 +13,7 @@ from rhein.data2ui.v1.data2ui_pb import Briefing, CaseView, Feedback, NextSteps,
 @pytest.fixture
 def store() -> CaseStore:
     store = CaseStore()
-    store.save(view("A", next_steps=steps("eins", "zwei"), feedback=Feedback()))
+    store.save(view("A", next_steps=steps("one", "two"), feedback=Feedback()))
     return store
 
 
@@ -43,7 +43,7 @@ def test_same_input_twice_acts_like_once(store):
 def test_input_for_replaced_assessment_is_rejected(store):
     old = section(store, NextSteps).id
     store.save(CaseView(case_id="A"))
-    with pytest.raises(InputRejectedError, match="neuer"):
+    with pytest.raises(InputRejectedError, match="newer"):
         store.set_step("A", old, "s1", True, "Ana")
 
 
@@ -62,11 +62,11 @@ def test_feedback_outside_limits_is_invalid(store, stars, comment):
 
 def test_feedback_belongs_to_one_person_and_one_assessment(store):
     section_id = section(store, Feedback).id
-    store.set_feedback("A", section_id, 2, " passt nicht ", "Ana")
+    store.set_feedback("A", section_id, 2, " does not fit ", "Ana")
     own = section(store, Feedback, "Ana").content.value
-    assert (own.stars, own.comment) == (2, "passt nicht")
+    assert (own.stars, own.comment) == (2, "does not fit")
     assert not section(store, Feedback, "Ben").content.value.stars
-    # Eine neue Auswertung beginnt ohne Bewertung.
+    # A new assessment starts without a rating.
     store.save(view("A", feedback=Feedback()))
     assert not section(store, Feedback, "Ana").content.value.stars
     with pytest.raises(InputRejectedError):
@@ -101,7 +101,7 @@ def test_watch_sends_current_state_then_changes_of_this_case_only(store):
     assert asyncio.run(scenario()) == [2, 1]
 
 
-def test_watch_sends_a_sign_of_life_and_leaves_nothing_behind(store):
+def test_watch_sends_a_heartbeat_and_leaves_nothing_behind(store):
     async def scenario():
         received = []
 
@@ -111,10 +111,10 @@ def test_watch_sends_a_sign_of_life_and_leaves_nothing_behind(store):
 
         tasks = [
             asyncio.create_task(read("A")),
-            asyncio.create_task(read("gibt-es-nicht")),
+            asyncio.create_task(read("does-not-exist")),
         ]
         await asyncio.sleep(0.05)
-        store.save(view("A", briefing=Briefing(text="neu")))
+        store.save(view("A", briefing=Briefing(text="new")))
         await asyncio.sleep(0.02)
         for task in tasks:
             task.cancel()
@@ -134,20 +134,20 @@ def test_slow_reader_skips_states_but_gets_the_newest(store):
     async def scenario():
         reader = store.watch("A", "Ana", keepalive=60)
         await anext(reader)
-        for text in ("eins", "zwei", "drei"):
+        for text in ("one", "two", "three"):
             store.save(view("A", briefing=Briefing(text=text)))
         newest = await anext(reader)
         await reader.aclose()
         return newest.sections[0].content.value.text
 
-    assert asyncio.run(scenario()) == "drei"
+    assert asyncio.run(scenario()) == "three"
 
 
 def test_limit_counts_each_person_for_one_minute():
     limit = PerMinute(2)
     assert [limit.take("Ana", now) for now in (0, 1, 59, 60)] == [True, True, False, True]
     assert limit.take("Ben", 59)
-    # Wer eine Minute lang nichts gesendet hat, hinterlässt keinen Eintrag.
+    # Whoever has sent nothing for a minute leaves no entry behind.
     assert limit.take("Cem", 200)
     assert limit._times.keys() == {"Cem"}
 
@@ -160,12 +160,12 @@ def test_feedback_in_one_case_never_shows_in_another():
                 case_id=case_id, sections=[Section(id="f", content=Oneof("feedback", Feedback()))]
             )
         )
-    store.set_feedback("A", "f", 1, "nur hier", "Ana")
+    store.set_feedback("A", "f", 1, "only here", "Ana")
     assert store.get("A", "Ana").sections[0].content.value.stars == 1
     assert not store.get("B", "Ana").sections[0].content.value.stars
-    # Eine neue Auswertung für B räumt die Bewertung von A nicht weg.
+    # A new assessment for B does not clear away the rating of A.
     store.save(CaseView(case_id="B"))
-    assert store.get("A", "Ana").sections[0].content.value.comment == "nur hier"
+    assert store.get("A", "Ana").sections[0].content.value.comment == "only here"
 
 
 def test_demo_data_survives_the_wire():
@@ -184,9 +184,9 @@ def test_web_app_never_leaves_its_folder(tmp_path):
     (tmp_path / "secret.txt").write_text("x")
     index = root / "index.html"
     assert find(root, "/code/a.py") == root / "code" / "a.py"
-    # Seiten der Web-App bekommen index.html, fehlende Dateien nicht.
-    assert find(root, "/beispiele/groesse") == index
-    assert find(root, "/guides/fehlt.md") is None
+    # Pages of the web app get index.html, missing files do not.
+    assert find(root, "/samples/size") == index
+    assert find(root, "/guides/missing.md") is None
     assert find(root, "/../secret.txt") is None
     assert find(root, "/code/../../secret.txt") is None
     assert find(root, "/..") == index

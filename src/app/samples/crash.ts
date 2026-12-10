@@ -6,9 +6,9 @@ import { FragileFacts } from './fragile-facts';
 
 const view = (facts: { label: string; value: string }[]): CaseView =>
   create(CaseViewSchema, {
-    caseId: 'BEISPIEL',
+    caseId: 'EXAMPLE',
     sections: [
-      { id: 'a', content: { case: 'briefing', value: { text: 'Dieser Abschnitt bleibt stehen.' } } },
+      { id: 'a', content: { case: 'briefing', value: { text: 'This section stays.' } } },
       { id: 'b', content: { case: 'facts', value: { facts } } },
     ],
   });
@@ -19,9 +19,9 @@ const view = (facts: { label: string; value: string }[]): CaseView =>
   providers: [provideData2ui({ design: { components: { facts: FragileFacts } } })],
   template: `
     <p>
-      <button type="button" class="e-btn" (click)="crash()">Abstürzen lassen</button>
-      <button type="button" class="e-btn" (click)="recover()">Gültige Daten senden</button>
-      <button type="button" class="e-btn" (click)="clicks.set(clicks() + 1)">Die Seite reagiert: {{ clicks() }}</button>
+      <button type="button" class="e-btn" (click)="crash()">Make it crash</button>
+      <button type="button" class="e-btn" (click)="recover()">Send valid data</button>
+      <button type="button" class="e-btn" (click)="clicks.set(clicks() + 1)">The page responds: {{ clicks() }}</button>
     </p>
     <div class="place">
       <data2ui-case-view [view]="view()" [send]="send" />
@@ -37,13 +37,13 @@ const view = (facts: { label: string; value: string }[]): CaseView =>
 })
 export class CrashSample {
   protected readonly clicks = signal(0);
-  protected readonly view = signal(view([{ label: 'Eintrag', value: 'Eintrag 4' }]));
+  protected readonly view = signal(view([{ label: 'Reference', value: 'Item 4' }]));
   protected readonly send = async () => {};
 
   protected crash(): void {
     this.view.set(view([]));
   }
   protected recover(): void {
-    this.view.set(view([{ label: 'Eintrag', value: 'Eintrag 5' }]));
+    this.view.set(view([{ label: 'Reference', value: 'Item 5' }]));
   }
 }

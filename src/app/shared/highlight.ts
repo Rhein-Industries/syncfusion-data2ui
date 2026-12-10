@@ -25,17 +25,17 @@ const languages = {
 };
 for (const [name, language] of Object.entries(languages)) hljs.registerLanguage(name, language);
 
-/** HTML mit eingefärbtem Code. Unbekannte Sprachen bleiben einfarbig, HTML im Code wird immer maskiert. */
+/** HTML with colored code. Unknown languages stay in one color. HTML in the code is always escaped. */
 export function highlight(code: string, language = ''): string {
   if (hljs.getLanguage(language)) return hljs.highlight(code, { language }).value;
   return code.replace(/[&<>]/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
-/** Lädt eine Textdatei der Demo. Fehlt sie, liefern manche Server stattdessen die Startseite. */
+/** Loads a text file of the demo. If it is missing, some servers return the start page instead. */
 export async function loadText(path: string, signal: AbortSignal): Promise<string> {
   const response = await fetch(path, { signal });
   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
-    throw new Error(`${path} fehlt`);
+    throw new Error(`${path} is missing`);
   }
   return response.text();
 }

@@ -4,11 +4,11 @@ import { type Data2uiDesign, provideData2ui } from '@rhein/syncfusion-data2ui/co
 import { OwnNextSteps } from './own-next-steps';
 
 const design: Data2uiDesign = {
-  // Nur diese Abschnitte, in dieser Reihenfolge.
+  // Only these sections, in this order.
   sections: ['nextSteps', 'briefing', 'measurements', 'facts'],
-  titles: { nextSteps: 'Jetzt zu tun', facts: 'Falldetails' },
+  titles: { nextSteps: 'To do now', facts: 'Case details' },
   components: { nextSteps: OwnNextSteps },
-  // Diagramme folgen keinem CSS-Theme, darum stehen ihre Farben hier.
+  // Charts do not follow a CSS theme, so their colors are set here.
   chart: { theme: 'Material3', color: '#006978' },
 };
 
@@ -18,13 +18,13 @@ const design: Data2uiDesign = {
   providers: [provideData2ui({ design })],
   template: `
     <p>
-      <label><input type="checkbox" [checked]="own()" (change)="own.set(!own())" /> Eigenes CSS</label>
+      <label><input type="checkbox" [checked]="own()" (change)="own.set(!own())" /> Custom CSS</label>
     </p>
     <div class="design-place" [class.own-theme]="own()">
       <data2ui-case-panel caseId="DEMO-2001" />
     </div>
   `,
-  // In der Web-App steht dieses CSS im globalen Stylesheet. `None` macht es auch hier global.
+  // In your web app, this CSS goes into the global stylesheet. `None` makes it global here too.
   styleUrl: './design.css',
   styles: `
     .design-place {

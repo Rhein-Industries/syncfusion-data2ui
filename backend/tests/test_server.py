@@ -1,6 +1,7 @@
-"""Prüft, was der Vertrag verspricht: die Fehler, die Grenzen und das Lebenszeichen."""
+"""Checks what the contract promises: the sign-in, the errors, the limits and the heartbeat."""
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 from connectrpc.code import Code
@@ -8,6 +9,7 @@ from connectrpc.errors import ConnectError
 from protobuf import Oneof
 
 from data2ui_backend import server
+from data2ui_backend.auth import current_person
 from data2ui_backend.demo import steps, view
 from data2ui_backend.server import Data2UiBackend
 from data2ui_backend.store import CaseStore
@@ -25,7 +27,7 @@ from rhein.data2ui.v1.data2ui_pb import (
 def backend(monkeypatch) -> Data2UiBackend:
     monkeypatch.setattr(server, "current_person", lambda ctx: ctx or "Ana")
     store = CaseStore()
-    store.save(view("A", next_steps=steps("eins"), feedback=Feedback()))
+    store.save(view("A", next_steps=steps("one"), feedback=Feedback()))
     return Data2UiBackend(store)
 
 
@@ -46,6 +48,40 @@ def code_of(call) -> Code:
     return raised.value.code
 
 
+def context(**headers: str) -> SimpleNamespace:
+    """Stands in for the request context. `current_person` reads only the headers from it."""
+    return SimpleNamespace(request_headers=headers)
+
+
+@pytest.mark.parametrize("scheme", ["Bearer", "bearer"])
+def test_known_token_gives_the_person(scheme):
+    assert current_person(context(authorization=f"{scheme} demo-token-ana")) == "Ana"
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"authorization": "Basic demo-token"},
+        {"authorization": "Bearer unknown"},
+    ],
+    ids=["missing header", "another scheme", "unknown token"],
+)
+def test_without_a_known_token_nobody_is_signed_in(headers):
+    assert code_of(lambda: current_person(context(**headers))) == Code.UNAUTHENTICATED
+
+
+def test_guest_has_no_permission():
+    # Without the fixture, so with the real `current_person` and the real `may_see`.
+    guest = context(authorization="Bearer demo-token-guest")
+
+    async def watch():
+        stream = Data2UiBackend(CaseStore()).watch_case(WatchCaseRequest(case_id="A"), guest)
+        await anext(stream)
+
+    assert code_of(lambda: asyncio.run(watch())) == Code.PERMISSION_DENIED
+
+
 def test_first_answer_comes_at_once_and_an_unknown_case_is_empty(backend):
     async def first(case_id: str):
         stream = backend.watch_case(WatchCaseRequest(case_id=case_id), "Ana")
@@ -54,7 +90,7 @@ def test_first_answer_comes_at_once_and_an_unknown_case_is_empty(backend):
         return response.view
 
     assert len(asyncio.run(first("A")).sections) == 2
-    assert asyncio.run(first("neu")).sections == []
+    assert asyncio.run(first("new")).sections == []
     assert backend._streams == {}
 
 
@@ -130,7 +166,7 @@ def test_input_errors_match_the_contract(backend):
         == Code.FAILED_PRECONDITION
     )
     assert (
-        code_of(lambda: submit(backend, "alt", step=StepInput(step_id="s1", done=True)))
+        code_of(lambda: submit(backend, "old", step=StepInput(step_id="s1", done=True)))
         == Code.FAILED_PRECONDITION
     )
 
@@ -149,5 +185,5 @@ def test_too_many_inputs(backend, monkeypatch):
         code_of(lambda: submit(backend, section_id(backend, NextSteps), step=step))
         == Code.RESOURCE_EXHAUSTED
     )
-    # Die Grenze gilt je Person.
+    # The limit applies per person.
     submit(backend, section_id(backend, NextSteps), person="Ben", step=step)

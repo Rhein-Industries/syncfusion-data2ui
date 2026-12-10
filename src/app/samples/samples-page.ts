@@ -8,6 +8,7 @@ import { LimitsSample } from './limits';
 import { OwnDataSample } from './own-data';
 import { PanelSample } from './panel';
 import { SizeSample } from './size';
+import { TokenSample } from './token';
 
 interface Sample {
   id: string;
@@ -23,42 +24,49 @@ const backend = (path: string): CodeFile => ({ path: `backend/${path}`, side: 'B
 const SAMPLES: Sample[] = [
   {
     id: 'panel',
-    title: 'In ein div einbauen',
-    text: 'Das Panel verbindet sich mit dem Backend und bleibt aktuell. Öffne die Seite in zwei Fenstern und hake einen Schritt ab: Er erscheint in beiden.',
+    title: 'Put it into a div',
+    text: 'The panel connects to the backend and stays up to date. Open the page in two windows and tick a step: the tick appears in both.',
     component: PanelSample,
     files: [
       frontend('panel.ts'),
       backend('server.py'),
       backend('store.py'),
       backend('demo.py'),
-      { path: 'data2ui.proto', side: 'Vertrag' },
+      { path: 'data2ui.proto', side: 'Contract' },
     ],
   },
   {
-    id: 'groesse',
-    title: 'Grösse steuern',
-    text: 'Der Assistent wünscht sich alle 12 Sekunden eine andere Grösse. Ob er sie bekommt, bestimmt die Web-App. Wählst du im Panel selbst eine Grösse oder ziehst an seiner Ecke, gilt deine Wahl. Die durchgezogene Linie ist das Panel, die gestrichelte das div.',
+    id: 'token',
+    title: 'Pass the bearer token',
+    text: 'The panel sends the token with every call. Switch between Ana and Ben and tick a step: the backend knows from the token who it was. With the expired token or as a guest, you see a message in the panel. As soon as you choose Ana or Ben again, the panel reconnects.',
+    component: TokenSample,
+    files: [frontend('token.ts'), backend('auth.py'), backend('server.py')],
+  },
+  {
+    id: 'size',
+    title: 'Control the size',
+    text: 'The assistant requests a different size every 12 seconds. The web app decides whether to grant it. If you choose a size in the panel yourself or drag its corner, your choice applies. The solid line is the panel, the dashed line is the div.',
     component: SizeSample,
     files: [frontend('size.ts'), backend('samples/size.py')],
   },
   {
-    id: 'grenzen',
-    title: 'Tempo und Menge begrenzen',
-    text: 'Links schickt das Backend 100 Stände je Sekunde mit je 2000 Angaben. Das Panel zeichnet einen je Sekunde und zeigt fünf. Rechts sind drei Eingaben je Minute erlaubt: Der vierte Haken springt zurück. Das Backend hat eigene Grenzen (server.py): INPUTS_PER_MINUTE und STREAMS_PER_PERSON.',
+    id: 'limits',
+    title: 'Limit rate and volume',
+    text: 'On the left, the backend sends 100 states per second with 2000 facts each. The panel draws one state per second and shows five facts. On the right, three inputs per minute are allowed: the fourth is not sent, and the tick jumps back. The backend has its own limits (server.py): INPUTS_PER_MINUTE and STREAMS_PER_PERSON.',
     component: LimitsSample,
     files: [frontend('limits.ts'), backend('server.py'), backend('limit.py'), backend('samples/flood.py')],
   },
   {
-    id: 'absturz',
-    title: 'Abstürze abfangen',
-    text: 'Ein fehlerhafter Abschnitt stürzt ab. Der andere Abschnitt und die Seite laufen weiter, und mit den nächsten gültigen Daten ist er wieder da. Von selbst geschieht das höchstens dreimal je Minute, danach hilft «Nochmals versuchen».',
+    id: 'crash',
+    title: 'Contain crashes',
+    text: 'A section with a bug crashes. The other section and the page keep running, and the crashed section is back with the next valid data. It restarts by itself at most three times per minute. After that, "Try again" brings it back.',
     component: CrashSample,
     files: [frontend('crash.ts'), frontend('fragile-facts.ts')],
   },
   {
     id: 'design',
-    title: 'Design anpassen',
-    text: 'Eigene Titel, eine eigene Reihenfolge und eine eigene Komponente für Next Steps. Am Backend ändert sich dafür nichts.',
+    title: 'Change the design',
+    text: 'Custom titles, a custom order and a custom component for the next steps. Nothing changes in the backend.',
     component: DesignSample,
     files: [
       frontend('design.ts'),
@@ -69,9 +77,9 @@ const SAMPLES: Sample[] = [
     ],
   },
   {
-    id: 'eigene-daten',
-    title: 'Ohne gRPC-Web',
-    text: 'Für Tests, oder wenn die Web-App die Daten schon auf einem anderen Weg hat: dieselbe Anzeige ohne Verbindung.',
+    id: 'own-data',
+    title: 'Without gRPC-Web',
+    text: 'For tests, or if the web app already gets the data in another way: the same display without a connection.',
     component: OwnDataSample,
     files: [frontend('own-data.ts')],
   },
@@ -82,9 +90,9 @@ const SAMPLES: Sample[] = [
   imports: [Code, NgComponentOutlet, RouterLink, RouterLinkActive],
   template: `
     <div class="with-menu">
-      <nav class="menu" aria-label="Beispiele">
+      <nav class="menu" aria-label="Samples">
         @for (sample of samples; track sample.id) {
-          <a [routerLink]="['/beispiele', sample.id]" routerLinkActive="active" ariaCurrentWhenActive="page">{{
+          <a [routerLink]="['/samples', sample.id]" routerLinkActive="active" ariaCurrentWhenActive="page">{{
             sample.title
           }}</a>
         }
@@ -92,7 +100,7 @@ const SAMPLES: Sample[] = [
       <article>
         <h1>{{ sample().title }}</h1>
         <p class="lead">{{ sample().text }}</p>
-        <h2>Beispiel</h2>
+        <h2>Sample</h2>
         <section class="stage">
           <ng-container *ngComponentOutlet="sample().component" />
         </section>

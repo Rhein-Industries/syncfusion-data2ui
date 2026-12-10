@@ -1,4 +1,4 @@
-"""Liefert neben gRPC-Web auch die fertig gebaute Web-App aus. Nur für die Demo im Container."""
+"""Serves the built web app alongside gRPC-Web. Only for the demo in the container."""
 
 from __future__ import annotations
 
@@ -14,14 +14,14 @@ Send = Callable[[MutableMapping[str, Any]], Awaitable[None]]
 App = Callable[[Scope, Receive, Send], Awaitable[None]]
 
 CHUNK = 64 * 1024
-# Dateien des Builds tragen eine Prüfsumme im Namen. Nur sie dürfen im Browser liegen bleiben.
+# Files from the build have a hash in their name. Only these may stay in the browser cache.
 HASHED = re.compile(r"-[A-Za-z0-9_]{8}\.(js|css)$")
-# Quelltexte, die die Demo anzeigt.
+# Source files that the demo shows.
 TEXT = {".md", ".proto", ".py", ".ts"}
 
 
 def with_web_app(api: App, root: Path, api_prefix: str) -> App:
-    """Anfragen unter `api_prefix` gehen an `api`, alle anderen an die Dateien in `root`."""
+    """Requests under `api_prefix` go to `api`, all others to the files in `root`."""
     root = root.resolve()
 
     async def app(scope: Scope, receive: Receive, send: Send) -> None:
@@ -38,12 +38,12 @@ def with_web_app(api: App, root: Path, api_prefix: str) -> App:
 
 
 def find(root: Path, path: str) -> Path | None:
-    """Die verlangte Datei. Für Seiten der Web-App index.html: Ihre Routen kennt nur der Browser."""
+    """The requested file, or index.html for web app pages: only the browser knows the routes."""
     file = (root / path.lstrip("/")).resolve()
-    # Ohne diese Prüfung käme man mit «..» aus dem Ordner heraus.
+    # Without this check, ".." would lead out of the folder.
     if file.is_relative_to(root) and file.is_file():
         return file
-    # Eine Endung heisst: Hier war eine Datei gemeint, und die gibt es nicht.
+    # A suffix means: the path asks for a file, and that file does not exist.
     return None if Path(path).suffix else root / "index.html"
 
 

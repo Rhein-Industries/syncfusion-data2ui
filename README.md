@@ -1,29 +1,76 @@
 # Data2UI
 
-Data2UI heisst: Der Assistent liefert Daten, und die Web-App zeichnet sie mit ihren eigenen Syncfusion-Komponenten. Dieses Repository enthält dafür das Angular-Paket `@rhein/syncfusion-data2ui`: Es zeigt die Auswertung des Assistenten zu einem Case und hält sie per gRPC-Web aktuell. Dazu kommen eine Demo, ein Beispiel-Backend in Python und der Vertrag zwischen Web-UI und Backend.
+Data2UI means: the assistant delivers data, and the web app draws it with its own Syncfusion components. The assistant never sends a finished user interface.
 
-`Web-UI (die Web-App mit diesem Paket) <── gRPC-Web ──> Backend <── Auswertung ── Assistent`
+This repository contains the Angular package `@rhein/syncfusion-data2ui`. It shows the assistant's assessment of a case and keeps it up to date over gRPC-Web. The repository also contains a demo, an example backend in Python, and the contract between the web UI and the backend.
 
-- Zwischen Web-UI und Backend gilt der Vertrag `proto/rhein/data2ui/v1/data2ui.proto`.
-- Der Weg vom Assistenten zum Backend ist nicht Teil des Vertrags. In diesem Repository erfindet das Beispiel-Backend die Auswertungen selbst.
+<p align="center">
+  <img src="docs/images/panel.png" width="460" alt="The panel with a briefing, next steps to tick, a chart of pending items with a limit, and key facts">
+</p>
 
-## Starten
+## What you get
 
-Du brauchst Node.js 24 (mindestens 24.15) und uv. Das Backend verlangt Python ab 3.12 (`backend/pyproject.toml`). uv startet das Backend, die Tests des Backends und die Python-Plugins von `npm run proto`.
+```html
+<div style="width: 520px; height: 560px">
+  <data2ui-case-panel [caseId]="caseId()" [accessToken]="token()" />
+</div>
+```
+
+- **A live panel.** It connects to the backend, stays up to date and reconnects after an interruption.
+- **Seven data types.** Briefing, next steps, measurements, key facts, history, tickets and a rating. The operator can tick steps and send a rating.
+- **Sign-in with a bearer token.** You pass the token to the component. The panel sends it to the backend with every call as `Authorization: Bearer <token>`. When the token changes, the panel reconnects with the new one at once.
+- **Two languages.** The texts of the package are available in English (the default) and German. You can also set your own.
+- **Control stays with the web app.** You decide on size, limits and design. If a section crashes, the other sections and the page keep running.
+- **Use without gRPC-Web.** `<data2ui-case-view>` shows data that you get in another way.
+
+This is the path of the data:
+
+```text
+Web UI (the web app with this package) <── gRPC-Web ──> backend <── assessment ── assistant
+```
+
+- The contract `proto/rhein/data2ui/v1/data2ui.proto` applies between the web UI and the backend.
+- The path from the assistant to the backend is not part of the contract. In this repository, the example backend invents the assessments itself.
+
+To use the package in your web app, read [Getting started](projects/data2ui/guides/getting-started.md). To try the demo, read on.
+
+## What it looks like
+
+**The assistant delivers data, the web app draws it.** The first page of the demo shows both sides. Change the data on the left, or tick a step on the right.
+
+<img src="docs/images/how-it-works.png" width="820" alt="The data from the backend as JSON on the left, and the sections drawn from it on the right">
+
+| Design                                                                                                                                   | Crashes                                                                                                                                     |
+| :--------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| Your Syncfusion theme applies. Titles, order and components can be replaced.                                                             | A section has crashed. The other section and the page keep running.                                                                         |
+| <img src="docs/images/design.png" width="400" alt="The same case with custom CSS, other titles and an own component for the next steps"> | <img src="docs/images/crash.png" width="400" alt="A crashed section shows a message and a button to try again, the section above it stays"> |
+
+| Size                                                                                                                 | Bearer token                                                                                                                                   |
+| :------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| The panel (solid line) stays inside its div (dashed line). You decide which sizes are allowed.                       | The backend knows who is asking. Without permission, the panel shows nothing but this message.                                                 |
+| <img src="docs/images/size.png" width="400" alt="The panel in the size large, with buttons for the two named sizes"> | <img src="docs/images/token.png" width="400" alt="A person without permission sees the message: You do not have permission to see this case."> |
+
+**Limits.** On the left, the backend sends 100 states per second with 2000 facts each. The panel draws one per second and shows five facts. On the right, the fourth input within a minute is refused.
+
+<img src="docs/images/limits.png" width="820" alt="Two panels: one shortens a flood of data, the other refuses an input because there were too many">
+
+## Start the demo
+
+You need Node.js 24 (at least 24.15) and uv. The backend requires Python 3.12 or later (`backend/pyproject.toml`). uv runs the backend, the backend tests and the Python plugins of `npm run proto`.
 
 ```bash
 npm install
 npm run dev
 ```
 
-`npm run dev` startet das Backend und die Demo zusammen.
+`npm run dev` starts the backend and the demo together.
 
-| Adresse                 | Was dort läuft                                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `http://localhost:4320` | Die Demo. Diese Adresse öffnest du im Browser.                                                                            |
-| `http://localhost:5090` | Das Beispiel-Backend mit gRPC-Web. Der Entwicklungsserver der Demo leitet die Aufrufe dorthin weiter (`proxy.conf.json`). |
+| Address                 | What runs there                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `http://localhost:4320` | The demo. Open this address in the browser.                                                                         |
+| `http://localhost:5090` | The example backend with gRPC-Web. The development server of the demo forwards the calls to it (`proxy.conf.json`). |
 
-Die Demo nutzt das Paket dabei direkt aus dem Quellcode. Eine Änderung unter `projects/data2ui/src` wirkt sofort.
+In this mode, the demo uses the package directly from the source code. A change under `projects/data2ui/src` takes effect at once.
 
 ## Docker
 
@@ -31,98 +78,102 @@ Die Demo nutzt das Paket dabei direkt aus dem Quellcode. Eine Änderung unter `p
 docker compose up --build
 ```
 
-Danach öffnest du `http://localhost:8080`.
+Then open `http://localhost:8080`.
 
-- Es läuft ein Container. Darin liefert das Beispiel-Backend auch die gebaute Demo aus.
-- Der Build baut zuerst das Paket und dann die Demo gegen das gebaute Paket, so wie die Web-App es installiert.
-- Der Container ist zum Ansehen und Ausprobieren da, nicht für den Betrieb. Der Server spricht HTTP/1.1 ohne TLS, prüft keine Anmeldung und hält alles im Arbeitsspeicher.
-- Ist die Umgebungsvariable `SYNCFUSION_LICENSE` beim Aufruf nicht gesetzt, baut der Befehl ohne Lizenzschlüssel. Syncfusion zeigt dann ein Testbanner. Wie du mit Schlüssel baust, steht im Kommentar am Anfang des `Dockerfile`. Die Datei `syncfusion-license.txt` kommt nicht in den Build (`.dockerignore`).
+- One container runs. In it, the example backend also serves the built demo.
+- Docker first builds the package, then the demo. The demo uses the built package, the way a web app installs it.
+- The container is for viewing and trying things out, not for production. The server speaks HTTP/1.1 without TLS, accepts only invented tokens and keeps everything in memory.
+- If the environment variable `SYNCFUSION_LICENSE` is not set when you run the command, it builds without a license key. Syncfusion then shows a trial banner. The comment at the top of the `Dockerfile` explains how to build with a key. The file `syncfusion-license.txt` is not part of the build (`.dockerignore`).
 
-## Befehle
+## Commands
 
-| Befehl               | Zweck                                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| `npm run dev`        | Backend (Port 5090) und Demo (Port 4320) zusammen starten                              |
-| `npm run start`      | nur die Demo starten                                                                   |
-| `npm run backend`    | nur das Beispiel-Backend starten                                                       |
-| `npm test`           | alle Tests: das Paket mit Vitest (`test:web`), das Backend mit pytest (`test:backend`) |
-| `npm run build`      | das Paket bauen und als `dist/rhein-syncfusion-data2ui-0.1.0.tgz` packen               |
-| `npm run build:demo` | das Paket bauen, dann die Demo gegen das gebaute Paket bauen (`dist/demo`)             |
-| `npm run proto`      | den Vertrag prüfen und den Code für Paket und Backend neu erzeugen                     |
-| `npm run docker`     | dasselbe wie `docker compose up --build`                                               |
+| Command              | Purpose                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run dev`        | start the backend (port 5090) and the demo (port 4320) together                               |
+| `npm run start`      | start only the demo                                                                           |
+| `npm run backend`    | start only the example backend                                                                |
+| `npm test`           | run all tests: the package with Vitest (`test:web`), the backend with pytest (`test:backend`) |
+| `npm run build`      | build the package and pack it as `dist/rhein-syncfusion-data2ui-0.1.0.tgz`                    |
+| `npm run build:demo` | build the package, then build the demo against the built package (`dist/demo`)                |
+| `npm run proto`      | check the contract and regenerate the code for the package and the backend                    |
+| `npm run docker`     | the same as `docker compose up --build`                                                       |
 
-## Was die Demo zeigt
+## What the demo shows
 
-| Seite                | Adresse          | Inhalt                                                                                                                                                                                                    |
-| -------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| «So funktioniert es» | `/`              | Links die Daten vom Backend, rechts die Darstellung. Du änderst die Daten und siehst die Wirkung. Darunter steht der Weg der Daten. Braucht kein Backend.                                                 |
-| «Beispiele»          | `/beispiele/…`   | Sechs Beispiele: «In ein div einbauen», «Grösse steuern», «Tempo und Menge begrenzen», «Abstürze abfangen», «Design anpassen», «Ohne gRPC-Web». Jedes läuft auf der Seite und zeigt darunter seinen Code. |
-| «Datentypen»         | `/datentypen`    | Jeder Datentyp mit seinen Daten und seiner Darstellung. Braucht kein Backend.                                                                                                                             |
-| «Anleitungen»        | `/anleitungen/…` | Die sechs Anleitungen aus `projects/data2ui/guides`.                                                                                                                                                      |
+| Page           | Address       | Content                                                                                                                                                                                                                   |
+| -------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "How it works" | `/`           | The data from the backend on the left, the result on the right. You change the data and see the effect. The path of the data is shown below. Needs no backend.                                                            |
+| "Samples"      | `/samples/…`  | Seven samples: "Put it into a div", "Pass the bearer token", "Control the size", "Limit rate and volume", "Contain crashes", "Change the design", "Without gRPC-Web". Each one runs on the page and shows its code below. |
+| "Data types"   | `/data-types` | Every data type with its data and how it is drawn. Needs no backend.                                                                                                                                                      |
+| "Guides"       | `/guides/…`   | The six guides from `projects/data2ui/guides`.                                                                                                                                                                            |
 
-## Wo was liegt
+The demo sends the invented token `demo-token` (`src/app/app.config.ts`). In the sample "Pass the bearer token" you switch between several tokens.
 
-| Pfad                                   | Inhalt                                                                                                                                                                                         |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `projects/data2ui/src`                 | Das Paket: Komponenten, Verbindung und Grenzen. Unter `sections/` liegen die Komponenten der Datentypen.                                                                                       |
-| `projects/data2ui/guides`              | Die Anleitungen. Sie liegen auch im Paket und erscheinen in der Demo.                                                                                                                          |
-| `src/app`                              | Die Demo. Unter `samples/` liegt der Code der Beispiele.                                                                                                                                       |
-| `backend/src/data2ui_backend`          | Das Beispiel-Backend. `server.py`, `store.py` und `limit.py` erfüllen den Vertrag. `demo.py` und `samples/` erfinden die Daten. `web.py` und `container.py` liefern im Container die Demo aus. |
-| `proto/rhein/data2ui/v1/data2ui.proto` | Der Vertrag. Seine Kommentare nennen Transport, Anmeldung, Fehler und Umfang.                                                                                                                  |
-| `Dockerfile`, `compose.yaml`           | Die Demo in einem Container.                                                                                                                                                                   |
+## Where things are
 
-- `projects/data2ui/src/gen` und `backend/src/rhein` sind aus dem Vertrag erzeugt. Ändere sie nie von Hand. `npm run proto` erzeugt sie neu.
-- `src/syncfusion.ts` und `src/syncfusion.css` stellen für die Demo Sprache und Theme von Syncfusion ein. Das Paket bringt beides nicht mit.
+| Path                                   | Content                                                                                                                                                                                             |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `projects/data2ui/src`                 | The package: components, connection and limits. The components of the data types are under `sections/`. The texts for the operator are in `texts.ts`, in English and German.                        |
+| `projects/data2ui/guides`              | The guides. They are also part of the package and appear in the demo.                                                                                                                               |
+| `src/app`                              | The demo. The code of the samples is under `samples/`.                                                                                                                                              |
+| `backend/src/data2ui_backend`          | The example backend. `server.py`, `auth.py`, `store.py` and `limit.py` fulfill the contract. `demo.py` and `samples/` invent the data. `web.py` and `container.py` serve the demo in the container. |
+| `proto/rhein/data2ui/v1/data2ui.proto` | The contract. Its comments describe transport, sign-in, errors and size limits.                                                                                                                     |
+| `Dockerfile`, `compose.yaml`           | The demo in a container.                                                                                                                                                                            |
 
-## Das Paket
+- `projects/data2ui/src/gen` and `backend/src/rhein` are generated from the contract. Never change them by hand. `npm run proto` regenerates them.
+- `src/syncfusion.ts` and `src/syncfusion.css` set the Syncfusion culture (`en-GB`) and theme for the demo. The package ships neither.
 
-`npm run build` baut das Paket nach `dist/data2ui` und packt es zu `dist/rhein-syncfusion-data2ui-0.1.0.tgz`. Diese Datei installierst du in der Web-App:
+## The package
+
+`npm run build` builds the package into `dist/data2ui` and packs it as `dist/rhein-syncfusion-data2ui-0.1.0.tgz`. Install this file in your web app:
 
 ```bash
 npm install ./rhein-syncfusion-data2ui-0.1.0.tgz
 ```
 
-- Das Paket heisst `@rhein/syncfusion-data2ui` und hat die Version 0.1.0.
-- Der Build legt auch den Vertrag (`proto/`) und die Anleitungen (`guides/`) in das Paket.
-- Das Paket bringt kein Syncfusion-Theme, keine Spracheinstellung und keinen Lizenzschlüssel mit. Es gelten die der Web-App.
-- `npm run build:demo` verlinkt `dist/data2ui` nach `node_modules/@rhein/syncfusion-data2ui`. Die Demo entsteht dann aus dem gebauten Paket, nicht aus dem Quellcode.
+- The package is called `@rhein/syncfusion-data2ui` and has version 0.1.0.
+- The build also puts the contract (`proto/`) and the guides (`guides/`) into the package.
+- The package ships its own texts for the operator. It ships no Syncfusion theme, no Syncfusion culture and no license key. Those of the web app apply.
+- `npm run build:demo` links `dist/data2ui` to `node_modules/@rhein/syncfusion-data2ui`. The demo is then built from the built package, not from the source code.
 
-Die Übersicht für die Web-App steht in [projects/data2ui/README.md](projects/data2ui/README.md). Diese Datei liegt auch im Paket. Die Anleitungen:
+The overview for web apps is in [projects/data2ui/README.md](projects/data2ui/README.md). That file is also part of the package. The guides:
 
-| Anleitung                                                  | Inhalt                                                           |
-| ---------------------------------------------------------- | ---------------------------------------------------------------- |
-| [Einbauen](projects/data2ui/guides/einbauen.md)            | vom Tarball zum laufenden Panel                                  |
-| [Grösse steuern](projects/data2ui/guides/groesse.md)       | wer die Grösse des Panels ändern darf                            |
-| [Grenzen und Abstürze](projects/data2ui/guides/grenzen.md) | Grenzen für Tempo und Menge, und was bei einem Absturz geschieht |
-| [Design anpassen](projects/data2ui/guides/design.md)       | Theme, CSS, Titel, Reihenfolge und eigene Komponenten            |
-| [Backend bauen](projects/data2ui/guides/backend.md)        | was ein Backend nach dem Vertrag erfüllen muss                   |
-| [Datentyp ergänzen](projects/data2ui/guides/datentyp.md)   | eine neue Art von Daten in Vertrag, Paket und Backend            |
+| Guide                                                         | Content                                                      |
+| ------------------------------------------------------------- | ------------------------------------------------------------ |
+| [Getting started](projects/data2ui/guides/getting-started.md) | from the tarball to a running panel                          |
+| [Controlling the size](projects/data2ui/guides/size.md)       | who may change the size of the panel                         |
+| [Limits and crashes](projects/data2ui/guides/limits.md)       | limits for rate and volume, and what happens in a crash      |
+| [Changing the design](projects/data2ui/guides/design.md)      | theme, CSS, titles, order and your own components            |
+| [Building the backend](projects/data2ui/guides/backend.md)    | what a backend must do to fulfill the contract               |
+| [Adding a data type](projects/data2ui/guides/data-types.md)   | a new data type in the contract, the package and the backend |
 
-## Versionen und Lizenzschlüssel
+## Versions and license key
 
-| Teil                                   | Version in diesem Repository                                                                                                                                              |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js                                | 24, mindestens 24.15. Das verlangt die Angular CLI 22.3.1 (`package-lock.json`).                                                                                          |
-| Angular                                | 22.3. Das Paket verlangt ab 22.3.0 und unter 22.4.0. Es fängt Abstürze mit `@boundary` ab. Angular kennzeichnet den zugehörigen Typ `ErrorDetails` als Developer Preview. |
-| Syncfusion EJ2                         | 35.2. Das Paket verlangt `^35.2.12`.                                                                                                                                      |
-| TypeScript                             | 6.0                                                                                                                                                                       |
-| Python                                 | ab 3.12. Der Container nutzt 3.13.                                                                                                                                        |
-| `connectrpc`, `protobuf-py`, `uvicorn` | 0.13, 0.7, 0.56                                                                                                                                                           |
+| Part                                   | Version in this repository                                                                                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Node.js                                | 24, at least 24.15. Angular CLI 22.3.1 requires this (`package-lock.json`).                                                                                        |
+| Angular                                | 22.3. The package requires 22.3.0 or later, below 22.4.0. It catches crashes with `@boundary`. Angular marks the related type `ErrorDetails` as developer preview. |
+| Syncfusion EJ2                         | 35.2. The package requires `^35.2.12`.                                                                                                                             |
+| TypeScript                             | 6.0                                                                                                                                                                |
+| Python                                 | 3.12 or later. The container uses 3.13.                                                                                                                            |
+| `connectrpc`, `protobuf-py`, `uvicorn` | 0.13, 0.7, 0.56                                                                                                                                                    |
 
-Ohne Lizenzschlüssel zeigt Syncfusion ein Testbanner. Für Docker gilt der Abschnitt «Docker». So aktivierst du den Schlüssel lokal:
+Without a license key, Syncfusion shows a trial banner. For Docker, see the section "Docker". To activate the key locally:
 
-1. Lege den Schlüssel in die Datei `syncfusion-license.txt` im Projektordner, oder setze die Umgebungsvariable `SYNCFUSION_LICENSE`. Die Datei steht in `.gitignore`.
-2. Führe `npx syncfusion-license activate` aus.
-3. Lösche den Ordner `.angular/cache` und starte `npm run dev` neu. Sonst liefert der Entwicklungsserver weiter die alte Kopie ohne Schlüssel.
+1. Put the key into the file `syncfusion-license.txt` in the project folder, or set the environment variable `SYNCFUSION_LICENSE`. The file is listed in `.gitignore`.
+2. Run `npx syncfusion-license activate`.
+3. Delete the folder `.angular/cache` and restart `npm run dev`. Otherwise the development server keeps serving the old copy without the key.
 
-## Was das Beispiel-Backend nicht leistet
+## What the example backend does not do
 
-Das Beispiel zeigt, wie ein Backend den Vertrag erfüllt. Für den Betrieb fehlt:
+The example shows how a backend fulfills the contract. For production, this is missing:
 
-- **Anmeldung:** Es prüft kein Token. `current_person` in `server.py` gibt immer denselben Namen zurück.
-- **Berechtigung:** `may_see` erlaubt jeder Person jeden Case.
-- **Auswertungen:** `demo.py` und `samples/` erfinden sie. Im echten Backend ruft der Empfänger der Auswertungen `store.save()` auf.
-- **Speicher:** Alles liegt im Arbeitsspeicher eines Prozesses. Eingaben der Operatoren gehen bei einem Neustart verloren.
-- **Transport:** Der Server spricht HTTP/1.1 ohne TLS. Darüber hält ein Browser höchstens sechs Verbindungen je Host offen. Jedes sichtbare Panel belegt eine, und jede Eingabe braucht kurz eine weitere: Mehr als fünf sichtbare Panels gehen so nicht.
+- **Sign-in:** `auth.py` reads the bearer token but accepts only invented ones: `demo-token`, `demo-token-ana`, `demo-token-ben` and `demo-token-guest`. A missing or unknown token gets `UNAUTHENTICATED`. The example verifies no signature, issuer, audience or expiry. A real backend must.
+- **Permission:** `may_see` in `server.py` refuses only the guest (`demo-token-guest`). Everyone else may see every case.
+- **Assessments:** `demo.py` and `samples/` invent them. In a real backend, the part that receives the assessments calls `store.save()`.
+- **Storage:** Everything is in the memory of one process. Operator inputs are lost on a restart.
+- **Transport:** The server speaks HTTP/1.1 without TLS. Over HTTP/1.1, a browser keeps at most six connections per host open. Each visible panel takes up one, and each input briefly needs another. More than five visible panels are therefore not possible.
 
-Was ein echtes Backend erfüllen muss, steht in [Backend bauen](projects/data2ui/guides/backend.md).
+To test your own web app against the example backend, send one of the invented tokens.
+
+[Building the backend](projects/data2ui/guides/backend.md) describes what a real backend must do.

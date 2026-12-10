@@ -1,4 +1,4 @@
-"""Einstieg für den Container: das Backend aus server.py, dazu die gebaute Demo aus WEB_ROOT."""
+"""Entry point for the container: the backend from server.py plus the built demo from WEB_ROOT."""
 
 import os
 from pathlib import Path

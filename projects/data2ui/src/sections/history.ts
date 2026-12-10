@@ -4,8 +4,8 @@ import { SectionComponent } from '../section';
 import { TimePipe } from '../time-pipe';
 
 /**
- * Verlauf als Liste. Die Timeline von Syncfusion passt nicht: Sie behandelt jeden Text zuerst als
- * CSS-Selektor. Ein Eintrag «body» würde die ganze Seite einfügen.
+ * The history as a list. The Syncfusion Timeline is not suitable: it first treats every text as a CSS
+ * selector. An entry "body" would insert the whole page.
  */
 @Component({
   selector: 'd2-history',

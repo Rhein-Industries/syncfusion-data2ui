@@ -12,13 +12,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test('PerMinute lässt nur so viele Vorgänge je Minute zu', () => {
+test('PerMinute allows only the given number of events per minute', () => {
   const limit = new PerMinute();
   expect([0, 1_000, 2_000, 59_999].map((now) => limit.take(2, now))).toEqual([true, true, false, false]);
   expect([60_000, 60_001].map((now) => limit.take(2, now))).toEqual([true, false]);
 });
 
-test('latest gibt den ersten Wert sofort weiter und danach nur den neuesten', () => {
+test('latest passes on the first value at once and after that only the newest', () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const delivered: number[] = [];
   const gate = latest<number>((value) => delivered.push(value), 2);
@@ -38,27 +38,27 @@ test('latest gibt den ersten Wert sofort weiter und danach nur den neuesten', ()
   expect(delivered).toEqual([1, 3, 5]);
 });
 
-test('ungültige Grenzen werden gemeldet und durch den Standard ersetzt', () => {
+test('invalid limits are reported and replaced by the default', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const limits = resolveLimits({ entries: -1, redrawsPerSecond: 0, characters: Number.NaN, sections: Infinity });
   expect(limits).toEqual({ ...DEFAULT_LIMITS, sections: Infinity });
   expect(warn).toHaveBeenCalledTimes(3);
 });
 
-test('shorten kürzt Listen und Texte und lässt das Original stehen', () => {
+test('shorten shortens lists and texts and leaves the original unchanged', () => {
   const [facts] = exampleView('facts').sections;
   const short = shorten(SectionSchema, facts, { entries: 1, characters: 3 });
   expect(short.content).toEqual({
     case: 'facts',
     value: {
       $typeName: 'rhein.data2ui.v1.Facts',
-      facts: [expect.objectContaining({ label: 'War…', value: 'Lis…' })],
+      facts: [expect.objectContaining({ label: 'Wor…', value: 'Que…' })],
     },
   });
   expect(facts.content.case === 'facts' && facts.content.value.facts).toHaveLength(2);
 });
 
-test('shorten lässt Kennungen ganz, damit gleiche Abschnitte gleich bleiben', () => {
+test('shorten keeps IDs whole, so that equal sections stay equal', () => {
   const [steps] = exampleView('nextSteps').sections;
   const cut = { entries: 200, characters: 1 };
   const short = shorten(SectionSchema, steps, cut);
@@ -66,7 +66,7 @@ test('shorten lässt Kennungen ganz, damit gleiche Abschnitte gleich bleiben', (
   expect(equals(SectionSchema, short, shorten(SectionSchema, steps, cut))).toBe(true);
 });
 
-test('shorten behält bei Messwerten die neuesten', () => {
+test('shorten keeps the newest measurements', () => {
   const [section] = exampleView('measurements').sections;
   const short = shorten(SectionSchema, section, { entries: 2, characters: 5_000 }, true);
   const values = (s: typeof section) =>
@@ -74,12 +74,12 @@ test('shorten behält bei Messwerten die neuesten', () => {
   expect(values(short)).toEqual(values(section).slice(-2));
 });
 
-test('shorten gibt dasselbe Objekt zurück, wenn nichts zu kürzen ist', () => {
+test('shorten returns the same object if there is nothing to shorten', () => {
   const [section] = exampleView('measurements').sections;
   expect(shorten(SectionSchema, section, { entries: 200, characters: 5_000 })).toBe(section);
 });
 
-/** Eine gRPC-Web-Nachricht: ein Byte Kennung, vier Bytes Länge, dann der Inhalt. */
+/** A gRPC-Web message: one flag byte, four bytes for the length, then the content. */
 const frame = (length: number) => {
   const bytes = new Uint8Array(5 + length).fill(7);
   bytes[0] = 0;
@@ -101,7 +101,7 @@ async function through(bytes: Uint8Array, chunkSize: number, maxBytes: number) {
   return { result, tooLarge };
 }
 
-test('frameGuard lässt erlaubte Nachrichten unverändert durch, wie auch immer sie gestückelt sind', async () => {
+test('frameGuard lets allowed messages through unchanged, however they are split into chunks', async () => {
   const bytes = new Uint8Array([...frame(10), ...frame(0), ...frame(300)]);
   for (const chunkSize of [1, 3, 7, 1_000]) {
     const { result, tooLarge } = await through(bytes, chunkSize, 300);
@@ -110,32 +110,32 @@ test('frameGuard lässt erlaubte Nachrichten unverändert durch, wie auch immer 
   }
 });
 
-test('frameGuard bricht ab, sobald eine Nachricht mehr ankündigt als erlaubt', async () => {
+test('frameGuard aborts as soon as a message announces more than allowed', async () => {
   const bytes = new Uint8Array([...frame(10), ...frame(301)]);
   const { result, tooLarge } = await through(bytes, 4, 300);
   expect(result).toBeInstanceOf(MessageTooLargeError);
   expect(tooLarge).toHaveBeenCalledOnce();
 });
 
-const presets: Data2uiSizes = { klein: { width: 320 }, gross: { width: 640, height: 700 } };
+const presets: Data2uiSizes = { small: { width: 320 }, large: { width: 640, height: 700 } };
 
 test.each([
-  ['ohne erlaubte Grössen', { name: 'gross', width: 500 }, null, false, null],
-  ['gesperrt trotz erlaubter Grössen', { name: 'gross' }, presets, true, null],
-  ['gesperrt trotz freier Grösse', { width: 500 }, 'free', true, null],
-  ['erlaubter Name', { name: 'gross', width: 9 }, presets, false, 'gross'],
-  ['unbekannter Name', { name: 'riesig', width: 500 }, presets, false, null],
-  ['Name aus dem Prototyp', { name: 'constructor' }, presets, false, null],
-  ['freie Grösse', { name: 'gross', width: 500, height: 0 }, 'free', false, { width: 500, height: undefined }],
-  ['unsinnige Zahlen', { width: 1e9, height: Number.NaN }, 'free', false, { width: 4_000, height: undefined }],
-  ['zu klein', { width: 5, height: -3 }, 'free', false, { width: 200, height: 200 }],
-] as const)('Grösse: %s', (_, wish, sizes, locked, expected) => {
-  expect(permit(wish, sizes as Data2uiSizes | null, locked)).toEqual(expected);
+  ['no allowed sizes', { name: 'large', width: 500 }, null, false, null],
+  ['locked despite allowed sizes', { name: 'large' }, presets, true, null],
+  ['locked despite free size', { width: 500 }, 'free', true, null],
+  ['allowed name', { name: 'large', width: 9 }, presets, false, 'large'],
+  ['unknown name', { name: 'huge', width: 500 }, presets, false, null],
+  ['name from the prototype', { name: 'constructor' }, presets, false, null],
+  ['free size', { name: 'large', width: 500, height: 0 }, 'free', false, { width: 500, height: undefined }],
+  ['nonsensical numbers', { width: 1e9, height: Number.NaN }, 'free', false, { width: 4_000, height: undefined }],
+  ['too small', { width: 5, height: -3 }, 'free', false, { width: 200, height: 200 }],
+] as const)('size: %s', (_, request, sizes, locked, expected) => {
+  expect(permit(request, sizes as Data2uiSizes | null, locked)).toEqual(expected);
 });
 
-test('ein Name, den es nicht gibt, füllt das Element aus', () => {
-  expect(dimensions('gross', presets)).toEqual({ width: 640, height: 700 });
-  expect(dimensions('weg', presets)).toEqual({});
-  expect(dimensions('gross', 'free')).toEqual({});
+test('a name that does not exist fills the element', () => {
+  expect(dimensions('large', presets)).toEqual({ width: 640, height: 700 });
+  expect(dimensions('gone', presets)).toEqual({});
+  expect(dimensions('large', 'free')).toEqual({});
   expect(dimensions({ width: 99_999 }, presets)).toEqual({ width: 4_000, height: undefined });
 });

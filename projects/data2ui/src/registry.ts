@@ -10,8 +10,8 @@ import { NextStepsSection } from './sections/next-steps';
 import { TicketsSection } from './sections/tickets';
 
 /**
- * Welche Komponente zeigt welchen Datentyp? Fehlt ein Typ aus dem Proto oder passt eine Komponente
- * nicht zu seinen Daten, schlägt der Build fehl.
+ * Which component shows which data type? If a data type from the contract is missing, or if a component
+ * does not match the data of its data type, the build fails.
  */
 export const COMPONENTS: { [K in Kind]: Type<SectionComponent<DataOf<K>>> } = {
   briefing: BriefingSection,

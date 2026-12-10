@@ -2,14 +2,14 @@ import { Component, signal } from '@angular/core';
 import { Data2uiCasePanel } from '@rhein/syncfusion-data2ui';
 
 /**
- * Die Cases, die das Beispiel-Backend erfindet (demo.py).
- * Die Web-App gibt die Case-ID vor.
+ * The cases that the example backend invents (demo.py).
+ * Your application supplies the case ID.
  */
 const CASES = [
-  { id: 'DEMO-2001', note: 'Alle Datentypen. Alle fünf Sekunden kommt ein neuer Messwert.' },
-  { id: 'DEMO-2002', note: 'Der Case ändert sich, kurz darauf ersetzt eine neue Auswertung die alte.' },
-  { id: 'DEMO-2003', note: 'Alle Texte enthalten HTML. Es muss wörtlich erscheinen, nie als Formatierung.' },
-  { id: 'DEMO-2004', note: 'Zu diesem Case gibt es noch keine Auswertung.' },
+  { id: 'DEMO-2001', note: 'All data types. A new measurement arrives every five seconds.' },
+  { id: 'DEMO-2002', note: 'The case changes. Shortly after that, a new assessment replaces the old one.' },
+  { id: 'DEMO-2003', note: 'All texts contain HTML. It must appear literally, never as formatting.' },
+  { id: 'DEMO-2004', note: 'There is no assessment for this case yet.' },
 ];
 
 @Component({
@@ -28,7 +28,7 @@ const CASES = [
       <data2ui-case-panel [caseId]="chosen().id" />
     </div>
   `,
-  // Das div bestimmt den Platz. Was nicht hineinpasst, scrollt im Panel.
+  // The div determines the space. What does not fit scrolls inside the panel.
   styles: `
     .place {
       width: 520px;

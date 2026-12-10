@@ -3,32 +3,32 @@ import { RouterLink } from '@angular/router';
 
 const STEPS = [
   {
-    title: 'Der Assistent wertet aus',
-    text: 'Er liefert Inhalte: ein Briefing, nächste Schritte, Messwerte. Kein Layout.',
+    title: 'The assistant assesses the case',
+    text: 'It delivers content: a briefing, next steps, measurements. No layout.',
   },
   {
-    title: 'Das Backend hält den Stand',
-    text: 'Es merkt sich zu jedem Case die neueste Auswertung. In dieser Demo erfindet es sie selbst.',
+    title: 'The backend holds the state',
+    text: 'It keeps the newest assessment of each case. In this demo, it invents the assessments itself.',
   },
   {
-    title: 'Die Web-UI hört zu',
-    text: 'Öffnet ein Operator den Case, bekommt sein Browser den ganzen Stand, und bei jeder Änderung den neuen.',
+    title: 'The web UI listens',
+    text: 'When an operator opens the case, their browser gets the whole state, and the new one after every change.',
   },
-  { title: 'Das Paket zeichnet', text: 'Zu jedem Datentyp gehört eine Komponente. Das Theme kommt von der Web-App.' },
+  { title: 'The package draws', text: 'Each data type has its own component. The theme comes from the web app.' },
   {
-    title: 'Der Operator antwortet',
-    text: 'Ein Haken geht an das Backend. Erst wenn es ihn gespeichert hat, gilt er.',
+    title: 'The operator answers',
+    text: 'A tick goes to the backend. It counts only once the backend has saved it.',
   },
-  { title: 'Alle sehen dasselbe', text: 'Das Backend schickt den neuen Stand an alle, die den Case offen haben.' },
+  { title: 'Everyone sees the same state', text: 'The backend sends the new state to everyone who has the case open.' },
 ];
 
-/** Schema der Wege zwischen Assistent, Backend und Browser. Ein Schritt lässt sich hervorheben. */
+/** Diagram of the paths between assistant, backend and browser. One step can be highlighted. */
 @Component({
   selector: 'app-data-path',
   imports: [RouterLink],
   template: `
     <div class="path">
-      <svg viewBox="0 0 1000 230" role="img" aria-label="Assistent, Backend und Web-UI mit den Wegen der Daten">
+      <svg viewBox="0 0 1000 230" role="img" aria-label="Assistant, backend and web UI with the paths of the data">
         <defs>
           <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M0 0L10 5L0 10z" fill="context-stroke" />
@@ -41,8 +41,8 @@ const STEPS = [
             <text [attr.x]="box.x + 115" y="90">{{ box.role }}</text>
           </g>
         }
-        <text x="308" y="22">nicht Teil des Vertrags</text>
-        <text x="692" y="22">gRPC-Web nach data2ui.proto</text>
+        <text x="308" y="22">not part of the contract</text>
+        <text x="692" y="22">gRPC-Web, data2ui.proto</text>
         @for (arrow of arrows; track arrow.label) {
           <g class="arrow" [class.active]="arrow.steps.includes(step())">
             <path [attr.d]="arrow.path" marker-end="url(#tip)" />
@@ -62,8 +62,8 @@ const STEPS = [
       }
     </ol>
     <p>
-      Wer das Backend betreibt, legt dieses Paket nicht fest. Es muss nur den Vertrag erfüllen. Wie das geht, zeigen das
-      Beispiel-Backend dieser Demo und die Anleitung <a routerLink="/anleitungen/backend">Backend bauen</a>.
+      This package does not define who runs the backend. The backend only has to fulfill the contract. The example
+      backend of this demo and the guide <a routerLink="/guides/backend">Building the backend</a> show how.
     </p>
   `,
 })
@@ -71,12 +71,12 @@ export class DataPath {
   protected readonly steps = STEPS;
   protected readonly step = signal(1);
   protected readonly boxes = [
-    { x: 2, name: 'Assistent', role: 'wertet Cases aus', steps: [1] },
-    { x: 385, name: 'Backend', role: 'erfüllt den Vertrag', steps: [2] },
-    { x: 768, name: 'Web-UI', role: 'Web-App mit diesem Paket', steps: [4] },
+    { x: 2, name: 'Assistant', role: 'assesses cases', steps: [1] },
+    { x: 385, name: 'Backend', role: 'fulfills the contract', steps: [2] },
+    { x: 768, name: 'Web UI', role: 'web app with this package', steps: [4] },
   ];
   protected readonly arrows = [
-    { steps: [1], path: 'M232 130H383', x: 308, y: 122, label: 'Auswertung' },
+    { steps: [1], path: 'M232 130H383', x: 308, y: 122, label: 'Assessment' },
     { steps: [3, 6], path: 'M615 130H766', x: 692, y: 122, label: 'WatchCase' },
     { steps: [5], path: 'M768 180H617', x: 692, y: 172, label: 'SubmitInput' },
   ];

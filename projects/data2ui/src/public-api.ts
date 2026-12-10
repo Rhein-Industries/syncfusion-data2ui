@@ -1,13 +1,13 @@
-// Die Komponenten und was man braucht, um ihnen eigene Daten zu geben. Eigene Einstiege haben
-// `/config` (Verbindung, Grenzen, Design), `/section` (eigene Abschnitte) und `/examples`.
+// The components, and what you need to give them your own data. The separate entry points are `/config`
+// (connection, limits, design, texts), `/section` (your own sections) and `/examples`.
 export { Data2uiCasePanel } from './case-panel';
 export { Data2uiCaseView } from './case-view';
-// Trägt die Eingaben `sizes`, `locked` und `size` beider Komponenten.
+// Holds the inputs `sizes`, `locked` and `size` of both components.
 export { Data2uiFrame } from './frame';
 export type { Data2uiSize, Data2uiSizes, Dimensions } from './size';
 export type { Kind } from './kinds';
 export type { OperatorInput, SendInput } from './section';
-// Aus dem Vertrag: genug, um Daten von Hand zu bauen und Eingaben weiterzugeben.
+// From the contract: enough to build data by hand and to pass inputs on.
 export {
   type CaseView,
   CaseViewSchema,

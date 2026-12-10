@@ -1,4 +1,4 @@
-"""Schützt das Backend. Die Grenzen in der Web-UI schützen nur den Browser."""
+"""Protects the backend. The limits in the web UI protect only the browser."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from collections import deque
 
 
 class PerMinute:
-    """Höchstens `limit` Aufrufe je Person in jeder Zeitspanne von einer Minute."""
+    """At most `limit` calls per person in any period of one minute."""
 
     def __init__(self, limit: int) -> None:
         self._limit = limit
@@ -15,7 +15,7 @@ class PerMinute:
 
     def take(self, person: str, now: float | None = None) -> bool:
         now = time.monotonic() if now is None else now
-        # Wer eine Minute lang nichts gesendet hat, hinterlässt keinen Eintrag.
+        # Whoever has sent nothing for a minute leaves no entry behind.
         for name in [name for name, times in self._times.items() if now - times[-1] >= 60]:
             del self._times[name]
         times = self._times.get(person, deque())

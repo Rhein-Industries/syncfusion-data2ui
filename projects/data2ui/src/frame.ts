@@ -14,60 +14,65 @@ import {
   isDevMode,
   untracked,
 } from '@angular/core';
+import { injectTexts } from './config';
 import { PerMinute, injectLimits, latest } from './limits';
-import { type Data2uiSize, type Data2uiSizes, type Wish, dimensions, known, permit, sameSize } from './size';
+import { type Data2uiSize, type Data2uiSizes, type SizeRequest, dimensions, known, permit, sameSize } from './size';
 
 /**
- * Der Rahmen um Data2UI. Seine Grösse hängt nie vom Inhalt ab: Er füllt sein Element aus oder hat
- * die Grösse, die die Web-App setzt oder erlaubt. Was nicht hineinpasst, scrollt darin.
+ * The frame around Data2UI. Its size never depends on the content: it fills its element or has the
+ * size that the web app sets or allows. What does not fit scrolls inside it.
  */
 @Directive({ host: { class: 'd2-frame', '[class.d2-free]': 'resizable()' } })
 export class Data2uiFrame {
   /**
-   * Grössen, die der Assistent und der Operator wählen dürfen. Ohne Angabe keine. Feste Grössen wählt
-   * der Operator über Schaltflächen. Bei `'free'` zieht er mit der Maus an der Ecke; für Tastatur und
-   * Touch braucht es feste Grössen oder eigene Bedienelemente, die `size` setzen.
+   * Sizes that the assistant and the operator may choose. The default is none. The operator chooses
+   * named sizes with buttons. With `'free'`, the operator drags the corner with the mouse; keyboard and
+   * touch need named sizes, or your own controls that set `size`.
    */
   readonly sizes = input<Data2uiSizes | null>(null);
-  /** Sperrt die Grösse für Assistent und Operator, auch wenn es erlaubte Grössen gibt. */
+  /** Locks the size for the assistant and the operator, even if there are allowed sizes. */
   readonly locked = input(false, { transform: booleanAttribute });
   /**
-   * Die aktuelle Grösse. Die Web-App kann sie jederzeit lesen und setzen, auch bei `locked`.
+   * The current size. The web app can read and set it at any time, even when `locked` is set.
    */
   readonly size = model<Data2uiSize | null>(null);
 
-  /** Zählt die Eingaben des Operators in diesem Panel. */
+  /** Counts the operator's inputs in this panel. */
   readonly inputs = new PerMinute();
-  /** Zählt, wie oft abgestürzte Teile von selbst neu beginnen. */
+  /** Counts how often crashed parts start again by themselves. */
   readonly retries = new PerMinute();
   readonly resizable = computed(() => !this.locked() && this.sizes() === 'free');
 
   private readonly current = computed(() => dimensions(this.size(), this.sizes()));
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly wishes = latest<Wish>((wish) => this.grant(wish), injectLimits().sizeChangesPerMinute / 60);
+  private readonly requests = latest<SizeRequest>(
+    (request) => this.grant(request),
+    injectLimits().sizeChangesPerMinute / 60,
+  );
   private chosenByOperator = false;
-  /** Die letzte Grösse, die der Rahmen selbst gesetzt hat. Jede andere stammt von der Web-App. */
+  /** The last size that the frame itself has set. Any other size comes from the web app. */
   private own: Data2uiSize | null | undefined;
   private sizesBefore: Data2uiSizes | null | undefined;
 
   constructor() {
     const zone = inject(NgZone);
     const document = inject(DOCUMENT);
-    inject(DestroyRef).onDestroy(() => this.wishes.cancel());
+    inject(DestroyRef).onDestroy(() => this.requests.cancel());
 
     effect(() => this.adopt(this.sizes()));
     effect(() => this.paint());
     effect(() => {
-      // Setzt die Web-App selbst eine Grösse, gilt sie: weder eine frühere Wahl noch ein wartender
-      // Wunsch geht vor.
+      // If the web app itself sets a size, that size applies. Neither an earlier choice nor a waiting
+      // size request takes precedence.
       if (this.size() === this.own) return;
-      // Danach gilt auch eine Grösse als von der Web-App gesetzt, die der letzten eigenen gleicht.
+      // From then on, a size equal to the frame's own last one also counts as set by the web app.
       this.own = undefined;
       this.chosenByOperator = false;
-      this.wishes.cancel();
+      this.requests.cancel();
     });
     effect((onCleanup) => {
-      // Der Browser ändert beim Ziehen an der Ecke nur das Element. Am Ende wird daraus die neue Grösse.
+      // While the corner is dragged, the browser changes only the element. At the end, the result
+      // becomes the new size.
       if (!this.resizable()) return;
       const sync = () => this.dragged();
       zone.runOutsideAngular(() => document.addEventListener('pointerup', sync));
@@ -75,37 +80,38 @@ export class Data2uiFrame {
     });
   }
 
-  /** Wunsch des Assistenten. Zählt, wenn er eintrifft; die Wahl des Operators geht vor. */
-  wish(wish: Wish): void {
-    // Ein neuerer Wunsch, der nichts ändert oder nicht gilt, verdrängt auch einen älteren, der noch wartet.
-    if (this.wanted(wish)) this.wishes.push(wish);
-    else this.wishes.cancel();
+  /** Size request of the assistant. Counts when it arrives; the operator's choice takes precedence. */
+  request(request: SizeRequest): void {
+    // A newer size request that changes nothing or is not allowed also displaces an older one that is
+    // still waiting.
+    if (this.wanted(request)) this.requests.push(request);
+    else this.requests.cancel();
   }
 
-  /** Wahl des Operators. Gilt, bis ein anderer Case erscheint oder die Web-App eine Grösse setzt. */
-  choose(wish: Wish): void {
-    const size = permit(wish, this.sizes(), this.locked());
+  /** The operator's choice. Applies until another case appears or the web app sets a size. */
+  choose(request: SizeRequest): void {
+    const size = permit(request, this.sizes(), this.locked());
     if (!size) return;
-    this.wishes.cancel();
+    this.requests.cancel();
     this.set(size);
     this.chosenByOperator = true;
   }
 
-  /** Ein anderer Case: Die Wahl des Operators galt dem vorigen. */
+  /** Another case: the operator's choice was for the previous one. */
   newCase(): void {
     this.chosenByOperator = false;
-    this.wishes.cancel();
+    this.requests.cancel();
   }
 
-  private wanted(wish: Wish): Data2uiSize | null {
+  private wanted(request: SizeRequest): Data2uiSize | null {
     if (this.chosenByOperator) return null;
-    const size = permit(wish, untracked(this.sizes), untracked(this.locked));
+    const size = permit(request, untracked(this.sizes), untracked(this.locked));
     return size && !sameSize(size, untracked(this.size)) ? size : null;
   }
 
-  /** Zwischen Wunsch und Erfüllung kann Zeit liegen. Darum wird hier nochmals geprüft. */
-  private grant(wish: Wish): void {
-    const size = this.wanted(wish);
+  /** Time can pass between a size request and this call. So the request is checked again here. */
+  private grant(request: SizeRequest): void {
+    const size = this.wanted(request);
     if (size) this.set(size);
   }
 
@@ -114,7 +120,7 @@ export class Data2uiFrame {
     this.size.set(size);
   }
 
-  /** Gibt es den gewählten Namen nicht mehr, bleibt die Fläche, wo das erlaubt ist. */
+  /** If the chosen name no longer exists, the dimensions stay, provided that free sizes are allowed. */
   private adopt(sizes: Data2uiSizes | null): void {
     const before = this.sizesBefore;
     this.sizesBefore = sizes;
@@ -128,14 +134,15 @@ export class Data2uiFrame {
     const now = { width: parseFloat(width) || undefined, height: parseFloat(height) || undefined };
     const shown = this.current();
     if (now.width !== shown.width || now.height !== shown.height) this.choose(now);
-    // Auch wenn der Wert gleich bleibt, etwa an der kleinsten Grösse: Das Element zeigt wieder, was gilt.
+    // Even if the value stays the same, for example at the smallest size, the element has to show again
+    // what applies.
     this.paint();
   }
 
   private paint(): void {
     const size = this.size();
     if (isDevMode() && typeof size === 'string' && !known(this.sizes(), size)) {
-      console.warn(`Data2UI: Die Grösse «${size}» steht nicht in [sizes]. Das Panel füllt sein Element aus.`);
+      console.warn(`Data2UI: The size "${size}" is not in [sizes]. The panel fills its element.`);
     }
     const { width, height } = this.current();
     this.element.style.width = width ? `${width}px` : '';
@@ -143,12 +150,12 @@ export class Data2uiFrame {
   }
 }
 
-/** Auswahl für den Operator. Erscheint nur, wenn es etwas zu wählen gibt. */
+/** The named sizes as buttons for the operator. Appears only if there is something to choose. */
 @Component({
   selector: 'd2-size-switch',
   template: `
     @if (names().length > 1) {
-      <div class="d2-sizes" role="group" aria-label="Grösse">
+      <div class="d2-sizes" role="group" [attr.aria-label]="label">
         @for (name of names(); track name) {
           <button
             type="button"
@@ -166,6 +173,7 @@ export class Data2uiFrame {
 })
 export class SizeSwitch {
   protected readonly frame = inject(Data2uiFrame);
+  protected readonly label = injectTexts().size;
   protected readonly names = computed(() => {
     const sizes = this.frame.sizes();
     return !sizes || sizes === 'free' || this.frame.locked() ? [] : Object.keys(sizes);

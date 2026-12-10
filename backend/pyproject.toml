@@ -1,11 +1,11 @@
 [project]
 name = "data2ui-backend"
 version = "0.1.0"
-description = "Beispiel-Backend für Data2UI (gRPC-Web)"
+description = "Example backend for Data2UI (gRPC-Web)"
 requires-python = ">=3.12"
 dependencies = [
   "connectrpc~=0.13.0",
-  # Die Nachrichten aus dem Proto. Nicht das Paket `protobuf` von Google.
+  # The messages from the proto. Not the `protobuf` package from Google.
   "protobuf-py~=0.7.0",
   "uvicorn~=0.56.0",
 ]

@@ -7,7 +7,7 @@ import { type CaseView, Data2UiService } from './gen/rhein/data2ui/v1/data2ui_pb
 import { injectLimits } from './limits';
 import { type OperatorInput, TooManyInputsError } from './section';
 
-/** Warum gerade keine Daten kommen. */
+/** Why no data is coming at the moment. */
 export type Problem = 'offline' | 'busy' | 'too-large' | 'signed-out' | 'denied' | 'rejected';
 
 export function problemOf(error: unknown): Problem {
@@ -28,14 +28,17 @@ export function problemOf(error: unknown): Problem {
   }
 }
 
-/** gRPC-Web-Verbindung zum Backend. Gehört zu einem Panel, damit dessen Einstellungen gelten. */
+/** gRPC-Web connection to the backend. Belongs to one panel, so that the panel's settings apply. */
 @Injectable()
 export class Data2uiClient {
   private readonly config = inject(DATA2UI_CONFIG);
+  /** The token given to the panel itself. `undefined` means: use the one from the configuration. */
+  accessToken: () => string | null | undefined = () => undefined;
   private tooLarge = false;
   private readonly authenticate: Interceptor = (next) => async (request) => {
-    const token = await this.config.accessToken?.();
-    if (token) request.header.set('Authorization', `Bearer ${token}`);
+    const own = this.accessToken();
+    const token = own === undefined ? await this.config.accessToken?.() : own;
+    if (token) request.header.set('Authorization', `Bearer ${token.replace(/^Bearer\s+/i, '')}`);
     return next(request);
   };
   private readonly client = createClient(
@@ -48,8 +51,8 @@ export class Data2uiClient {
   );
 
   /**
-   * Aktueller Stand, dann jeder neue. `null` ist ein Lebenszeichen ohne neuen Stand. Endet mit einem
-   * Fehler, wenn die Verbindung abbricht.
+   * The current state, then every new one. `null` is a heartbeat without a new state. Ends with an
+   * error if the connection breaks.
    */
   async *watch(caseId: string, signal: AbortSignal): AsyncGenerator<CaseView | null> {
     this.tooLarge = false;

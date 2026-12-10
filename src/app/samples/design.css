@@ -1,17 +1,17 @@
-/* Steht für ein angepasstes Syncfusion-Theme. Data2UI übernimmt es, ohne etwas davon zu wissen. */
+/* Stands in for a customized Syncfusion theme. Data2UI adopts it without knowing anything about it. */
 .own-theme {
   --color-sf-primary: 0, 105, 120;
   --color-sf-on-primary: 255, 255, 255;
 }
 
-/* Abstände und Titel von Data2UI. */
+/* Spacing and titles of Data2UI. */
 .own-theme data2ui-case-panel {
   --d2-gap: 8px;
   --d2-padding: 12px 16px;
   --d2-title-size: 13px;
 }
 
-/* Alles Weitere mit normalem CSS. data-kind nennt den Datentyp. */
+/* Everything else with normal CSS. data-kind names the data type. */
 .own-theme .d2-section.e-card {
   border: 0;
   border-radius: 0;

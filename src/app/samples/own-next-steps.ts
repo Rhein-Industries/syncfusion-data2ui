@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { type DataOf, SEND_INPUT, SectionComponent, failureText } from '@rhein/syncfusion-data2ui/section';
 
-/** Ersetzt die Checkliste: zeigt nur den nächsten offenen Schritt. */
+/** Replaces the checklist: shows only the next open step. */
 @Component({
   selector: 'sample-own-next-steps',
   imports: [ButtonModule],
@@ -16,10 +16,10 @@ import { type DataOf, SEND_INPUT, SectionComponent, failureText } from '@rhein/s
         [attr.disabled]="sending() ? '' : null"
         (click)="finish(step.id)"
       >
-        Erledigt
+        Done
       </button>
     } @else {
-      <p>Alles erledigt.</p>
+      <p>All done.</p>
     }
     @if (failure(); as failure) {
       <p class="d2-error" role="alert">{{ failure }}</p>

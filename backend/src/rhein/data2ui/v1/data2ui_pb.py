@@ -58,7 +58,7 @@ class WatchCaseResponse(Message[_WatchCaseResponseFields]):
 
     Attributes:
         view:
-            Fehlt beim Lebenszeichen.
+            Missing in a heartbeat.
 
             ```proto
             optional rhein.data2ui.v1.CaseView view = 1;
@@ -92,26 +92,26 @@ class CaseView(Message[_CaseViewFields]):
             string case_id = 1;
             ```
         assessed_at:
-            Zeitpunkt der letzten Auswertung. Fehlt, solange es noch keine gibt.
+            Time of the last assessment. Missing as long as there is none.
 
             ```proto
             optional google.protobuf.Timestamp assessed_at = 2;
             ```
         outdated:
-            Der Case hat sich seit der Auswertung geändert, eine neue folgt.
+            The case has changed since the assessment. A new assessment will follow.
 
             ```proto
             bool outdated = 3;
             ```
         sections:
-            Die Reihenfolge der Arten bestimmt das Frontend. Mehrere Abschnitte derselben Art, z. B. Diagramme
-            zu offenen und abgeschlossenen Einträgen, bleiben in der Reihenfolge, in der sie hier stehen.
+            The frontend decides the order of the data types. Several sections of the same data type, for
+            example charts of pending and completed items, stay in the order in which they appear here.
 
             ```proto
             repeated rhein.data2ui.v1.Section sections = 4;
             ```
         size:
-            Wunsch des Assistenten, wie gross die Anzeige sein soll. Meist leer.
+            The assistant's size request: how large the display should be. Usually empty.
 
             ```proto
             optional rhein.data2ui.v1.Size size = 5;
@@ -143,18 +143,18 @@ _SizeFields: TypeAlias = Literal["name", "width", "height"]
 
 class Size(Message[_SizeFields]):
     """
-    Ob dieser Wunsch gilt, entscheidet die Web-App. Das Backend weiss nicht, was die Web-App erlaubt,
-    und sendet darum immer Name und Pixel zusammen.
+    Whether this size request is granted is up to the web app. The backend does not know what the web app
+    allows and therefore always sends the name and the pixels together.
 
-    - Erlaubt die Web-App feste Grössen, zählt `name`. Die Namen vereinbaren die Web-App und das Backend.
-      Ein Name, den die Web-App nicht kennt, bewirkt nichts.
-    - Erlaubt die Web-App jede Grösse, zählen `width` und `height`.
-    - Hat die Web-App die Grösse gesperrt oder nichts erlaubt, zählt nichts davon.
+    - If the web app allows named sizes, `name` counts. The web app and the backend agree on the names. A
+      name that the web app does not know has no effect.
+    - If the web app allows any size, `width` and `height` count.
+    - If the web app has locked the size or allows nothing, none of this counts.
 
-    Ein Wunsch wirkt, wenn er sich ändert. Ihn in jedem Stand zu wiederholen, schadet nicht. Fehlt er
-    später, bleibt die Grösse, wie sie ist. Wählt der Operator selbst eine Grösse, geht seine Wahl bis
-    zum nächsten Case vor. Die Web-UI nimmt nur wenige Änderungen je Minute an (sechs, solange die Web-App
-    nichts anderes einstellt) und merkt sich dazwischen den jeweils neuesten Wunsch.
+    A size request takes effect when it changes. Repeating it in every state does no harm. If it is
+    missing later, the size stays as it is. If the operator chooses a size, the operator's choice takes
+    precedence until the next case. The web UI accepts only a few changes per minute (six, unless the web
+    app configures something else) and in between remembers only the newest size request.
 
     ```proto
     message rhein.data2ui.v1.Size
@@ -166,8 +166,8 @@ class Size(Message[_SizeFields]):
             string name = 1;
             ```
         width:
-            In CSS-Pixeln, 200 bis 4000. 0 heisst: in dieser Richtung das umgebende Element ausfüllen. Sind
-            beide 0, ändert sich nichts.
+            In CSS pixels, 200 to 4000. 0 means: fill the surrounding element in this direction. If both are 0,
+            nothing changes.
 
             ```proto
             uint32 width = 2;
@@ -205,8 +205,8 @@ class Section(Message[_SectionFields]):
 
     Attributes:
         id:
-            Eindeutig innerhalb des Case. Bleibt gleich, solange sich nur Werte ändern: So behält der Operator
-            einen angefangenen Kommentar. Eine neue Auswertung bekommt neue Kennungen.
+            Unique within the case. Stays the same as long as only values change: this way the operator keeps a
+            half-typed comment. A new assessment gets new IDs.
 
             ```proto
             string id = 1;
@@ -236,7 +236,7 @@ _BriefingFields: TypeAlias = Literal["text"]
 
 class Briefing(Message[_BriefingFields]):
     """
-    Zusammenfassung des Case in wenigen Sätzen. Absätze sind durch Leerzeilen getrennt.
+    Summary of the case in a few sentences. Paragraphs are separated by blank lines.
 
     ```proto
     message rhein.data2ui.v1.Briefing
@@ -266,7 +266,7 @@ _NextStepsFields: TypeAlias = Literal["steps"]
 
 class NextSteps(Message[_NextStepsFields]):
     """
-    Was der Operator als Nächstes tun soll, in dieser Reihenfolge.
+    What the operator should do next, in this order.
 
     ```proto
     message rhein.data2ui.v1.NextSteps
@@ -302,7 +302,7 @@ class NextSteps(Message[_NextStepsFields]):
 
         Attributes:
             id:
-                Eindeutig innerhalb des Abschnitts.
+                Unique within the section.
 
                 ```proto
                 string id = 1;
@@ -316,7 +316,7 @@ class NextSteps(Message[_NextStepsFields]):
                 bool done = 3;
                 ```
             done_by:
-                Name zur Anzeige und Zeitpunkt. Nur gesetzt, wenn erledigt.
+                Name for display, and time. Only set if the step is done.
 
                 ```proto
                 string done_by = 4;
@@ -352,7 +352,7 @@ _FactsFields: TypeAlias = Literal["facts"]
 
 class Facts(Message[_FactsFields]):
     """
-    Wichtige Angaben zum Case.
+    Important facts about the case.
 
     ```proto
     message rhein.data2ui.v1.Facts
@@ -416,7 +416,7 @@ _MeasurementsFields: TypeAlias = Literal["name", "unit", "limit", "points"]
 
 class Measurements(Message[_MeasurementsFields]):
     """
-    Verlauf eines Messwerts.
+    One measurement over time.
 
     ```proto
     message rhein.data2ui.v1.Measurements
@@ -424,25 +424,25 @@ class Measurements(Message[_MeasurementsFields]):
 
     Attributes:
         name:
-            Was gemessen wird, z. B. «Offene Einträge».
+            What is measured, for example "Pending items".
 
             ```proto
             string name = 1;
             ```
         unit:
-            Einheit zur Anzeige, z. B. «Einträge».
+            Unit for display, for example "items".
 
             ```proto
             string unit = 2;
             ```
         limit:
-            Beim Erreichen dieses Werts wurde ein Hinweis ausgelöst.
+            The alert was raised when the measurement reached this value.
 
             ```proto
             optional double limit = 3;
             ```
         points:
-            Älteste zuerst.
+            Oldest first.
 
             ```proto
             repeated rhein.data2ui.v1.Measurements.Point points = 4;
@@ -506,7 +506,7 @@ _TicketsFields: TypeAlias = Literal["tickets"]
 
 class Tickets(Message[_TicketsFields]):
     """
-    Tickets, die zum Case gehören oder ihm ähneln.
+    Tickets that belong to the case or resemble it.
 
     ```proto
     message rhein.data2ui.v1.Tickets
@@ -542,7 +542,7 @@ class Tickets(Message[_TicketsFields]):
 
         Attributes:
             number:
-                Die Nummer, wie der Operator sie kennt, z. B. «T-1042».
+                The number as the operator knows it, for example "T-1042".
 
                 ```proto
                 string number = 1;
@@ -614,7 +614,7 @@ _HistoryFields: TypeAlias = Literal["entries"]
 
 class History(Message[_HistoryFields]):
     """
-    Was bisher geschah, älteste Einträge zuerst.
+    What has happened so far, oldest entries first.
 
     ```proto
     message rhein.data2ui.v1.History
@@ -678,8 +678,8 @@ _FeedbackFields: TypeAlias = Literal["stars", "comment"]
 
 class Feedback(Message[_FeedbackFields]):
     """
-    Wie hilfreich die Auswertung für die angemeldete Person war. Jede Person sieht nur ihre eigene
-    Bewertung: Dieser Abschnitt ist der einzige, der sich je nach Person unterscheidet.
+    How helpful the assessment was for the signed-in person. Each person sees only their own rating: this
+    section is the only one that differs from person to person.
 
     ```proto
     message rhein.data2ui.v1.Feedback
@@ -687,7 +687,7 @@ class Feedback(Message[_FeedbackFields]):
 
     Attributes:
         stars:
-            1 bis 5. Fehlt, solange die Person nichts abgegeben hat.
+            1 to 5. Missing as long as the person has not submitted a rating.
 
             ```proto
             optional uint32 stars = 1;
@@ -727,7 +727,7 @@ class SubmitInputRequest(Message[_SubmitInputRequestFields]):
             string case_id = 1;
             ```
         section_id:
-            `Section.id` des Abschnitts, zu dem die Eingabe gehört.
+            `Section.id` of the section that the input belongs to.
 
             ```proto
             string section_id = 2;
@@ -759,8 +759,8 @@ _StepInputFields: TypeAlias = Literal["step_id", "done"]
 
 class StepInput(Message[_StepInputFields]):
     """
-    Setzt oder entfernt einen Haken in `NextSteps`. Ist der Schritt schon im gewünschten Zustand, ändert
-    sich nichts, auch nicht, wer ihn erledigt hat.
+    Sets or removes a tick in `NextSteps`. If the step is already in the requested state, nothing changes,
+    not even who completed it.
 
     ```proto
     message rhein.data2ui.v1.StepInput
@@ -796,7 +796,7 @@ _FeedbackInputFields: TypeAlias = Literal["stars", "comment"]
 
 class FeedbackInput(Message[_FeedbackInputFields]):
     """
-    Ersetzt die bisherige Bewertung dieser Person.
+    Replaces this person's previous rating.
 
     ```proto
     message rhein.data2ui.v1.FeedbackInput
@@ -804,13 +804,13 @@ class FeedbackInput(Message[_FeedbackInputFields]):
 
     Attributes:
         stars:
-            1 bis 5.
+            1 to 5.
 
             ```proto
             uint32 stars = 1;
             ```
         comment:
-            Höchstens 500 Zeichen.
+            At most 500 characters.
 
             ```proto
             string comment = 2;
@@ -836,7 +836,7 @@ _SubmitInputResponseFields: TypeAlias = NoReturn
 
 class SubmitInputResponse(Message[_SubmitInputResponseFields]):
     """
-    Leer: Der neue Stand kommt über WatchCase.
+    Empty: the new state comes through WatchCase.
 
     ```proto
     message rhein.data2ui.v1.SubmitInputResponse

@@ -32,45 +32,45 @@ if TYPE_CHECKING:
 
 class Data2UiService(Protocol):
     """
-    Der Assistent liefert Daten, und die Web-App stellt sie mit eigenen Komponenten dar. Darum gilt:
-    - Typen heissen nach ihrem Inhalt, nie nach einem UI-Element.
-    - Es gibt keine Angaben zu Layout, Farben oder Komponenten. Einzige Ausnahme ist `Size`, und das
-      ist nur ein Wunsch.
-    - Alle Texte sind reiner Text. Sie stammen teils aus einem LLM und erscheinen nie als HTML.
-    - Zeitpunkte sind absolut (UTC). Die Web-UI zeigt sie in der Zeitzone des Operators.
-    - Felder namens `id` oder mit der Endung `_id` sind Kennungen. Die Web-UI zeigt sie nie an und
-      kürzt sie nie.
+    The assistant supplies data, and the web app displays it with its own components. Therefore:
+    - Types are named after their content, never after a UI element.
+    - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
+      only a request.
+    - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
+    - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+    - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
+      them.
     """
     def watch_case(self, request: WatchCaseRequest, ctx: RequestContext[WatchCaseRequest, WatchCaseResponse], /) -> AsyncIterator[WatchCaseResponse]:
         """
-        Alles, was der Assistent der angemeldeten Person zu einem Case zeigt.
+        Everything that the assistant shows the signed-in person about a case.
 
-        - Die erste Nachricht kommt sofort und enthält den aktuellen Stand. Gibt es zum Case noch keine
-          Auswertung oder kennt das Backend ihn noch nicht, ist das kein Fehler, sondern eine Ansicht ohne
-          Abschnitte. NOT_FOUND ist dafür die falsche Antwort: Danach fragt die Web-UI nicht mehr nach.
-        - Danach folgt bei jeder Änderung der ganze neue Stand. Zwischenstände darf das Backend auslassen;
-          die Web-UI zeichnet ohnehin nur wenige Male je Sekunde.
-        - Ändert sich nichts, sendet das Backend mindestens alle 30 Sekunden eine Nachricht ohne `view`.
-          Bleibt es 75 Sekunden still, hält die Web-UI die Verbindung für tot und baut sie neu auf.
-        - Das Backend darf den Stream jederzeit beenden; die Web-UI verbindet sich dann neu. Ein Stream
-          darf weder sein Token noch die Berechtigung überleben: Läuft das Token ab, beendet ihn das Backend
-          mit UNAUTHENTICATED, verliert die Person den Zugriff, mit PERMISSION_DENIED.
-        - Die Web-UI beendet den Stream selbst, wenn der Operator den Case schliesst oder der Tab länger
-          als 30 Sekunden im Hintergrund liegt.
+        - The first message comes at once and contains the current state. If there is no assessment for the
+          case yet, or if the backend does not know the case yet, that is not an error but a view without
+          sections. NOT_FOUND is the wrong answer here: after it, the web UI does not ask again by itself.
+        - After that, every change brings the whole new state. The backend may leave out intermediate
+          states; the web UI draws only a few times per second anyway.
+        - If nothing changes, the backend sends a message without `view` at least every 30 seconds. After 75
+          seconds of silence, the web UI considers the connection dead and establishes a new one.
+        - The backend may end the stream at any time; the web UI then reconnects. A stream must outlive
+          neither its token nor the permission: if the token expires, the backend ends the stream with
+          UNAUTHENTICATED; if the person loses access, with PERMISSION_DENIED.
+        - The web UI ends the stream itself when the operator closes the case, when the web app gives the
+          panel a new token, or when the tab has been in the background for more than 30 seconds.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
     async def submit_input(self, request: SubmitInputRequest, ctx: RequestContext[SubmitInputRequest, SubmitInputResponse], /) -> SubmitInputResponse:
         """
-        Eingabe eines Operators. Die Antwort kommt erst, wenn die Eingabe gespeichert ist. Den neuen Stand
-        bekommen danach alle, die den Case offen haben, über WatchCase.
+        An operator's input. The response comes only once the input is saved. After that, everyone who has
+        the case open gets the new state through WatchCase.
 
-        Nach 10 Sekunden ohne Antwort gibt die Web-UI auf, und der Operator kann dieselbe Eingabe nochmals
-        senden: Zweimal muss wie einmal wirken.
+        After 10 seconds without a response the web UI gives up, and the operator can send the same input
+        again: twice must have the same effect as once.
 
-        Weitere Fehler:
-          INVALID_ARGUMENT      Eingabe fehlt oder liegt ausserhalb des erlaubten Bereichs
-          FAILED_PRECONDITION   Abschnitt oder Schritt gibt es nicht mehr, die Auswertung ist inzwischen neuer
+        Further errors:
+          INVALID_ARGUMENT      The input is missing or outside the allowed range
+          FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -129,14 +129,14 @@ class Data2UiServiceASGIApplication(ConnectASGIApplication[Data2UiService]):
 
 class Data2UiServiceClient(ConnectClient):
     """
-    Der Assistent liefert Daten, und die Web-App stellt sie mit eigenen Komponenten dar. Darum gilt:
-    - Typen heissen nach ihrem Inhalt, nie nach einem UI-Element.
-    - Es gibt keine Angaben zu Layout, Farben oder Komponenten. Einzige Ausnahme ist `Size`, und das
-      ist nur ein Wunsch.
-    - Alle Texte sind reiner Text. Sie stammen teils aus einem LLM und erscheinen nie als HTML.
-    - Zeitpunkte sind absolut (UTC). Die Web-UI zeigt sie in der Zeitzone des Operators.
-    - Felder namens `id` oder mit der Endung `_id` sind Kennungen. Die Web-UI zeigt sie nie an und
-      kürzt sie nie.
+    The assistant supplies data, and the web app displays it with its own components. Therefore:
+    - Types are named after their content, never after a UI element.
+    - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
+      only a request.
+    - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
+    - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+    - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
+      them.
     """
     def watch_case(
         self,
@@ -146,20 +146,20 @@ class Data2UiServiceClient(ConnectClient):
         timeout_ms: int | None = None,
     ) -> AsyncIterator[WatchCaseResponse]:
         """
-        Alles, was der Assistent der angemeldeten Person zu einem Case zeigt.
+        Everything that the assistant shows the signed-in person about a case.
 
-        - Die erste Nachricht kommt sofort und enthält den aktuellen Stand. Gibt es zum Case noch keine
-          Auswertung oder kennt das Backend ihn noch nicht, ist das kein Fehler, sondern eine Ansicht ohne
-          Abschnitte. NOT_FOUND ist dafür die falsche Antwort: Danach fragt die Web-UI nicht mehr nach.
-        - Danach folgt bei jeder Änderung der ganze neue Stand. Zwischenstände darf das Backend auslassen;
-          die Web-UI zeichnet ohnehin nur wenige Male je Sekunde.
-        - Ändert sich nichts, sendet das Backend mindestens alle 30 Sekunden eine Nachricht ohne `view`.
-          Bleibt es 75 Sekunden still, hält die Web-UI die Verbindung für tot und baut sie neu auf.
-        - Das Backend darf den Stream jederzeit beenden; die Web-UI verbindet sich dann neu. Ein Stream
-          darf weder sein Token noch die Berechtigung überleben: Läuft das Token ab, beendet ihn das Backend
-          mit UNAUTHENTICATED, verliert die Person den Zugriff, mit PERMISSION_DENIED.
-        - Die Web-UI beendet den Stream selbst, wenn der Operator den Case schliesst oder der Tab länger
-          als 30 Sekunden im Hintergrund liegt.
+        - The first message comes at once and contains the current state. If there is no assessment for the
+          case yet, or if the backend does not know the case yet, that is not an error but a view without
+          sections. NOT_FOUND is the wrong answer here: after it, the web UI does not ask again by itself.
+        - After that, every change brings the whole new state. The backend may leave out intermediate
+          states; the web UI draws only a few times per second anyway.
+        - If nothing changes, the backend sends a message without `view` at least every 30 seconds. After 75
+          seconds of silence, the web UI considers the connection dead and establishes a new one.
+        - The backend may end the stream at any time; the web UI then reconnects. A stream must outlive
+          neither its token nor the permission: if the token expires, the backend ends the stream with
+          UNAUTHENTICATED; if the person loses access, with PERMISSION_DENIED.
+        - The web UI ends the stream itself when the operator closes the case, when the web app gives the
+          panel a new token, or when the tab has been in the background for more than 30 seconds.
         """
         return self.execute_server_stream(
             request=request,
@@ -182,15 +182,15 @@ class Data2UiServiceClient(ConnectClient):
         timeout_ms: int | None = None,
     ) -> SubmitInputResponse:
         """
-        Eingabe eines Operators. Die Antwort kommt erst, wenn die Eingabe gespeichert ist. Den neuen Stand
-        bekommen danach alle, die den Case offen haben, über WatchCase.
+        An operator's input. The response comes only once the input is saved. After that, everyone who has
+        the case open gets the new state through WatchCase.
 
-        Nach 10 Sekunden ohne Antwort gibt die Web-UI auf, und der Operator kann dieselbe Eingabe nochmals
-        senden: Zweimal muss wie einmal wirken.
+        After 10 seconds without a response the web UI gives up, and the operator can send the same input
+        again: twice must have the same effect as once.
 
-        Weitere Fehler:
-          INVALID_ARGUMENT      Eingabe fehlt oder liegt ausserhalb des erlaubten Bereichs
-          FAILED_PRECONDITION   Abschnitt oder Schritt gibt es nicht mehr, die Auswertung ist inzwischen neuer
+        Further errors:
+          INVALID_ARGUMENT      The input is missing or outside the allowed range
+          FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
         """
         return await self.execute_unary(
             request=request,
@@ -208,45 +208,45 @@ class Data2UiServiceClient(ConnectClient):
 
 class Data2UiServiceSync(Protocol):
     """
-    Der Assistent liefert Daten, und die Web-App stellt sie mit eigenen Komponenten dar. Darum gilt:
-    - Typen heissen nach ihrem Inhalt, nie nach einem UI-Element.
-    - Es gibt keine Angaben zu Layout, Farben oder Komponenten. Einzige Ausnahme ist `Size`, und das
-      ist nur ein Wunsch.
-    - Alle Texte sind reiner Text. Sie stammen teils aus einem LLM und erscheinen nie als HTML.
-    - Zeitpunkte sind absolut (UTC). Die Web-UI zeigt sie in der Zeitzone des Operators.
-    - Felder namens `id` oder mit der Endung `_id` sind Kennungen. Die Web-UI zeigt sie nie an und
-      kürzt sie nie.
+    The assistant supplies data, and the web app displays it with its own components. Therefore:
+    - Types are named after their content, never after a UI element.
+    - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
+      only a request.
+    - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
+    - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+    - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
+      them.
     """
     def watch_case(self, request: WatchCaseRequest, ctx: RequestContext[WatchCaseRequest, WatchCaseResponse], /) -> Iterator[WatchCaseResponse]:
         """
-        Alles, was der Assistent der angemeldeten Person zu einem Case zeigt.
+        Everything that the assistant shows the signed-in person about a case.
 
-        - Die erste Nachricht kommt sofort und enthält den aktuellen Stand. Gibt es zum Case noch keine
-          Auswertung oder kennt das Backend ihn noch nicht, ist das kein Fehler, sondern eine Ansicht ohne
-          Abschnitte. NOT_FOUND ist dafür die falsche Antwort: Danach fragt die Web-UI nicht mehr nach.
-        - Danach folgt bei jeder Änderung der ganze neue Stand. Zwischenstände darf das Backend auslassen;
-          die Web-UI zeichnet ohnehin nur wenige Male je Sekunde.
-        - Ändert sich nichts, sendet das Backend mindestens alle 30 Sekunden eine Nachricht ohne `view`.
-          Bleibt es 75 Sekunden still, hält die Web-UI die Verbindung für tot und baut sie neu auf.
-        - Das Backend darf den Stream jederzeit beenden; die Web-UI verbindet sich dann neu. Ein Stream
-          darf weder sein Token noch die Berechtigung überleben: Läuft das Token ab, beendet ihn das Backend
-          mit UNAUTHENTICATED, verliert die Person den Zugriff, mit PERMISSION_DENIED.
-        - Die Web-UI beendet den Stream selbst, wenn der Operator den Case schliesst oder der Tab länger
-          als 30 Sekunden im Hintergrund liegt.
+        - The first message comes at once and contains the current state. If there is no assessment for the
+          case yet, or if the backend does not know the case yet, that is not an error but a view without
+          sections. NOT_FOUND is the wrong answer here: after it, the web UI does not ask again by itself.
+        - After that, every change brings the whole new state. The backend may leave out intermediate
+          states; the web UI draws only a few times per second anyway.
+        - If nothing changes, the backend sends a message without `view` at least every 30 seconds. After 75
+          seconds of silence, the web UI considers the connection dead and establishes a new one.
+        - The backend may end the stream at any time; the web UI then reconnects. A stream must outlive
+          neither its token nor the permission: if the token expires, the backend ends the stream with
+          UNAUTHENTICATED; if the person loses access, with PERMISSION_DENIED.
+        - The web UI ends the stream itself when the operator closes the case, when the web app gives the
+          panel a new token, or when the tab has been in the background for more than 30 seconds.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
     def submit_input(self, request: SubmitInputRequest, ctx: RequestContext[SubmitInputRequest, SubmitInputResponse], /) -> SubmitInputResponse:
         """
-        Eingabe eines Operators. Die Antwort kommt erst, wenn die Eingabe gespeichert ist. Den neuen Stand
-        bekommen danach alle, die den Case offen haben, über WatchCase.
+        An operator's input. The response comes only once the input is saved. After that, everyone who has
+        the case open gets the new state through WatchCase.
 
-        Nach 10 Sekunden ohne Antwort gibt die Web-UI auf, und der Operator kann dieselbe Eingabe nochmals
-        senden: Zweimal muss wie einmal wirken.
+        After 10 seconds without a response the web UI gives up, and the operator can send the same input
+        again: twice must have the same effect as once.
 
-        Weitere Fehler:
-          INVALID_ARGUMENT      Eingabe fehlt oder liegt ausserhalb des erlaubten Bereichs
-          FAILED_PRECONDITION   Abschnitt oder Schritt gibt es nicht mehr, die Auswertung ist inzwischen neuer
+        Further errors:
+          INVALID_ARGUMENT      The input is missing or outside the allowed range
+          FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -303,14 +303,14 @@ class Data2UiServiceWSGIApplication(ConnectWSGIApplication):
 
 class Data2UiServiceClientSync(ConnectClientSync):
     """
-    Der Assistent liefert Daten, und die Web-App stellt sie mit eigenen Komponenten dar. Darum gilt:
-    - Typen heissen nach ihrem Inhalt, nie nach einem UI-Element.
-    - Es gibt keine Angaben zu Layout, Farben oder Komponenten. Einzige Ausnahme ist `Size`, und das
-      ist nur ein Wunsch.
-    - Alle Texte sind reiner Text. Sie stammen teils aus einem LLM und erscheinen nie als HTML.
-    - Zeitpunkte sind absolut (UTC). Die Web-UI zeigt sie in der Zeitzone des Operators.
-    - Felder namens `id` oder mit der Endung `_id` sind Kennungen. Die Web-UI zeigt sie nie an und
-      kürzt sie nie.
+    The assistant supplies data, and the web app displays it with its own components. Therefore:
+    - Types are named after their content, never after a UI element.
+    - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
+      only a request.
+    - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
+    - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+    - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
+      them.
     """
     def watch_case(
         self,
@@ -320,20 +320,20 @@ class Data2UiServiceClientSync(ConnectClientSync):
         timeout_ms: int | None = None,
     ) -> Iterator[WatchCaseResponse]:
         """
-        Alles, was der Assistent der angemeldeten Person zu einem Case zeigt.
+        Everything that the assistant shows the signed-in person about a case.
 
-        - Die erste Nachricht kommt sofort und enthält den aktuellen Stand. Gibt es zum Case noch keine
-          Auswertung oder kennt das Backend ihn noch nicht, ist das kein Fehler, sondern eine Ansicht ohne
-          Abschnitte. NOT_FOUND ist dafür die falsche Antwort: Danach fragt die Web-UI nicht mehr nach.
-        - Danach folgt bei jeder Änderung der ganze neue Stand. Zwischenstände darf das Backend auslassen;
-          die Web-UI zeichnet ohnehin nur wenige Male je Sekunde.
-        - Ändert sich nichts, sendet das Backend mindestens alle 30 Sekunden eine Nachricht ohne `view`.
-          Bleibt es 75 Sekunden still, hält die Web-UI die Verbindung für tot und baut sie neu auf.
-        - Das Backend darf den Stream jederzeit beenden; die Web-UI verbindet sich dann neu. Ein Stream
-          darf weder sein Token noch die Berechtigung überleben: Läuft das Token ab, beendet ihn das Backend
-          mit UNAUTHENTICATED, verliert die Person den Zugriff, mit PERMISSION_DENIED.
-        - Die Web-UI beendet den Stream selbst, wenn der Operator den Case schliesst oder der Tab länger
-          als 30 Sekunden im Hintergrund liegt.
+        - The first message comes at once and contains the current state. If there is no assessment for the
+          case yet, or if the backend does not know the case yet, that is not an error but a view without
+          sections. NOT_FOUND is the wrong answer here: after it, the web UI does not ask again by itself.
+        - After that, every change brings the whole new state. The backend may leave out intermediate
+          states; the web UI draws only a few times per second anyway.
+        - If nothing changes, the backend sends a message without `view` at least every 30 seconds. After 75
+          seconds of silence, the web UI considers the connection dead and establishes a new one.
+        - The backend may end the stream at any time; the web UI then reconnects. A stream must outlive
+          neither its token nor the permission: if the token expires, the backend ends the stream with
+          UNAUTHENTICATED; if the person loses access, with PERMISSION_DENIED.
+        - The web UI ends the stream itself when the operator closes the case, when the web app gives the
+          panel a new token, or when the tab has been in the background for more than 30 seconds.
         """
         return self.execute_server_stream(
             request=request,
@@ -356,15 +356,15 @@ class Data2UiServiceClientSync(ConnectClientSync):
         timeout_ms: int | None = None,
     ) -> SubmitInputResponse:
         """
-        Eingabe eines Operators. Die Antwort kommt erst, wenn die Eingabe gespeichert ist. Den neuen Stand
-        bekommen danach alle, die den Case offen haben, über WatchCase.
+        An operator's input. The response comes only once the input is saved. After that, everyone who has
+        the case open gets the new state through WatchCase.
 
-        Nach 10 Sekunden ohne Antwort gibt die Web-UI auf, und der Operator kann dieselbe Eingabe nochmals
-        senden: Zweimal muss wie einmal wirken.
+        After 10 seconds without a response the web UI gives up, and the operator can send the same input
+        again: twice must have the same effect as once.
 
-        Weitere Fehler:
-          INVALID_ARGUMENT      Eingabe fehlt oder liegt ausserhalb des erlaubten Bereichs
-          FAILED_PRECONDITION   Abschnitt oder Schritt gibt es nicht mehr, die Auswertung ist inzwischen neuer
+        Further errors:
+          INVALID_ARGUMENT      The input is missing or outside the allowed range
+          FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
         """
         return self.execute_unary(
             request=request,

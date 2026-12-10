@@ -12,71 +12,69 @@ import {
 import { DataPath } from './data-path';
 
 const START = `{
-  "caseId": "BEISPIEL",
+  "caseId": "EXAMPLE",
   "sections": [
     {
       "id": "a",
       "briefing": {
-        "text": "Die Warteschlange liegt seit 9 Minuten über dem Grenzwert."
+        "text": "The review queue has been above its limit for 9 minutes."
       }
     },
     {
       "id": "b",
       "nextSteps": {
         "steps": [
-          { "id": "1", "text": "Warteschlange prüfen" },
-          { "id": "2", "text": "Nächsten Schritt festlegen" }
+          { "id": "1", "text": "Review the queue" },
+          { "id": "2", "text": "Confirm the next action" }
         ]
       }
     }
   ]
 }`;
 
-// Wie auf der Leitung: Was dieses Frontend nicht kennt, überspringt es.
+// As on the wire: this frontend skips what it does not know.
 const parse = (json: string) => fromJsonString(CaseViewSchema, json, { ignoreUnknownFields: true });
 
 @Component({
   selector: 'app-explainer-page',
   imports: [Data2uiCaseView, DataPath, RouterLink],
   template: `
-    <h1>Der Assistent liefert Daten, die Web-App zeichnet sie</h1>
+    <h1>The assistant delivers data, the web app draws it</h1>
     <p class="lead">
-      Der Assistent schickt keine fertige Oberfläche, sondern nur Inhalte. Wie sie aussehen, bestimmt die Web-App mit
-      ihren eigenen Syncfusion-Komponenten. Probiere es aus: Ändere links einen Text, oder hake rechts einen Schritt ab.
+      The assistant does not send a finished user interface, only content. The web app decides what it looks like, with
+      its own Syncfusion components. Try it: change a text on the left, or tick a step on the right.
     </p>
 
     <div class="pair">
       <section>
-        <h2><label for="data">Das schickt das Backend</label></h2>
+        <h2><label for="data">What the backend sends</label></h2>
         <textarea id="data" class="data" spellcheck="false" [value]="json()" (input)="edit($event)"></textarea>
-        <p role="status">{{ problem() ?? 'Gültige Daten' }}</p>
+        <p role="status">{{ problem() ?? 'Valid data' }}</p>
       </section>
       <section>
-        <h2>Das zeichnet die Web-App</h2>
+        <h2>What the web app draws</h2>
         <div class="drawing"><data2ui-case-view [view]="view()" [send]="send" /></div>
       </section>
     </div>
     @if (request(); as request) {
-      <h2>Das ging zurück an das Backend</h2>
+      <h2>What went back to the backend</h2>
       <pre>{{ request }}</pre>
-      <p>Das Backend hat den Schritt gespeichert und den neuen Stand geschickt: Er steht jetzt oben links.</p>
+      <p>The backend has saved the step and sent the new state. You can see it at the top left.</p>
     }
 
-    <h2>Der Weg der Daten</h2>
+    <h2>The path of the data</h2>
     <app-data-path />
 
-    <h2>Was die Web-App in der Hand behält</h2>
+    <h2>What the web app controls</h2>
     <dl class="control">
-      <dt><a routerLink="/beispiele/groesse">Grösse</a></dt>
-      <dd>Data2UI bleibt in seinem div. Ob es darin seine Grösse ändern darf, legst du fest.</dd>
-      <dt><a routerLink="/beispiele/grenzen">Tempo und Menge</a></dt>
-      <dd>Schickt das Backend zu viel, zeichnet Data2UI trotzdem nur so oft und so viel, wie du erlaubst.</dd>
-      <dt><a routerLink="/beispiele/absturz">Abstürze</a></dt>
-      <dd>Stürzt ein Abschnitt ab, laufen die anderen und die ganze Seite weiter.</dd>
-      <dt><a routerLink="/beispiele/design">Design</a></dt>
-      <dd>
-        Euer angepasstes Syncfusion-Theme gilt auch hier. Titel, Reihenfolge und Komponenten lassen sich ersetzen.
-      </dd>
+      <dt><a routerLink="/samples/size">Size</a></dt>
+      <dd>Data2UI stays in its div. You decide whether it may change its size in there.</dd>
+      <dt><a routerLink="/samples/limits">Rate and volume</a></dt>
+      <dd>If the backend sends too much, Data2UI still draws only as often and as much as you allow.</dd>
+      <dt><a routerLink="/samples/crash">Crashes</a></dt>
+      <dd>If a section crashes, the others and the whole page keep running.</dd>
+      <dt><a routerLink="/samples/design">Design</a></dt>
+      <dd>Your customized Syncfusion theme applies here too. You can change titles, order and components.</dd>
     </dl>
   `,
 })
@@ -86,7 +84,7 @@ export class ExplainerPage {
   protected readonly problem = signal<string | null>(null);
   protected readonly request = signal<string | null>(null);
 
-  /** Steht für das Backend: Es speichert die Eingabe und antwortet mit dem neuen Stand. */
+  /** Stands in for the backend: it saves the input and answers with the new state. */
   protected readonly send: SendInput = async (sectionId, input) => {
     const { caseId } = this.view();
     this.request.set(
@@ -100,7 +98,7 @@ export class ExplainerPage {
       const step = content.value.steps.find((step) => step.id === input.value.stepId);
       if (!step) continue;
       step.done = input.value.done;
-      step.doneBy = step.done ? 'Demo-Operator' : '';
+      step.doneBy = step.done ? 'Demo operator' : '';
       step.doneAt = step.done ? timestampNow() : undefined;
     }
     this.view.set(next);
@@ -116,7 +114,7 @@ export class ExplainerPage {
       this.problem.set(null);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      this.problem.set(`Noch nicht gültig, rechts steht der letzte gültige Stand. ${reason}`);
+      this.problem.set(`Not valid yet. The right side shows the last valid state. ${reason}`);
     }
   }
 }

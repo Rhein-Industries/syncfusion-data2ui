@@ -1,99 +1,138 @@
-# Backend bauen
+# Building the backend
 
-Diese Anleitung zeigt dir, was ein Backend erfüllen muss, damit die Web-UI in der Web-App die Auswertungen des Assistenten anzeigt. Massgebend ist die Proto-Datei. Das Python-Beispiel im Repository zeigt eine mögliche Umsetzung. Wie die Web-App die Web-UI einbaut, steht in [Einbauen](einbauen.md).
+This guide shows what a backend must do so that the web UI can show the assistant's assessments in the web app. The proto file is authoritative. The Python example in the repository shows one possible implementation. [Getting started](getting-started.md) describes how the web app adds the web UI.
 
-## Vertrag finden und Code erzeugen
+## Find the contract and generate code
 
-Der Vertrag liegt an zwei Orten:
+The contract is in two places:
 
-- im Repository unter `proto/rhein/data2ui/v1/data2ui.proto`
-- im installierten Paket unter `node_modules/@rhein/syncfusion-data2ui/proto/rhein/data2ui/v1/data2ui.proto`
+- in the repository at `proto/rhein/data2ui/v1/data2ui.proto`
+- in the installed package at `node_modules/@rhein/syncfusion-data2ui/proto/rhein/data2ui/v1/data2ui.proto`
 
-Lies zuerst die Kommentare in dieser Datei. Was dort steht, gilt. Was ein Backend darüber hinaus tut, darf die Web-UI nicht voraussetzen.
+Read the comments in this file first. What it says applies. The web UI must not rely on anything that a backend does beyond it.
 
-Im Repository erzeugt `npm run proto` den Code für beide Seiten. Der Befehl braucht die Pakete aus `npm install` und uv. Er führt `buf lint` und `buf generate` aus. `buf.gen.yaml` nennt drei Plugins. `protoc-gen-es` erzeugt TypeScript nach `projects/data2ui/src/gen`. `protoc-gen-py` und `protoc-gen-connectrpc` erzeugen Python nach `backend/src`. Diese zwei startet buf über `uv run --project backend`. Erzeugten Code änderst du nie von Hand.
+In the repository, `npm run proto` generates the code for both sides. The command needs the packages from `npm install`, and uv. It runs `buf lint` and `buf generate`. `buf.gen.yaml` lists three plugins. `protoc-gen-es` generates TypeScript into `projects/data2ui/src/gen`. `protoc-gen-py` and `protoc-gen-connectrpc` generate Python into `backend/src`. buf starts these two through `uv run --project backend`. Never change generated code by hand.
 
-Dein Backend muss nicht in Python geschrieben sein. Jede Sprache mit einer Implementierung von Protobuf und gRPC-Web eignet sich. Die Web-UI spricht nur gRPC-Web. Eine Connect-Bibliothek genügt darum nur, wenn sie auch gRPC-Web anbietet, wie `connectrpc` im Python-Beispiel. Für deine Sprache schreibst du ein eigenes `buf.gen.yaml` mit ihren Plugins.
+Your backend does not have to be written in Python. Any language with an implementation of Protobuf and gRPC-Web will do. The web UI speaks only gRPC-Web. A Connect library is therefore enough only if it also offers gRPC-Web, like `connectrpc` in the Python example. For your language, you write your own `buf.gen.yaml` with its plugins.
 
-## Die zwei Aufrufe
+## The two calls
 
-| Aufruf                            | Art                | Zweck                                                                                 |
-| --------------------------------- | ------------------ | ------------------------------------------------------------------------------------- |
-| `WatchCase(WatchCaseRequest)`     | Stream vom Backend | Liefert alles, was der Assistent der angemeldeten Person zu einem Case zeigt.         |
-| `SubmitInput(SubmitInputRequest)` | eine Antwort       | Speichert eine Eingabe des Operators: einen Haken in `NextSteps` oder eine Bewertung. |
+| Call                              | Type                    | Purpose                                                                    |
+| --------------------------------- | ----------------------- | -------------------------------------------------------------------------- |
+| `WatchCase(WatchCaseRequest)`     | stream from the backend | Delivers everything the assistant shows the signed-in person about a case. |
+| `SubmitInput(SubmitInputRequest)` | one response            | Saves an input of the operator: a tick in `NextSteps` or a rating.         |
 
-Beide Aufrufe liegen unter dem Pfad `/rhein.data2ui.v1.Data2UiService/`.
+Both calls are under the path `/rhein.data2ui.v1.Data2UiService/`.
 
-## Regeln zum Abhaken
+## Checklist of rules
 
-Prüfe dein Backend gegen diese Liste. Sie fasst die Kommentare der Proto-Datei zusammen.
+Check your backend against this list. It summarizes the comments in the proto file.
 
-1. **Erste Antwort sofort.** `WatchCase` sendet als erste Nachricht den aktuellen Stand. Ein Case ohne Auswertung oder einer, den dein Backend noch nicht kennt, ist kein Fehler: Du sendest eine `CaseView` ohne Abschnitte. Antworte dafür nie mit `NOT_FOUND`: Danach fragt die Web-UI nicht mehr nach.
-2. **Immer der ganze Stand.** Bei jeder Änderung sendest du die ganze neue `CaseView`. Zwischenstände darfst du auslassen. Die Web-UI zeichnet nur wenige Male je Sekunde.
-3. **Lebenszeichen.** Ändert sich nichts, sendest du mindestens alle 30 Sekunden eine `WatchCaseResponse` ohne `view`. Nach 75 Sekunden Stille baut die Web-UI die Verbindung neu auf.
-4. **Stream beenden.** Du darfst den Stream jederzeit beenden; die Web-UI verbindet sich dann neu. Ein Stream darf weder sein Token noch die Berechtigung überleben: Läuft das Token ab, beendest du ihn mit `UNAUTHENTICATED`, verliert die Person den Zugriff, mit `PERMISSION_DENIED`. Die Web-UI beendet ihn selbst, wenn der Operator den Case schliesst oder der Tab länger als 30 Sekunden im Hintergrund liegt.
-5. **Stabile Kennungen.** `Section.id` ist innerhalb des Case eindeutig. Sie bleibt gleich, solange sich nur Werte ändern: So behält der Operator einen angefangenen Kommentar. Eine neue Auswertung bekommt neue Kennungen. `Step.id` ist innerhalb des Abschnitts eindeutig. Kennungen zeigt die Web-UI nie an und kürzt sie nie.
-6. **Feedback je Person.** `Feedback` ist der einzige Abschnitt, der sich je nach Person unterscheidet. Jede Person bekommt nur ihre eigene Bewertung.
-7. **Antwort erst nach dem Speichern.** `SubmitInput` antwortet, wenn die Eingabe gespeichert ist. Die Antwort ist leer. Den neuen Stand bekommen alle, die den Case offen haben, über `WatchCase`.
-8. **Zweimal wirkt wie einmal.** Nach 10 Sekunden ohne Antwort gibt die Web-UI auf. Der Operator kann dieselbe Eingabe dann nochmals senden. Ist ein Schritt schon im gewünschten Zustand, ändert sich nichts, auch nicht, wer ihn erledigt hat. Eine `FeedbackInput` ersetzt die bisherige Bewertung dieser Person.
-9. **Daten, kein Layout.** Texte sind reiner Text und erscheinen nie als HTML. Zeitpunkte sind absolut (UTC). Die Web-UI zeigt sie in der Zeitzone des Operators. Die Reihenfolge der Arten bestimmt das Frontend. Mehrere Abschnitte derselben Art bleiben in deiner Reihenfolge.
-10. **Umfang einhalten.** Eine Nachricht hat höchstens 4 MiB, eine Kennung höchstens 100 Zeichen. Grössere Nachrichten weist die Web-UI ab. Sie meldet dann «Der Assistent hat mehr Daten geschickt als erlaubt. Neuer Versuch läuft.» und versucht es nach rund 15 Sekunden erneut. Sie zeigt höchstens 20 Abschnitte, 200 Einträge je Liste und 5000 Zeichen je Text, solange die Web-App nichts anderes einstellt. Den Rest schneidet die Web-UI ab: bei Messwerten und im Verlauf die ältesten Einträge, überall sonst die letzten. Mehr dazu steht in [Grenzen und Abstürze](grenzen.md).
-11. **Sich selbst schützen.** Die Grenzen der Web-UI schützen nur den Browser. Dein Backend begrenzt Aufrufe und offene Streams selbst. Darüber antwortet es mit `RESOURCE_EXHAUSTED`.
-12. **Grösse nur als Wunsch.** `CaseView.size` ist meist leer. Setzt du es, sendest du `name` und Pixel immer zusammen: Das Backend weiss nicht, was die Web-App erlaubt. Die Namen vereinbarst du mit der Web-App. Ein Name, den die Web-App nicht kennt, bewirkt nichts. Die Pixel liegen zwischen 200 und 4000. 0 heisst: in dieser Richtung das umgebende Element ausfüllen. Ein Wunsch wirkt, wenn er sich ändert. Ihn in jedem Stand zu wiederholen, schadet nicht. Die Web-UI nimmt höchstens sechs Änderungen je Minute an, solange die Web-App nichts anderes einstellt. Dazwischen merkt sich die Web-UI den neuesten Wunsch. Was die Web-App daraus macht, steht in [Grösse steuern](groesse.md).
-13. **Vertrag nur erweitern.** Neue Felder und neue Arten von Abschnitten sind jederzeit möglich. Ältere Web-UIs überspringen sie. Feldnummern und Typen bestehender Felder ändern sich nie. Reicht das nicht, entsteht ein Paket `v2`. Wie ein Datentyp dazukommt, steht in [Datentyp ergänzen](datentyp.md).
+1. **First response at once.** `WatchCase` sends the current state as its first message. A case without an assessment, or one that your backend does not know yet, is not an error: you send a `CaseView` without sections. Never answer with `NOT_FOUND` in this situation: after that, the web UI does not ask again by itself.
+2. **Always the whole state.** With every change, you send the whole new `CaseView`. You may skip intermediate states. The web UI draws only a few times per second.
+3. **Heartbeat.** If nothing changes, you send a `WatchCaseResponse` without `view` at least every 30 seconds. After 75 seconds of silence, the web UI reconnects.
+4. **Ending the stream.** You may end the stream at any time; the web UI then reconnects. A stream must not outlive its token or the permission. When the token expires, you end the stream with `UNAUTHENTICATED`. When the person loses access, you end it with `PERMISSION_DENIED`. The web UI ends the stream itself when the operator closes the case, when the panel gets a new token, or when the tab has been in the background for more than 30 seconds.
+5. **Stable IDs.** `Section.id` is unique within the case. It stays the same as long as only values change: this way the operator keeps a comment they have started. A new assessment gets new IDs. `Step.id` is unique within the section. The web UI never shows IDs and never shortens them.
+6. **Feedback per person.** `Feedback` is the only section that differs from person to person. Each person gets only their own rating.
+7. **Respond only after saving.** `SubmitInput` responds once the input is saved. The response is empty. Everyone who has the case open gets the new state through `WatchCase`.
+8. **Twice acts like once.** After 10 seconds without a response, the web UI gives up. The operator can then send the same input again. If a step is already in the requested state, nothing changes, not even who completed it. A `FeedbackInput` replaces the previous rating of this person.
+9. **Data, not layout.** Texts are plain text and never appear as HTML. Times are absolute (UTC). The web UI shows them in the time zone of the operator. The frontend determines the order of the data types. Several sections of the same data type stay in your order.
+10. **Keep to the size limits.** A message has at most 4 MiB, an ID at most 100 characters. The web UI rejects larger messages. It then says "The assistant sent more data than allowed. Trying again." and tries again after about 15 seconds. It shows at most 20 sections, 200 entries per list and 5000 characters per text, unless the web app sets other values. The web UI cuts off the rest: the oldest entries for measurements and in the history, the last ones everywhere else. [Limits and crashes](limits.md) has more on this.
+11. **Protect yourself.** The limits of the web UI protect only the browser. Your backend limits calls and open streams itself. Above its limits, it answers with `RESOURCE_EXHAUSTED`.
+12. **Size is only a request.** `CaseView.size` is usually empty. If you set it, always send `name` and pixels together: the backend does not know what the web app allows. You agree on the names with the web app. A name that the web app does not know has no effect. The pixels are between 200 and 4000. 0 means: fill the surrounding element in this direction. A size request takes effect when it changes. Repeating it in every state does no harm. The web UI accepts at most six changes per minute, unless the web app sets another value. In between, the web UI remembers the newest size request. [Controlling the size](size.md) describes what the web app does with it.
+13. **Only extend the contract.** New fields and new data types are possible at any time. Older web UIs skip them. Field numbers and types of existing fields never change. If that is not enough, a package `v2` is created. [Adding a data type](data-types.md) describes how a data type is added.
 
-## Fehlercodes
+## Error codes
 
-Diese Codes gelten für beide Aufrufe. Die rechte Spalte zeigt, was die Web-UI bei `WatchCase` tut.
+These codes apply to both calls. The right column shows what the web UI does for `WatchCase`.
 
-| Code                 | Wann du ihn sendest                                | Was die Web-UI tut                                                                                                                                                                                                 |
-| -------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `UNAUTHENTICATED`    | Das Token fehlt oder ist abgelaufen.               | Hat der Stream schon einen Stand geliefert, verbindet sie sich still mit einem neuen Token neu. Sonst meldet sie «Die Anmeldung ist abgelaufen. Bitte neu anmelden.» und versucht es nach rund 15 Sekunden erneut. |
-| `PERMISSION_DENIED`  | Die Person darf diesen Case nicht sehen.           | Sie leert die Anzeige und meldet «Für diesen Case fehlt dir die Berechtigung.» Kein neuer Versuch.                                                                                                                 |
-| `INVALID_ARGUMENT`   | Die Anfrage ist ungültig, etwa eine leere Case-ID. | Sie leert die Anzeige und meldet «Zu diesem Case kann der Assistent nichts anzeigen.» Kein neuer Versuch.                                                                                                          |
-| `RESOURCE_EXHAUSTED` | Es kommen zu viele Aufrufe.                        | Sie meldet «Der Assistent ist gerade überlastet. Neuer Versuch läuft.» Der neue Versuch folgt nach rund 15 Sekunden.                                                                                               |
-| `UNAVAILABLE`        | Das Backend ist vorübergehend gestört.             | Sie meldet «Keine Verbindung zum Assistenten. Neuer Versuch läuft.» und versucht es nach rund 1 Sekunde erneut. Der Abstand verdoppelt sich bis 15 Sekunden.                                                       |
+| Code                 | When you send it                                      | What the web UI does                                                                                                                                                                                                    |
+| -------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UNAUTHENTICATED`    | The token is missing, invalid or expired.             | If the stream has already delivered a state, it reconnects silently with the token that is current by then. Otherwise it says "Your session has expired. Please sign in again." and tries again after about 15 seconds. |
+| `PERMISSION_DENIED`  | The person may not see this case.                     | It clears the display and says "You do not have permission to see this case." It does not try again by itself.                                                                                                          |
+| `INVALID_ARGUMENT`   | The request is invalid, for example an empty case ID. | It clears the display and says "The assistant cannot show anything for this case." It does not try again by itself.                                                                                                     |
+| `RESOURCE_EXHAUSTED` | There are too many calls.                             | It says "The assistant is overloaded. Trying again." The next attempt follows after about 15 seconds.                                                                                                                   |
+| `UNAVAILABLE`        | The backend is temporarily unavailable.               | It says "No connection to the assistant. Trying again." and tries again after about 1 second. The interval doubles up to 15 seconds.                                                                                    |
 
-Dazu gilt bei `WatchCase`:
+For `WatchCase`, this also applies:
 
-- `NOT_FOUND` und `UNIMPLEMENTED` behandelt die Web-UI wie `INVALID_ARGUMENT`. Für einen Case ohne Auswertung sendest du darum nie `NOT_FOUND`, sondern die leere `CaseView`.
-- Jeden anderen Code behandelt sie wie `UNAVAILABLE`.
-- Solange sie es erneut versucht, bleibt der letzte Stand sichtbar.
-- Hat ein Stream schon einen Stand geliefert und endet er ohne Fehler oder mit `UNAVAILABLE`, ist der erste neue Versuch still. Die Meldung «Keine Verbindung zum Assistenten. Neuer Versuch läuft.» erscheint, wenn auch er scheitert.
+- The web UI treats `NOT_FOUND` and `UNIMPLEMENTED` like `INVALID_ARGUMENT`. For a case without an assessment, you therefore never send `NOT_FOUND`, but the empty `CaseView`.
+- It treats every other code like `UNAVAILABLE`.
+- As long as it keeps trying, the last state stays visible.
+- If a stream has already delivered a state and ends without an error or with `UNAVAILABLE`, the first new attempt is silent. The message "No connection to the assistant. Trying again." appears if that attempt fails too.
+- A new token in `[accessToken]` on the panel starts a new attempt at once, whatever the code was. After `PERMISSION_DENIED`, `INVALID_ARGUMENT`, `NOT_FOUND` and `UNIMPLEMENTED`, the web UI waits for it.
 
-Bei `SubmitInput` wiederholt die Web-UI nichts von sich aus. Der Operator liest eine Meldung, und ein gesetzter Haken springt zurück. Ein neues Token holt sie beim nächsten Versuch des Operators.
+For `SubmitInput`, the web UI repeats nothing by itself. The operator reads a message, and a tick they set jumps back. When the operator tries again, the web UI sends the token that is current by then.
 
-| Code                  | Wann du ihn sendest                                                                                               | Was der Operator liest                         |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `INVALID_ARGUMENT`    | Die Eingabe fehlt oder liegt ausserhalb des erlaubten Bereichs: `stars` 1 bis 5, `comment` höchstens 500 Zeichen. | «Nicht gespeichert. Bitte nochmals versuchen.» |
-| `FAILED_PRECONDITION` | Abschnitt oder Schritt gibt es nicht mehr. Die Auswertung ist inzwischen neuer.                                   | «Nicht gespeichert. Bitte nochmals versuchen.» |
-| `RESOURCE_EXHAUSTED`  | Die Person sendet zu viele Eingaben.                                                                              | «Zu viele Eingaben. Bitte kurz warten.»        |
-| jeder andere Code     | Auch: keine Antwort nach 10 Sekunden.                                                                             | «Nicht gespeichert. Bitte nochmals versuchen.» |
+| Code                  | When you send it                                                                                     | What the operator reads                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `INVALID_ARGUMENT`    | The input is missing or outside the allowed range: `stars` 1 to 5, `comment` at most 500 characters. | "Not saved. Please try again."           |
+| `FAILED_PRECONDITION` | The section or step no longer exists. There is a newer assessment by now.                            | "Not saved. Please try again."           |
+| `RESOURCE_EXHAUSTED`  | The person sends too many inputs.                                                                    | "Too many inputs. Please wait a moment." |
+| any other code        | Also: no response after 10 seconds.                                                                  | "Not saved. Please try again."           |
 
-## Transport und Anmeldung
+The messages in these tables are the default texts. The web app can change them with `texts`, see [Changing the design](design.md).
 
-- Der Transport ist gRPC-Web, binär (`application/grpc-web+proto`).
-- Am besten läuft der Weg bis zum Browser über HTTP/2. Über HTTP/1.1 hält ein Browser höchstens sechs Verbindungen je Host offen. Jeder sichtbare Case belegt eine davon, und jede Eingabe braucht kurz eine weitere: Mehr als fünf sichtbare Cases gehen so nicht. Ein eigener Hostname für das Backend hebt diese Grenze nicht auf; er verhindert nur, dass die Streams die übrigen Anfragen der Web-App aufhalten.
-- Die Web-UI sendet bei jedem Aufruf `authorization: Bearer <Token>`. Das Token fragt sie vor jedem Aufruf neu bei der Web-App ab (`accessToken`, siehe [Einbauen](einbauen.md)). Liefert die Web-App keines, fehlt der Header.
-- Dein Backend prüft das Token. Es bestimmt daraus, wer anfragt und ob diese Person den Case sehen darf. Das gilt beim Lesen genauso wie beim Schreiben.
-- Die Person steht darum nie in den Nachrichten.
-- Liegt das Backend auf einem anderen Host als die Web-App, lässt es deren Herkunft per CORS zu. Die Web-UI sendet `POST` mit den Headern `content-type`, `authorization`, `x-grpc-web` und `x-user-agent`, bei `SubmitInput` auch `grpc-timeout`. Dazu kommen Header, die die Web-App mit eigenen `interceptors` setzt. Lesen muss die Web-UI die Antwort-Header `grpc-status`, `grpc-message` und `grpc-status-details-bin`.
+## Transport
 
-## Das Python-Beispiel
+- The transport is gRPC-Web, binary (`application/grpc-web+proto`).
+- HTTP/2 all the way to the browser works best. Over HTTP/1.1, a browser keeps at most six connections per host open. Each visible case takes up one of them, and each input briefly needs one more: more than five visible cases do not work this way. A separate host name for the backend does not remove this limit; it only prevents the streams from holding up the other requests of the web app.
+- If the backend is on a different host than the web app, it allows the web app's origin with CORS. The web UI sends `POST` with the headers `content-type`, `authorization`, `x-grpc-web` and `x-user-agent`, and for `SubmitInput` also `grpc-timeout`. Headers that the web app sets with its own `interceptors` are added to these. The web UI must be able to read the response headers `grpc-status`, `grpc-message` and `grpc-status-details-bin`.
 
-Das Beispiel liegt in `backend/`. Es braucht Python ab 3.12 und uv. Es nutzt `connectrpc` 0.13, `protobuf-py` 0.7 und `uvicorn`. `protobuf-py` importierst du als `protobuf`. Es ist nicht das Paket `protobuf` von Google. Der Server ist eine ASGI-App und spricht gRPC-Web selbst. Ein Proxy wie Envoy ist nicht nötig.
+## Token and permission
 
-| Datei in `backend/src/data2ui_backend/` | Inhalt                                                                                    |
-| --------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `server.py`                             | `Data2UiBackend` mit `watch_case` und `submit_input`, dazu `current_person` und `may_see` |
-| `store.py`                              | `CaseStore`: der Stand je Case, die Bewertung je Person, das Warten auf Änderungen        |
-| `limit.py`                              | `PerMinute`: begrenzt die Eingaben je Person                                              |
-| `demo.py`, `samples/`                   | erfundene Auswertungen; sie ersetzen den Assistenten                                      |
-| `web.py`, `container.py`                | liefern im Container auch die gebaute Demo aus                                            |
+The web UI sends the token of the signed-in person with every call, in the header `authorization: Bearer <token>`. This applies to `WatchCase` and to `SubmitInput`.
 
-`backend/tests/test_server.py` prüft, was der Vertrag verspricht: die Fehler, die Grenzen und das Lebenszeichen. `npm run test:backend` führt alle Tests in `backend/tests` aus.
+- The token comes from the web app: from the input `[accessToken]` on the panel or, without this input, from the function `accessToken` in `provideData2ui`. The web UI asks this function again before every call. [Getting started](getting-started.md) describes both ways.
+- If the web app provides no token, the header is missing.
+- When the panel gets a new token in `[accessToken]`, the web UI ends the running stream and calls `WatchCase` again with the new token at once.
 
-Beide Aufrufe beginnen in `server.py` mit `_admit`. `_admit` liest die Person mit `current_person`. Fehlt eine Kennung oder hat sie mehr als 100 Zeichen, antwortet es mit `INVALID_ARGUMENT`. Erlaubt `may_see` den Case nicht, antwortet es mit `PERMISSION_DENIED`. Danach zählt `watch_case` die offenen Streams der Person und reicht jeden Stand weiter:
+Your backend does this for every call, for reading as well as for writing:
+
+1. Read the token from the header `authorization`. If the header is missing or does not start with `Bearer`, answer with `UNAUTHENTICATED`.
+2. Verify the token: signature, issuer, audience and expiry. For a JWT, you use the keys of your identity provider. Until then, trust nothing in the token. If a check fails, answer with `UNAUTHENTICATED`.
+3. Read the person from the token. The messages never contain the person.
+4. Check whether this person may see this case. If not, answer with `PERMISSION_DENIED`.
+5. End a running stream when its token expires or the person loses access, see rule 4.
+
+In the Python example, `auth.py` is the place for steps 1 to 3. Both calls get the person from there:
+
+```py
+PEOPLE = {
+    "demo-token": "Demo operator",
+    "demo-token-ana": "Ana",
+    "demo-token-ben": "Ben",
+    "demo-token-guest": "Guest",
+}
+
+
+def current_person(ctx: RequestContext) -> str:
+    """The person behind the token. Never read the person from the message itself."""
+    scheme, _, token = (ctx.request_headers.get("authorization") or "").partition(" ")
+    person = PEOPLE.get(token.strip()) if scheme.lower() == "bearer" else None
+    if person is None:
+        raise ConnectError(Code.UNAUTHENTICATED, "The token is missing, unknown or expired")
+    return person
+```
+
+These tokens are invented. The example only looks them up in a table. It verifies no signature, issuer, audience or expiry. In a real backend, you replace `PEOPLE` with the checks from step 2.
+
+## The Python example
+
+The example is in `backend/`. It needs Python 3.12 or later and uv. It uses `connectrpc` 0.13, `protobuf-py` 0.7 and `uvicorn`. You import `protobuf-py` as `protobuf`. It is not the `protobuf` package from Google. The server is an ASGI app and speaks gRPC-Web itself. A proxy such as Envoy is not needed.
+
+| File in `backend/src/data2ui_backend/` | Content                                                                             |
+| -------------------------------------- | ----------------------------------------------------------------------------------- |
+| `auth.py`                              | `current_person`: reads the bearer token and returns the person                     |
+| `server.py`                            | `Data2UiBackend` with `watch_case` and `submit_input`, plus `may_see`               |
+| `store.py`                             | `CaseStore`: the state of each case, the rating of each person, waiting for changes |
+| `limit.py`                             | `PerMinute`: limits the inputs per person                                           |
+| `demo.py`, `samples/`                  | invented assessments; they replace the assistant                                    |
+| `web.py`, `container.py`               | also serve the built demo in the container                                          |
+
+`backend/tests/test_server.py` checks what the contract promises: the sign-in, the errors, the limits and the heartbeat. `npm run test:backend` runs all tests in `backend/tests`.
+
+In `server.py`, both calls start with `_admit`. `_admit` gets the person from `current_person`. If the token is missing or unknown, the answer is `UNAUTHENTICATED`. If an ID is missing or has more than 100 characters, it is `INVALID_ARGUMENT`. If `may_see` does not allow the case, it is `PERMISSION_DENIED`. After that, `watch_case` counts the person's open streams and passes on every state:
 
 ```py
     async def watch_case(
@@ -101,10 +140,10 @@ Beide Aufrufe beginnen in `server.py` mit `_admit`. `_admit` liest die Person mi
     ) -> AsyncIterator[WatchCaseResponse]:
         person = self._admit(ctx, request.case_id)
         if self._streams[person] >= STREAMS_PER_PERSON:
-            raise ConnectError(Code.RESOURCE_EXHAUSTED, "Zu viele offene Cases")
+            raise ConnectError(Code.RESOURCE_EXHAUSTED, "Too many open cases")
         self._streams[person] += 1
         try:
-            # Ohne Änderung kommt `None`: Daraus wird die leere Nachricht, das Lebenszeichen.
+            # Without a change, `None` comes: it becomes the empty message, the heartbeat.
             async for view in self._store.watch(request.case_id, person, KEEPALIVE_SECONDS):
                 yield WatchCaseResponse(view=view)
         finally:
@@ -113,9 +152,9 @@ Beide Aufrufe beginnen in `server.py` mit `_admit`. `_admit` liest die Person mi
                 del self._streams[person]
 ```
 
-`CaseStore.watch` liefert zuerst den aktuellen Stand, danach jeden neuen. Wer langsam liest, überspringt Zwischenstände. Ändert sich 30 Sekunden lang nichts, liefert es `None`.
+`CaseStore.watch` first returns the current state, then every new one. Whoever reads slowly skips intermediate states. If nothing changes for 30 seconds, it returns `None`.
 
-`set_step` in `store.py` zeigt, wie dieselbe Eingabe zweimal wie einmal wirkt:
+`set_step` in `store.py` shows how the same input twice acts like once:
 
 ```py
     def set_step(
@@ -125,9 +164,9 @@ Beide Aufrufe beginnen in `server.py` mit `_admit`. `_admit` liest die Person mi
             steps = _content(view, section_id, NextSteps).steps
             step = next((s for s in steps if s.id == step_id), None)
             if step is None:
-                raise InputRejectedError("Diesen Schritt gibt es nicht mehr")
+                raise InputRejectedError("This step no longer exists")
             if step.done == done:
-                # Dieselbe Eingabe nochmals: Wer es zuerst erledigt hat, bleibt stehen.
+                # The same input again: whoever completed the step first stays recorded.
                 return
             step.done = done
             step.done_by = person if done else ""
@@ -136,32 +175,33 @@ Beide Aufrufe beginnen in `server.py` mit `_admit`. `_admit` liest die Person mi
         self.update(case_id, change)
 ```
 
-`update` kopiert den Stand, wendet die Änderung an und ruft `save` auf. `save` weckt alle Streams, die auf diesen Case warten. Fehlt der Abschnitt, löst `_content` einen `InputRejectedError` aus. `submit_input` macht daraus `FAILED_PRECONDITION`.
+`update` copies the state, applies the change and calls `save`. `save` wakes all streams that wait for this case. If the section is missing, `_content` raises an `InputRejectedError`. `submit_input` turns it into `FAILED_PRECONDITION`.
 
-## Was das Beispiel nicht tut
+## What the example does not do
 
-Das Beispiel ist kein Backend für die Produktion. Diese Punkte löst du selbst:
+The example is not a backend for production. You solve these points yourself:
 
-| Thema        | Im Beispiel                                                                                                                                                                                   | Im echten Backend                                                                                        |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Anmeldung    | `current_person` prüft kein Token und liefert immer denselben Namen.                                                                                                                          | Du prüfst das Token aus `authorization` und liest die Person daraus. Sonst sendest du `UNAUTHENTICATED`. |
-| Berechtigung | `may_see` liefert immer `True`.                                                                                                                                                               | Du prüfst die Berechtigung dieser Person für diesen Case.                                                |
-| Auswertungen | `demo.py` und `samples/` erfinden sie.                                                                                                                                                        | Wer die Auswertungen des Assistenten empfängt, ruft `store.save(view)` auf.                              |
-| Speicher     | Alles liegt im Arbeitsspeicher eines Prozesses.                                                                                                                                               | Mit mehreren Prozessen braucht es einen gemeinsamen Speicher, der Änderungen an alle weitermeldet.       |
-| Grenzen      | 60 Eingaben je Minute und 20 offene Streams je Person (`INPUTS_PER_MINUTE`, `STREAMS_PER_PERSON`). Die Grösse einer Nachricht prüft es nicht.                                                 | Du legst eigene Werte fest und hältst die 4 MiB ein.                                                     |
-| Transport    | Mit `npm run backend` gestartet spricht es HTTP/1.1. Ein Browser hält dann höchstens sechs Verbindungen offen. Mit Eingaben reicht das für fünf sichtbare Panels. CORS-Header setzt es nicht. | Du brauchst HTTP/2 bis zum Browser. Mit eigenem Hostnamen setzt du die CORS-Header.                      |
+| Topic        | In the example                                                                                                                                                                       | In a real backend                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Sign-in      | `current_person` accepts four invented tokens and verifies no signature, issuer, audience or expiry.                                                                                 | You verify the token from `authorization` and read the person from it. Otherwise you send `UNAUTHENTICATED`. |
+| Permission   | `may_see` returns `False` only for the person "Guest". All others see every case.                                                                                                    | You check the permission of this person for this case.                                                       |
+| Open streams | The example checks token and permission only when the stream starts.                                                                                                                 | You end the stream when the token expires or the person loses access.                                        |
+| Assessments  | `demo.py` and `samples/` invent them.                                                                                                                                                | Whatever receives the assistant's assessments calls `store.save(view)`.                                      |
+| Storage      | Everything is in the memory of one process.                                                                                                                                          | With several processes, you need shared storage that passes changes on to all of them.                       |
+| Limits       | 60 inputs per minute and 20 open streams per person (`INPUTS_PER_MINUTE`, `STREAMS_PER_PERSON`). It does not check the size of a message.                                            | You set your own values and keep to the 4 MiB.                                                               |
+| Transport    | Started with `npm run backend`, it speaks HTTP/1.1. A browser then keeps at most six connections open. With inputs, that is enough for five visible panels. It sets no CORS headers. | You need HTTP/2 all the way to the browser. With a separate host name, you set the CORS headers.             |
 
-## Dein Backend mit der Demo ausprobieren
+## Try your backend with the demo
 
-`npm run dev` startet das Python-Beispiel auf Port 5090 und die Demo auf `http://localhost:4320`. Die Demo erreicht das Backend über den Proxy ihres Entwicklungsservers. `proxy.conf.json` leitet den Pfad `/rhein.data2ui.v1.Data2UiService` an das `target` `http://localhost:5090` weiter. So richtest du die Demo auf dein Backend:
+`npm run dev` starts the Python example on port 5090 and the demo at `http://localhost:4320`. The demo reaches the backend through the proxy of its development server. `proxy.conf.json` forwards the path `/rhein.data2ui.v1.Data2UiService` to the `target` `http://localhost:5090`. This is how you point the demo at your backend:
 
-1. Starte dein Backend. Es bietet den Service direkt unter `/rhein.data2ui.v1.Data2UiService` an, ohne Pfad davor.
-2. Trage seine Adresse in `proxy.conf.json` als `target` ein.
-3. Starte nur die Demo mit `npm run start`. Das Python-Beispiel aus `npm run dev` brauchst du jetzt nicht.
-4. Öffne `http://localhost:4320/beispiele/panel`.
+1. Start your backend. It offers the service directly under `/rhein.data2ui.v1.Data2UiService`, without a path in front.
+2. Enter its address in `proxy.conf.json` as `target`.
+3. Start only the demo with `npm run start`. You do not need the Python example from `npm run dev` now.
+4. Open `http://localhost:4320/samples/panel`.
 
-Beachte dabei:
+Keep in mind:
 
-- Die Demo fragt feste Case-IDs ab: `DEMO-2001` bis `DEMO-2004`, `DEMO-GROESSE` und `DEMO-FLUT`. Hat dein Backend zu einer davon keine Auswertung und hält es Regel 1 ein, zeigt die Demo «Zu diesem Case gibt es noch keine Auswertung.» Eigene Case-IDs trägst du in `src/app/samples/panel.ts` ein.
-- Die Demo sendet kein Token. `src/app/app.config.ts` setzt nur `baseUrl`. Prüft dein Backend das Token, ergänzt du dort `accessToken`, wie in [Einbauen](einbauen.md) beschrieben.
-- Zum Vergleich startest du das Python-Beispiel allein mit `npm run backend`.
+- The demo sends the invented token `demo-token`. If your backend verifies the token, return a valid one from `accessToken` in `src/app/app.config.ts`. Otherwise the demo says "Your session has expired. Please sign in again." Only the sample `/samples/token` sets its own tokens, in `src/app/samples/token.ts`.
+- The demo asks for fixed case IDs: `DEMO-2001` to `DEMO-2004`, `DEMO-SIZE` and `DEMO-FLOOD`. If your backend has no assessment for one of them and follows rule 1, the demo says "There is no assessment for this case yet." Enter your own case IDs in `src/app/samples/panel.ts`.
+- To compare, start the Python example alone with `npm run backend`. If you connect your own web app to it, send one of the tokens from `auth.py`. With `demo-token`, `demo-token-ana` and `demo-token-ben` you see every case. `demo-token-guest` gets `PERMISSION_DENIED`, a missing or unknown token `UNAUTHENTICATED`.

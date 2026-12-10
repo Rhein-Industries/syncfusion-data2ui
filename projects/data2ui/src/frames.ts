@@ -1,10 +1,10 @@
-/** Das Backend hat eine Nachricht angekündigt, die grösser ist als erlaubt. */
+/** The backend announced a message that is larger than allowed. */
 export class MessageTooLargeError extends Error {}
 
 /**
- * Lässt gRPC-Web-Daten durch, bis eine Nachricht mehr Bytes ankündigt als erlaubt. Jede Nachricht
- * beginnt mit fünf Bytes: einer Kennung und ihrer Länge. So endet der Stream, bevor der Browser eine
- * zu grosse Nachricht sammelt und liest.
+ * Lets gRPC-Web data through until a message announces more bytes than allowed. Every message starts
+ * with five bytes: one for flags and four for its length. This way the stream ends before the browser
+ * collects and reads a message that is too large.
  */
 export function frameGuard(maxBytes: number, onTooLarge: () => void): TransformStream<Uint8Array, Uint8Array> {
   const header: number[] = [];
@@ -25,7 +25,7 @@ export function frameGuard(maxBytes: number, onTooLarge: () => void): TransformS
         header.length = 0;
         if (body > maxBytes) {
           onTooLarge();
-          controller.error(new MessageTooLargeError(`${body} Bytes angekündigt, ${maxBytes} erlaubt`));
+          controller.error(new MessageTooLargeError(`${body} bytes announced, ${maxBytes} allowed`));
           return;
         }
       }
@@ -34,7 +34,7 @@ export function frameGuard(maxBytes: number, onTooLarge: () => void): TransformS
   });
 }
 
-/** `fetch`, dessen gRPC-Web-Antworten durch `frameGuard` laufen. */
+/** A `fetch` whose gRPC-Web responses pass through `frameGuard`. */
 export function guardedFetch(maxBytes: number, onTooLarge: () => void, inner: typeof fetch = fetch): typeof fetch {
   return async (input, init) => {
     const response = await inner(input, init);

@@ -1,45 +1,35 @@
 import { equals } from '@bufbuild/protobuf';
 import { type Section, SectionSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
+import { ENGLISH } from './texts';
 
-/** Name eines Datentyps, wie er im Proto steht. */
+/** Name of a data type: its field in `Section` in the contract, written in camel case. */
 export type Kind = NonNullable<Section['content']['case']>;
 
-/** Daten eines Datentyps. */
+/** The data of a data type. */
 export type DataOf<K extends Kind> = Extract<Section['content'], { case: K }>['value'];
 
 /**
- * Titel je Datentyp. Die Reihenfolge hier ist die Reihenfolge auf dem Bildschirm: Sie gehört zum
- * Layout und damit ins Frontend, nicht in die Daten. `provideData2ui` kann beides ändern.
+ * The order on screen. It belongs to the layout and therefore to the frontend, not to the data.
+ * `provideData2ui` can change it.
  */
-export const TITLES: Record<Kind, string> = {
-  briefing: 'Briefing',
-  nextSteps: 'Next Steps',
-  measurements: 'Messwerte',
-  facts: 'Angaben',
-  history: 'Verlauf',
-  tickets: 'Tickets',
-  feedback: 'War das hilfreich?',
-};
+export const KINDS = Object.keys(ENGLISH.titles) as Kind[];
 
-/** Typen, deren Einträge nach Zeit geordnet sind. Beim Kürzen bleiben die neuesten. */
+/** Data types whose entries are ordered by time. When they are shortened, the newest entries stay. */
 export const CHRONOLOGICAL: readonly Kind[] = ['measurements', 'history'];
 
-/** Sichtbare Abschnitte in der gewünschten Reihenfolge, dazu die Anzahl der unbekannten. */
-export function arrange(
-  sections: Section[],
-  order: readonly Kind[] = Object.keys(TITLES) as Kind[],
-): { visible: Section[]; unknown: number } {
+/** The visible sections in the given order, and the number of unknown ones. */
+export function arrange(sections: Section[], order: readonly Kind[] = KINDS): { visible: Section[]; unknown: number } {
   const position = ({ content }: Section) => order.indexOf(content.case!);
   return {
     visible: sections.filter((section) => position(section) >= 0).sort((a, b) => position(a) - position(b)),
-    // Kennt dieses Frontend den Typ nicht, ist `case` undefined.
+    // If this frontend does not know the data type, `case` is undefined.
     unknown: sections.filter(({ content }) => content.case === undefined).length,
   };
 }
 
 /**
- * Jede Änderung bringt den ganzen Stand. Was gleich geblieben ist, behält sein Objekt: So verliert
- * niemand einen halb getippten Kommentar, nur weil ein neuer Messwert kam.
+ * Every change brings the whole state. What has stayed the same keeps its object. This way nobody
+ * loses a half-typed comment because a new measurement came in.
  */
 export function keepUnchanged(previous: Section[], next: Section[]): Section[] {
   return next.map(
