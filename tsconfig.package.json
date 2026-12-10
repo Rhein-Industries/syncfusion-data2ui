@@ -1,0 +1,7 @@
+/* Für den Produktions-Build der Demo: Das Paket kommt aus node_modules, nicht aus dem Quellcode. */
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "paths": {}
+  }
+}

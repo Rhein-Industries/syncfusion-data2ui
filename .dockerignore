@@ -1,0 +1,13 @@
+# Alles, was der Build selbst erzeugt oder nicht braucht
+node_modules
+dist
+.angular
+.git
+.claude
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.DS_Store
+
+# Der Lizenzschlüssel kommt als Build-Argument SYNCFUSION_LICENSE in den Build, nie als Datei
+syncfusion-license.txt

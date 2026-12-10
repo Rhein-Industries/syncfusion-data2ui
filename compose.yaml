@@ -1,0 +1,11 @@
+# Startet die Demo: docker compose up --build, danach http://localhost:8080
+services:
+  demo:
+    build:
+      context: .
+      args:
+        # Leer heisst: ohne Schlüssel bauen, mit Testbanner von Syncfusion.
+        SYNCFUSION_LICENSE: ${SYNCFUSION_LICENSE:-}
+    ports:
+      - "8080:8080"
+    restart: unless-stopped

@@ -1,0 +1,249 @@
+// Data2UI: Vertrag zwischen der Web-UI und dem Backend, das ihr die Auswertungen des
+// Assistenten liefert. Beide Seiten erzeugen ihren Code aus dieser Datei. Was hier steht, gilt; was
+// ein Backend darüber hinaus tut, darf die Web-UI nicht voraussetzen.
+//
+// Transport
+//   gRPC-Web, binär (application/grpc-web+proto), am besten über HTTP/2 bis zum Browser. Über HTTP/1.1
+//   hält ein Browser höchstens sechs Verbindungen je Host offen. Jeder sichtbare Case belegt eine
+//   davon, und jede Eingabe braucht kurz eine weitere: Mehr als fünf sichtbare Cases gehen so nicht.
+//   Ein eigener Hostname für das Backend hebt diese Grenze nicht auf. Er verhindert nur, dass die
+//   Streams die übrigen Anfragen der Web-App aufhalten. Liegt das Backend auf einem anderen Host als
+//   die Web-App, muss es deren Herkunft per CORS zulassen.
+//
+// Anmeldung
+//   Die Web-UI sendet bei jedem Aufruf `authorization: Bearer <Token>`. Das Backend prüft es und
+//   bestimmt daraus, wer anfragt und ob diese Person den Case sehen darf: beim Lesen genauso wie beim
+//   Schreiben. In den Nachrichten steht die Person darum nie.
+//
+// Fehler, für beide Aufrufe
+//   UNAUTHENTICATED      Token fehlt oder ist abgelaufen
+//   PERMISSION_DENIED    Die Person darf diesen Case nicht sehen
+//   INVALID_ARGUMENT     Die Anfrage ist ungültig, etwa eine leere Case-ID
+//   RESOURCE_EXHAUSTED   Zu viele Aufrufe
+//   UNAVAILABLE          Vorübergehend gestört
+//
+//   Bei WatchCase verbindet sich die Web-UI von selbst neu: nach UNAUTHENTICATED mit neuem Token, nach
+//   RESOURCE_EXHAUSTED erst nach einer längeren Pause, nach UNAVAILABLE und jedem anderen Fehler mit
+//   wachsendem Abstand. Nach PERMISSION_DENIED, INVALID_ARGUMENT, NOT_FOUND und UNIMPLEMENTED versucht
+//   sie es nicht erneut und zeigt nichts mehr an; dasselbe gilt, wenn ein Proxy mit HTTP 403 oder 404
+//   antwortet.
+//   Eine Eingabe wiederholt sie nie von selbst: Der Operator liest, dass sie nicht gespeichert wurde,
+//   und sendet sie nochmals.
+//
+// Umfang
+//   Eine Nachricht hat höchstens 4 MiB, eine Kennung höchstens 100 Zeichen. Grössere Nachrichten weist
+//   die Web-UI ab. Sie zeigt ausserdem höchstens 20 Abschnitte, 200 Einträge je Liste und 5000 Zeichen
+//   je Text, solange die Web-App nichts anderes einstellt. Was darüber liegt, schneidet die Web-UI ab:
+//   bei Messwerten und im Verlauf die ältesten Einträge, in allen anderen Listen die letzten. Abschnitte
+//   ordnet sie zuerst nach ihrer Art und lässt dann die hintersten weg. Welche das sind, bestimmt also
+//   die Web-App und nicht die Reihenfolge in der Nachricht: am besten nie mehr als 20 Abschnitte senden.
+//
+// Änderungen
+//   Neue Felder und neue Arten von Abschnitten sind jederzeit möglich; ältere Web-UIs überspringen sie.
+//   Feldnummern und Typen bestehender Felder ändern sich nie. Reicht das nicht, entsteht ein Paket `v2`.
+syntax = "proto3";
+
+package rhein.data2ui.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Der Assistent liefert Daten, und die Web-App stellt sie mit eigenen Komponenten dar. Darum gilt:
+// - Typen heissen nach ihrem Inhalt, nie nach einem UI-Element.
+// - Es gibt keine Angaben zu Layout, Farben oder Komponenten. Einzige Ausnahme ist `Size`, und das
+//   ist nur ein Wunsch.
+// - Alle Texte sind reiner Text. Sie stammen teils aus einem LLM und erscheinen nie als HTML.
+// - Zeitpunkte sind absolut (UTC). Die Web-UI zeigt sie in der Zeitzone des Operators.
+// - Felder namens `id` oder mit der Endung `_id` sind Kennungen. Die Web-UI zeigt sie nie an und
+//   kürzt sie nie.
+service Data2UiService {
+  // Alles, was der Assistent der angemeldeten Person zu einem Case zeigt.
+  //
+  // - Die erste Nachricht kommt sofort und enthält den aktuellen Stand. Gibt es zum Case noch keine
+  //   Auswertung oder kennt das Backend ihn noch nicht, ist das kein Fehler, sondern eine Ansicht ohne
+  //   Abschnitte. NOT_FOUND ist dafür die falsche Antwort: Danach fragt die Web-UI nicht mehr nach.
+  // - Danach folgt bei jeder Änderung der ganze neue Stand. Zwischenstände darf das Backend auslassen;
+  //   die Web-UI zeichnet ohnehin nur wenige Male je Sekunde.
+  // - Ändert sich nichts, sendet das Backend mindestens alle 30 Sekunden eine Nachricht ohne `view`.
+  //   Bleibt es 75 Sekunden still, hält die Web-UI die Verbindung für tot und baut sie neu auf.
+  // - Das Backend darf den Stream jederzeit beenden; die Web-UI verbindet sich dann neu. Ein Stream
+  //   darf weder sein Token noch die Berechtigung überleben: Läuft das Token ab, beendet ihn das Backend
+  //   mit UNAUTHENTICATED, verliert die Person den Zugriff, mit PERMISSION_DENIED.
+  // - Die Web-UI beendet den Stream selbst, wenn der Operator den Case schliesst oder der Tab länger
+  //   als 30 Sekunden im Hintergrund liegt.
+  rpc WatchCase(WatchCaseRequest) returns (stream WatchCaseResponse);
+
+  // Eingabe eines Operators. Die Antwort kommt erst, wenn die Eingabe gespeichert ist. Den neuen Stand
+  // bekommen danach alle, die den Case offen haben, über WatchCase.
+  //
+  // Nach 10 Sekunden ohne Antwort gibt die Web-UI auf, und der Operator kann dieselbe Eingabe nochmals
+  // senden: Zweimal muss wie einmal wirken.
+  //
+  // Weitere Fehler:
+  //   INVALID_ARGUMENT      Eingabe fehlt oder liegt ausserhalb des erlaubten Bereichs
+  //   FAILED_PRECONDITION   Abschnitt oder Schritt gibt es nicht mehr, die Auswertung ist inzwischen neuer
+  rpc SubmitInput(SubmitInputRequest) returns (SubmitInputResponse);
+}
+
+message WatchCaseRequest {
+  string case_id = 1;
+}
+
+message WatchCaseResponse {
+  // Fehlt beim Lebenszeichen.
+  CaseView view = 1;
+}
+
+message CaseView {
+  string case_id = 1;
+  // Zeitpunkt der letzten Auswertung. Fehlt, solange es noch keine gibt.
+  google.protobuf.Timestamp assessed_at = 2;
+  // Der Case hat sich seit der Auswertung geändert, eine neue folgt.
+  bool outdated = 3;
+  // Die Reihenfolge der Arten bestimmt das Frontend. Mehrere Abschnitte derselben Art, z. B. Diagramme
+  // zu offenen und abgeschlossenen Einträgen, bleiben in der Reihenfolge, in der sie hier stehen.
+  repeated Section sections = 4;
+  // Wunsch des Assistenten, wie gross die Anzeige sein soll. Meist leer.
+  Size size = 5;
+}
+
+// Ob dieser Wunsch gilt, entscheidet die Web-App. Das Backend weiss nicht, was die Web-App erlaubt,
+// und sendet darum immer Name und Pixel zusammen.
+//
+// - Erlaubt die Web-App feste Grössen, zählt `name`. Die Namen vereinbaren die Web-App und das Backend.
+//   Ein Name, den die Web-App nicht kennt, bewirkt nichts.
+// - Erlaubt die Web-App jede Grösse, zählen `width` und `height`.
+// - Hat die Web-App die Grösse gesperrt oder nichts erlaubt, zählt nichts davon.
+//
+// Ein Wunsch wirkt, wenn er sich ändert. Ihn in jedem Stand zu wiederholen, schadet nicht. Fehlt er
+// später, bleibt die Grösse, wie sie ist. Wählt der Operator selbst eine Grösse, geht seine Wahl bis
+// zum nächsten Case vor. Die Web-UI nimmt nur wenige Änderungen je Minute an (sechs, solange die Web-App
+// nichts anderes einstellt) und merkt sich dazwischen den jeweils neuesten Wunsch.
+message Size {
+  string name = 1;
+  // In CSS-Pixeln, 200 bis 4000. 0 heisst: in dieser Richtung das umgebende Element ausfüllen. Sind
+  // beide 0, ändert sich nichts.
+  uint32 width = 2;
+  uint32 height = 3;
+}
+
+message Section {
+  // Eindeutig innerhalb des Case. Bleibt gleich, solange sich nur Werte ändern: So behält der Operator
+  // einen angefangenen Kommentar. Eine neue Auswertung bekommt neue Kennungen.
+  string id = 1;
+  oneof content {
+    Briefing briefing = 2;
+    NextSteps next_steps = 3;
+    Facts facts = 4;
+    Measurements measurements = 5;
+    Tickets tickets = 6;
+    History history = 7;
+    Feedback feedback = 8;
+  }
+}
+
+// Zusammenfassung des Case in wenigen Sätzen. Absätze sind durch Leerzeilen getrennt.
+message Briefing {
+  string text = 1;
+}
+
+// Was der Operator als Nächstes tun soll, in dieser Reihenfolge.
+message NextSteps {
+  message Step {
+    // Eindeutig innerhalb des Abschnitts.
+    string id = 1;
+    string text = 2;
+    bool done = 3;
+    // Name zur Anzeige und Zeitpunkt. Nur gesetzt, wenn erledigt.
+    string done_by = 4;
+    google.protobuf.Timestamp done_at = 5;
+  }
+  repeated Step steps = 1;
+}
+
+// Wichtige Angaben zum Case.
+message Facts {
+  message Fact {
+    string label = 1;
+    string value = 2;
+  }
+  repeated Fact facts = 1;
+}
+
+// Verlauf eines Messwerts.
+message Measurements {
+  message Point {
+    google.protobuf.Timestamp at = 1;
+    double value = 2;
+  }
+  // Was gemessen wird, z. B. «Offene Einträge».
+  string name = 1;
+  // Einheit zur Anzeige, z. B. «Einträge».
+  string unit = 2;
+  // Beim Erreichen dieses Werts wurde ein Hinweis ausgelöst.
+  optional double limit = 3;
+  // Älteste zuerst.
+  repeated Point points = 4;
+}
+
+// Tickets, die zum Case gehören oder ihm ähneln.
+message Tickets {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_OPEN = 1;
+    STATUS_IN_PROGRESS = 2;
+    STATUS_CLOSED = 3;
+  }
+  message Ticket {
+    // Die Nummer, wie der Operator sie kennt, z. B. «T-1042».
+    string number = 1;
+    string subject = 2;
+    Status status = 3;
+    google.protobuf.Timestamp opened_at = 4;
+  }
+  repeated Ticket tickets = 1;
+}
+
+// Was bisher geschah, älteste Einträge zuerst.
+message History {
+  message Entry {
+    google.protobuf.Timestamp at = 1;
+    string text = 2;
+  }
+  repeated Entry entries = 1;
+}
+
+// Wie hilfreich die Auswertung für die angemeldete Person war. Jede Person sieht nur ihre eigene
+// Bewertung: Dieser Abschnitt ist der einzige, der sich je nach Person unterscheidet.
+message Feedback {
+  // 1 bis 5. Fehlt, solange die Person nichts abgegeben hat.
+  optional uint32 stars = 1;
+  string comment = 2;
+}
+
+message SubmitInputRequest {
+  string case_id = 1;
+  // `Section.id` des Abschnitts, zu dem die Eingabe gehört.
+  string section_id = 2;
+  oneof input {
+    StepInput step = 3;
+    FeedbackInput feedback = 4;
+  }
+}
+
+// Setzt oder entfernt einen Haken in `NextSteps`. Ist der Schritt schon im gewünschten Zustand, ändert
+// sich nichts, auch nicht, wer ihn erledigt hat.
+message StepInput {
+  string step_id = 1;
+  bool done = 2;
+}
+
+// Ersetzt die bisherige Bewertung dieser Person.
+message FeedbackInput {
+  // 1 bis 5.
+  uint32 stars = 1;
+  // Höchstens 500 Zeichen.
+  string comment = 2;
+}
+
+// Leer: Der neue Stand kommt über WatchCase.
+message SubmitInputResponse {}

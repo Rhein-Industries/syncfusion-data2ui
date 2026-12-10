@@ -1,0 +1,16 @@
+/* Nur die Teile des Syncfusion-Themes, die Data2UI braucht. Das ganze Theme ist rund 4 MB gross. */
+@import '@syncfusion/ej2-material3-theme/styles/base/base.css';
+@import '@syncfusion/ej2-material3-theme/styles/button/button-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/check-box/check-box-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/input/input-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/textarea/textarea.css';
+@import '@syncfusion/ej2-material3-theme/styles/rating/rating-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/tooltip/tooltip-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/popup/popup.css';
+@import '@syncfusion/ej2-material3-theme/styles/spinner/spinner.css';
+@import '@syncfusion/ej2-material3-theme/styles/card/card-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/badge/badge-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/message/message-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/skeleton/skeleton.css';
+@import '@syncfusion/ej2-material3-theme/styles/pager/pager-lite.css';
+@import '@syncfusion/ej2-material3-theme/styles/grid/grid-lite.css';

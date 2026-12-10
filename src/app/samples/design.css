@@ -1,0 +1,22 @@
+/* Steht für ein angepasstes Syncfusion-Theme. Data2UI übernimmt es, ohne etwas davon zu wissen. */
+.own-theme {
+  --color-sf-primary: 0, 105, 120;
+  --color-sf-on-primary: 255, 255, 255;
+}
+
+/* Abstände und Titel von Data2UI. */
+.own-theme data2ui-case-panel {
+  --d2-gap: 8px;
+  --d2-padding: 12px 16px;
+  --d2-title-size: 13px;
+}
+
+/* Alles Weitere mit normalem CSS. data-kind nennt den Datentyp. */
+.own-theme .d2-section.e-card {
+  border: 0;
+  border-radius: 0;
+  border-left: 3px solid rgb(var(--color-sf-primary));
+}
+.own-theme .d2-section[data-kind='briefing'] {
+  font-size: 16px;
+}

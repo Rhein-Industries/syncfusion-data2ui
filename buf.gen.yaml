@@ -1,0 +1,11 @@
+version: v2
+plugins:
+  # Frontend
+  - local: protoc-gen-es
+    out: projects/data2ui/src/gen
+    opt: target=ts
+  # Backend
+  - local: ["uv", "run", "--project", "backend", "protoc-gen-py"]
+    out: backend/src
+  - local: ["uv", "run", "--project", "backend", "protoc-gen-connectrpc"]
+    out: backend/src

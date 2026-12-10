@@ -1,0 +1,41 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    // Die Demo nutzt das Paket unter seinem Namen, aber direkt aus dem Quellcode. So wirkt jede Änderung sofort.
+    "paths": {
+      "@rhein/syncfusion-data2ui": ["./projects/data2ui/src/public-api.ts"],
+      "@rhein/syncfusion-data2ui/*": ["./projects/data2ui/src/*.ts"]
+    },
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./projects/data2ui/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/data2ui/tsconfig.spec.json"
+    }
+  ]
+}

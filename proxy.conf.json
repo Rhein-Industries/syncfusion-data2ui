@@ -1,0 +1,6 @@
+{
+  "/rhein.data2ui.v1.Data2UiService": {
+    "target": "http://localhost:5090",
+    "secure": false
+  }
+}

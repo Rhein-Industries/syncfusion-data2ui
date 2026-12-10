@@ -1,0 +1,25 @@
+{
+  "name": "@rhein/syncfusion-data2ui",
+  "version": "0.1.0",
+  "description": "Zeigt die Auswertungen des Assistenten in einer Web-App, mit Angular, Syncfusion und gRPC-Web",
+  "license": "UNLICENSED",
+  "peerDependencies": {
+    "@angular/common": ">=22.3.0 <22.4.0",
+    "@angular/core": ">=22.3.0 <22.4.0",
+    "@bufbuild/protobuf": "^2.17.0",
+    "@connectrpc/connect": "^2.3.2",
+    "@connectrpc/connect-web": "^2.3.2",
+    "@syncfusion/ej2-angular-buttons": "^35.2.12",
+    "@syncfusion/ej2-angular-charts": "^35.2.12",
+    "@syncfusion/ej2-angular-grids": "^35.2.12",
+    "@syncfusion/ej2-angular-inputs": "^35.2.12",
+    "@syncfusion/ej2-angular-notifications": "^35.2.12"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/public-api.ts",
+    "./config": "./src/config.ts",
+    "./section": "./src/section.ts",
+    "./examples": "./src/examples.ts"
+  }
+}
