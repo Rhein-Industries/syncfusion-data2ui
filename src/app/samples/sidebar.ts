@@ -115,7 +115,7 @@ class Project {
           <p role="status" class="caption">Waiting for project data…</p>
         }
       </section>
-      <aside aria-label="Project details" (keydown.escape)="close($event, toggle)">
+      <aside #sidebar aria-label="Project details">
         <div class="bar">
           <h3>Project details</h3>
           <button
@@ -168,17 +168,20 @@ export class SidebarSample {
   });
   protected readonly atEnd = signal(false);
 
-  private readonly popupEscapes = new WeakSet<Event>();
+  private readonly sidebar = viewChild.required<ElementRef<HTMLElement>>('sidebar');
+  private readonly toggle = viewChild.required<ElementRef<HTMLButtonElement>>('toggle');
 
   constructor() {
     const renderer = inject(Renderer2);
     afterRenderEffect((cleanup) => {
-      const panel = this.fields().nativeElement;
-      // The date picker clears aria-expanded before Escape bubbles up to the sidebar.
-      const rememberPopup = (event: KeyboardEvent) => {
-        if (panel.querySelector('[role="combobox"][aria-expanded="true"]')) this.popupEscapes.add(event);
+      const sidebar = this.sidebar().nativeElement;
+      // Check before the picker or dropdown handles Escape and changes aria-expanded.
+      const collapse = (event: KeyboardEvent) => {
+        if (!this.open() || event.repeat || sidebar.querySelector('[role="combobox"][aria-expanded="true"]')) return;
+        this.open.set(false);
+        this.toggle().nativeElement.focus({ preventScroll: true });
       };
-      cleanup(renderer.listen(panel, 'keydown.escape', rememberPopup, { capture: true }));
+      cleanup(renderer.listen(sidebar, 'keydown.escape', collapse, { capture: true }));
     });
   }
 
@@ -190,11 +193,5 @@ export class SidebarSample {
   protected scrollFields() {
     const panel = this.fields().nativeElement;
     panel.scrollTop = this.atEnd() ? 0 : panel.scrollTop + panel.clientHeight * 0.8;
-  }
-
-  protected close(event: Event, toggle: HTMLButtonElement) {
-    if (!this.open() || event.defaultPrevented || this.popupEscapes.has(event)) return;
-    this.open.set(false);
-    toggle.focus({ preventScroll: true });
   }
 }

@@ -101,6 +101,17 @@ async function checkSidebar(page, minimal) {
       await page.keyboard.press('Escape');
       await calendar.waitFor({ state: 'hidden' });
       assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+      if (width === 1280) {
+        await panel.locator('ejs-dropdownlist .e-input-group-icon').click();
+        const list = page.locator('.e-ddl.e-popup-open');
+        await list.getByText('Delivery', { exact: true }).hover();
+        await page.keyboard.press('Escape');
+        await list.waitFor({ state: 'hidden' });
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Expand sidebar' }).click();
+        await panel.waitFor();
+      }
     }
     await panel.press('End');
     await page.getByRole('button', { name: 'Back to top' }).click();
