@@ -3,11 +3,13 @@ import { Component, type Type, computed, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Code, type CodeFile } from '../shared/code';
 import { ContextSample } from './context';
+import { ControlsSample } from './controls';
 import { CrashSample } from './crash';
 import { DesignSample } from './design';
 import { LimitsSample } from './limits';
 import { OwnDataSample } from './own-data';
 import { PanelSample } from './panel';
+import { SidebarSample } from './sidebar';
 import { SizeSample } from './size';
 import { TokenSample } from './token';
 import { demoRenderers } from '../shared/renderers';
@@ -34,6 +36,35 @@ const SAMPLES: Sample[] = [
       backend('server.py'),
       backend('store.py'),
       backend('demo.py'),
+      { path: 'data2ui.proto', side: 'Contract' },
+    ],
+  },
+  {
+    id: 'controls',
+    title: 'Request a Syncfusion control',
+    text: 'Pick a live backend example. The app can show the requested control, substitute one that accepts the same data, or block it. Compare the incoming data with the value sent back.',
+    component: ControlsSample,
+    files: [
+      frontend('controls.ts'),
+      frontend('control-catalog.ts'),
+      frontend('control-log.ts'),
+      frontend('observe-case.ts'),
+      backend('samples/controls.py'),
+      backend('control_validation.py'),
+      { path: 'data2ui.proto', side: 'Contract' },
+    ],
+  },
+  {
+    id: 'sidebar',
+    title: 'Collapsible sidebar',
+    text: 'Scroll through eight controls in one live panel. Choose Send on any field to update the project overview. Collapse and reopen the sidebar to return to your draft.',
+    component: SidebarSample,
+    files: [
+      frontend('sidebar.ts'),
+      frontend('sidebar.css'),
+      backend('samples/sidebar.py'),
+      frontend('observe-case.ts'),
+      frontend('control-catalog.ts'),
       { path: 'data2ui.proto', side: 'Contract' },
     ],
   },
@@ -119,7 +150,7 @@ const SAMPLES: Sample[] = [
         <h1>{{ sample().title }}</h1>
         <p class="lead">{{ sample().text }}</p>
         <h2>Sample</h2>
-        <section class="stage">
+        <section class="stage" [class.sidebar-stage]="sample().id === 'sidebar'">
           <ng-container *ngComponentOutlet="sample().component" />
         </section>
         <h2>Code</h2>

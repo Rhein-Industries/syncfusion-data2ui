@@ -1,23 +1,58 @@
 # @rhein/syncfusion-data2ui
 
-`@rhein/syncfusion-data2ui` is an Angular package for web apps with Angular and Syncfusion. It shows the assistant's assessment of a case: briefing, next steps and more data. The assistant delivers data. The package draws it with Syncfusion components and keeps it up to date over gRPC-Web.
+The backend can request a Syncfusion control by name and send typed data with it. Angular renders the controls your app approves and sends edited values back over gRPC-Web. The package also supports seven optional presets for existing case views.
+
+[Requesting controls](guides/controls.md) lists all 53 requests and variants, including inputs, dropdowns, calendars, grids, charts and schedules. You can add local renderers using the same protocol.
 
 ## Install
 
-The package comes as the file `rhein-syncfusion-data2ui-0.3.0.tgz`.
+The package comes as the file `rhein-syncfusion-data2ui-0.4.0.tgz`.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.3.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.4.0.tgz
 ```
 
 - If your web app lacks a package listed under "Requirements", install it too.
-- You do not include a CSS file. The CSS of the package is inside its components.
+- The package includes its component CSS. Load your app’s Syncfusion theme for the widgets you use.
+
+## Upgrading from 0.3
+
+Version 0.4 adds `Section.control` and `SubmitInputRequest.control`. Existing fields keep their original numbers. Regenerate backend code from the included proto and register the controls you need before sending the new sections. Older clients skip unknown sections. If you list `design.sections` explicitly, add `'control'`. Update exhaustive switches on `Kind` or `OperatorInput` and custom translations that implement the full `Data2uiTexts` interface.
 
 ## Upgrading from 0.2
 
 Version 0.3 displays measurements and tickets in HTML tables by default. To keep the earlier chart or sortable grid, install and register the corresponding [optional control](guides/getting-started.md#optional-chart-and-grid). Each loads on demand. Existing panel inputs and the gRPC-Web contract still work.
 
-## Shortest setup
+## Request a component
+
+This example uses `@syncfusion/ej2-angular-calendars@32.2.7`. The backend sends this section in `WatchCase`.
+
+```json
+{
+  "id": "due",
+  "control": {
+    "component": "DatePicker",
+    "label": "Due date",
+    "data": { "date": "2026-12-18" },
+    "editable": true
+  }
+}
+```
+
+Register the permitted name on the page with `providers: [renderers]`. A page can use `calendarControls.Calendar` for the same request to show an inline calendar. The backend receives the edited date with the original name.
+
+```ts
+import { calendarControls } from '@rhein/syncfusion-data2ui/calendars';
+import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
+
+export const renderers = provideData2ui({
+  controls: { DatePicker: calendarControls.DatePicker },
+});
+```
+
+The app allows no named requests by default. The [control guide](guides/controls.md) covers the full registration list, typed values and the response.
+
+## Connect a panel
 
 Set the address of the backend in `app.config.ts`.
 
@@ -109,23 +144,23 @@ export const appConfig: ApplicationConfig = {
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Size    | The panel fills its `div`. Its content never changes its size. With `[sizes]` and `locked` you define what the assistant and the operator may change. With `[(size)]` you read and set the size yourself.             | [Controlling the size](guides/size.md)  |
 | Limits  | `limits` restricts rate and volume per panel: redraws, inputs, size changes, sections, entries, characters and bytes per message.                                                                                     | [Limits and crashes](guides/limits.md)  |
-| Crashes | If a section crashes while it is drawn, a message takes its place. The other sections and the page keep running. Data2UI reports the crash to your `ErrorHandler`.                                                   | [Limits and crashes](guides/limits.md)  |
+| Crashes | If a section crashes while it is drawn, a message takes its place. The other sections and the page keep running. Data2UI reports the crash to your `ErrorHandler`.                                                    | [Limits and crashes](guides/limits.md)  |
 | Design  | Your Syncfusion theme applies in the panel, except in the chart. With CSS variables (`--d2-…`), your own CSS and `design` you change spacing, titles, order and components. With `design.chart` you change the chart. | [Changing the design](guides/design.md) |
 
-You set `limits`, `design`, `texts` and `locale` in `provideData2ui`. In `app.config.ts` they apply to the whole app, in the `providers` of a component only to that place.
+You set `controls`, `limits`, `design`, `texts` and `locale` in `provideData2ui`. In `app.config.ts` they apply to the whole app, in the `providers` of a component only to that place.
 
 ## What is in the package
 
 After installation, the package is in `node_modules/@rhein/syncfusion-data2ui`. The demo and the example backend in Python are in the repository, not in the package.
 
-| Path inside                            | Content                                                                                                                                                                                                                                                                  |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `README.md`                            | this overview                                                                                                                                                                                                                                                            |
-| `guides/`                              | six guides: [Getting started](guides/getting-started.md), [Controlling the size](guides/size.md), [Limits and crashes](guides/limits.md), [Changing the design](guides/design.md), [Building the backend](guides/backend.md), [Adding a data type](guides/data-types.md) |
-| `proto/rhein/data2ui/v1/data2ui.proto` | the contract between the web UI and the backend. Whoever builds the backend generates their code from this file.                                                                                                                                                         |
-| `fesm2022/`, `types/`                  | code and types of the six entry points                                                                                                                                                                                                                                  |
+| Path inside                            | Content                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md`                            | this overview                                                                                                                                                                                                                                                                                           |
+| `guides/`                              | [Getting started](guides/getting-started.md), [Requesting controls](guides/controls.md), [Controlling the size](guides/size.md), [Limits and crashes](guides/limits.md), [Changing the design](guides/design.md), [Building the backend](guides/backend.md), [Adding a data type](guides/data-types.md) |
+| `proto/rhein/data2ui/v1/data2ui.proto` | the contract between the web UI and the backend. Whoever builds the backend generates their code from this file.                                                                                                                                                                                        |
+| `fesm2022/`, `types/`                  | code and types of the public entry points                                                                                                                                                                                                                                                               |
 
-The package provides six import paths. [Getting started](guides/getting-started.md) lists the usual imports for each path.
+These are the main entry points. The [control catalog](guides/controls.md#control-catalog) lists every family and its optional Syncfusion module.
 
 | Import from                          | Contains                                                                                                                                                                          | For                                        |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
@@ -133,8 +168,9 @@ The package provides six import paths. [Getting started](guides/getting-started.
 | `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `DEFAULT_LIMITS`, the texts `ENGLISH` and `GERMAN`, and the types of the settings.                                                                              | settings, also on the start page           |
 | `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, the errors `InputFailedError` and `TooManyInputsError`, and helpers                                                                             | your own components for a data type        |
 | `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                                         | example data for each data type, for tests |
-| `@rhein/syncfusion-data2ui/charts`   | `MeasurementsChartSection`                                                                                                                                                        | optional Syncfusion measurement chart      |
-| `@rhein/syncfusion-data2ui/grids`    | `TicketsGridSection`                                                                                                                                                              | optional sortable Syncfusion ticket grid   |
+| `@rhein/syncfusion-data2ui/controls` | `basicControls`, `displayControls`                                                                                                                                                | inputs, buttons and simple displays        |
+| `@rhein/syncfusion-data2ui/charts`   | `MeasurementsChartSection`, `chartControls`                                                                                                                                       | optional Syncfusion measurement chart      |
+| `@rhein/syncfusion-data2ui/grids`    | `TicketsGridSection`, `gridControls`                                                                                                                                              | optional sortable Syncfusion ticket grid   |
 
 ## Requirements
 

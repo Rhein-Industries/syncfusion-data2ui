@@ -81,9 +81,26 @@ for (const target of targets) {
     if (minimal) {
       for (const name of optional) delete dependencies[name];
       writeFileSync(
+        file('src/app/samples/control-catalog.ts'),
+        `import type { ControlRegistry } from '@rhein/syncfusion-data2ui';
+import { basicControls, displayControls } from '@rhein/syncfusion-data2ui/controls';
+export const catalog: Record<string, ControlRegistry> = { Inputs: basicControls, Display: displayControls };
+export const demoControls = { ...basicControls, ...displayControls };
+`,
+      );
+      const theme = file('src/control-theme.css');
+      writeFileSync(
+        theme,
+        readFileSync(theme, 'utf8').replace(
+          /^.*ej2-(calendars|dropdowns|navigations|splitbuttons|schedule)\/.*$/gm,
+          '',
+        ),
+      );
+      writeFileSync(
         file('src/app/shared/renderers.ts'),
         `import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
-export const demoRenderers = provideData2ui({});
+import { demoControls } from '../samples/control-catalog';
+export const demoRenderers = provideData2ui({ controls: demoControls });
 `,
       );
       const css = file('src/syncfusion.css');

@@ -1,20 +1,51 @@
 # Data2UI
 
-Data2UI means: the assistant delivers data, and the web app draws it with its own Syncfusion components. The assistant never sends a finished user interface.
+`@rhein/syncfusion-data2ui` renders live data in Angular with the Syncfusion controls your app allows. The backend requests a component by name and sends its typed data over gRPC-Web. The app can use that component, substitute a compatible one or decline the request.
 
-This repository contains the Angular package `@rhein/syncfusion-data2ui`. It shows the assistant's assessment of a case and keeps it up to date over gRPC-Web. The repository also contains a demo, an example backend in Python, and the contract between the web UI and the backend.
+For example, the backend can request a **DatePicker** for a due date. The app can display an inline **Calendar** instead. When the user chooses **Send**, the backend receives the new date under the original `DatePicker` name.
 
-<p align="center">
-  <img src="docs/images/panel.png" width="460" alt="The panel with a briefing, next steps to tick, a chart of pending items with a limit, and key facts">
-</p>
+<img src="docs/images/controls.png" width="880" alt="A DatePicker request rendered as a Calendar in Angular, with the incoming and outgoing Protobuf messages alongside it">
+
+[See the control catalog and data shapes](projects/data2ui/guides/controls.md) · [Install the package](projects/data2ui/guides/getting-started.md) · [Start the demo](#start-the-demo)
 
 ## Choosing a branch
 
-| Branch    | Intended use                                                                                                                            |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`    | Current integration with Angular 21.2.5, Syncfusion 32.2 and ngx-grpc 3.1.2                                                             |
-| `develop` | Angular 22.3.3 development with the same Syncfusion and gRPC-Web versions. This branch also tests the packed library on Angular 21.2.5. |
-| `initial` | Original implementation for reference                                                                                                   |
+| Branch    | Intended use                                                         |
+| --------- | -------------------------------------------------------------------- |
+| `main`    | Current integration, built with Angular 21.2.5 and TypeScript 5.9.3  |
+| `develop` | Angular 22.3.3 development and upgrade testing with TypeScript 6.0.2 |
+| `initial` | Original implementation for reference                                |
+
+Use `main` for the current partner app. Both active branches include the control and context demos and use Syncfusion 32.2 and ngx-grpc 3.1.2. Each branch tests its own package in Angular 21 and 22 applications.
+
+## Request a control
+
+Here is one section in `WatchCaseResponse.view.sections`, shown as Protobuf JSON.
+
+```json
+{
+  "id": "due",
+  "control": {
+    "component": "DatePicker",
+    "label": "Due date",
+    "data": { "date": "2026-12-18" },
+    "editable": true
+  }
+}
+```
+
+The Angular app registers the controls it allows. This example uses the calendar module from Syncfusion 32.2.7.
+
+```ts
+import { calendarControls } from '@rhein/syncfusion-data2ui/calendars';
+import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
+
+export const renderers = provideData2ui({
+  controls: { DatePicker: calendarControls.DatePicker },
+});
+```
+
+Add `providers: [renderers]` to the page containing the panel. Map `DatePicker` to `calendarControls.Calendar` to use the inline calendar. The app can change this mapping without changing the backend. By default no named requests are enabled.
 
 ## What you get
 
@@ -25,16 +56,17 @@ This repository contains the Angular package `@rhein/syncfusion-data2ui`. It sho
 ```
 
 - **A live panel.** It connects to the backend, stays up to date and reconnects after an interruption.
-- **Seven data types.** Briefing, next steps, measurements, key facts, history, tickets and a rating. The operator can tick steps and send a rating.
+- **Named controls.** Choose from [53 requests and variants](projects/data2ui/guides/controls.md#control-catalog), including inputs, lists, dates, grids, charts and schedules. Register your own Angular renderers for additional widgets.
+- **Optional presets.** Briefing, next steps, measurements, facts, history, tickets and feedback are built-in section types. Their sample values come from the demo. A view can use controls alone or mix them with presets.
 - **Sign-in with a bearer token.** You pass the token to the component. The panel sends it to the backend with every call as `Authorization: Bearer <token>`. When the token changes, the panel reconnects with the new one at once.
 - **Optional context from the web app.** Tell the backend which item or route the operator is viewing using your own Protobuf message. See [Send context from the web app](projects/data2ui/guides/getting-started.md#send-context-from-the-web-app).
-- **Optional controls.** Measurements and tickets use tables by default. The demo registers the [Syncfusion chart and grid](projects/data2ui/guides/getting-started.md#optional-chart-and-grid) separately.
+- **Preset display options.** Measurements and tickets use tables by default. The demo registers the [Syncfusion chart and grid](projects/data2ui/guides/getting-started.md#optional-chart-and-grid) separately.
 - **Error reporting.** Bind `(data2uiError)` to handle typed watch and save failures in your app or NgRx store.
 - **Two languages.** The texts of the package are available in English (the default) and German. You can also set your own.
 - **Control stays with the web app.** You decide on size, limits and design. If a section crashes, the other sections and the page keep running.
 - **Use without gRPC-Web.** `<data2ui-case-view>` shows data that you get in another way.
 
-This is the path of the data:
+The panel and the backend share a Protobuf contract.
 
 ```text
 Web UI (the web app with this package) <── gRPC-Web ──> backend <── assessment ── assistant
@@ -45,9 +77,17 @@ Web UI (the web app with this package) <── gRPC-Web ──> backend <── 
 
 To use the package in your web app, read [Getting started](projects/data2ui/guides/getting-started.md). To try the demo, read on.
 
+## Live sidebar
+
+Open `/samples/sidebar` to see one project with eight controls in a scrollable sidebar. Choose a stage or edit the notes, then choose **Send**. The project overview reflects the value confirmed by the backend. Collapse the sidebar with the button or Escape and reopen it with **Details**. The scroll position and any unsent changes stay in place.
+
+<img src="docs/images/sidebar.png" width="880" alt="Project overview beside a scrollable sidebar with a stage selector, due date, completion slider and team dropdown">
+
+The [example backend](backend/src/data2ui_backend/samples/sidebar.py) chooses the fields. The [Angular host](src/app/samples/sidebar.ts) provides the layout and the collapse button. The panel and the overview share one `WatchCase` stream.
+
 ## What it looks like
 
-**The assistant delivers data, the web app draws it.** The first page of the demo shows both sides. Change the data on the left, or tick a step on the right.
+The first page simulates the backend in the browser. Change `Switch` to `CheckBox` on the left or toggle the switch on the right and choose **Send**.
 
 <img src="docs/images/how-it-works.png" width="820" alt="The data from the backend as JSON on the left, and the sections drawn from it on the right">
 
@@ -104,7 +144,7 @@ Then open `http://localhost:8080`.
 | `npm run start`       | start only the demo                                                                              |
 | `npm run backend`     | start only the example backend                                                                   |
 | `npm test`            | run Vitest package tests and pytest backend tests                                                |
-| `npm run build`       | build the package and pack it as `dist/rhein-syncfusion-data2ui-0.3.0.tgz`                       |
+| `npm run build`       | build the package and pack it as `dist/rhein-syncfusion-data2ui-0.4.0.tgz`                       |
 | `npm run build:demo`  | build the package, then build the demo against the built package (`dist/demo`)                   |
 | `npm run test:demo`   | exercise the current production demo in headless Chromium after `npm run build:demo`             |
 | `npm run test:compat` | pack the library, install it in clean Angular 21 and 22 apps, and check the minimal installation |
@@ -115,7 +155,7 @@ Then open `http://localhost:8080`.
 
 Run `npx playwright install chromium` once or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to a local Chromium executable. Then run `npm run test:compat`. To check just one configuration, append `-- 21`, `-- 22` or `-- minimal`.
 
-Each configuration installs the tarball outside the repository with strict peer checks. Angular compiles the demo with the installed declarations and no source aliases. Both full configurations run the library tests and compile [an NgRx host](scripts/compat/ngrx.ts) against the installed library. The minimal app omits both optional Syncfusion modules and their registration. All three run the same live gRPC-Web checks in Chromium, including context, saves, permission errors and recovery. The test starts its own backend on a free port.
+Each configuration installs the same tarball from this branch outside the repository with strict peer checks. Angular compiles the demo with the installed declarations and no source aliases. Both full configurations run the library tests and compile [an NgRx host](scripts/compat/ngrx.ts) against the installed library. The minimal Angular 22 app omits all eight optional Syncfusion modules and their registrations. All three run the same live gRPC-Web checks in Chromium, including allowed controls, overrides in the full installs, context, saves, permission errors and recovery. The test starts its own backend on a free port.
 
 ### Upgrading the host app
 
@@ -130,14 +170,18 @@ The host dependency checks in `scripts/verify-package.mjs` run outside the libra
 
 ## What the demo shows
 
-| Page           | Address       | Content                                                                                                                                                                                                                   |
-| -------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "How it works" | `/`           | The data from the backend on the left, the result on the right. You change the data and see the effect. The path of the data is shown below. Needs no backend.                                                            |
-| "Samples"      | `/samples/…`  | Eight samples: "Put it into a div", "Pass the bearer token", "Send part and route context", "Control the size", "Limit rate and volume", "Contain crashes", "Change the design", "Without gRPC-Web". Each one runs on the page and shows its code below. |
-| "Data types"   | `/data-types` | Every data type with its data and how it is drawn. Needs no backend.                                                                                                                                                      |
-| "Guides"       | `/guides/…`   | The six guides from `projects/data2ui/guides`.                                                                                                                                                                            |
+| Page           | Address             | Content                                                                                                                                                        |
+| -------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "How it works" | `/`                 | The data from the backend on the left, the result on the right. You change the data and see the effect. The path of the data is shown below. Needs no backend. |
+| "Sidebar"      | `/samples/sidebar`  | Scroll eight controls, save individual values, collapse the panel and reopen your draft.                                                                       |
+| "Controls"     | `/samples/controls` | Choose a live request, override or block it, and compare the incoming and outgoing data.                                                                       |
+| "Samples"      | `/samples/…`        | Working examples with source code for embedding, sign-in, context, size, limits, error recovery, design and local data.                                        |
+| "Data types"   | `/data-types`       | A sample control and all seven presets with their data. Runs locally.                                                                                          |
+| "Guides"       | `/guides/…`         | The guides from `projects/data2ui/guides`.                                                                                                                     |
 
 The demo sends the invented token `demo-token` (`src/app/app.config.ts`). In the sample "Pass the bearer token" you switch between several tokens.
+
+Open `/samples/controls`, select **DatePicker** and choose **Use Calendar instead**. Pick another day and choose **Send**. The page shows the exact input and checks the saved value against the live stream.
 
 Open `/samples/context`, choose a part and apply the context. Each part has its own checklist. Tick a step to compare the request and the backend receipt for both `WatchCase` and `SubmitInput`. Expand **Protobuf payload** for the type URL and bytes. Select **Use current route** and then **Open details** to send the new Angular path automatically.
 
@@ -154,31 +198,32 @@ Open `/samples/context`, choose a part and apply the context. Each part has its 
 
 - `projects/data2ui/src/gen` and `backend/src/rhein` are generated from the contract. Never change them by hand. `npm run proto` regenerates them.
 - `demo/proto` defines the sample's own context. The same command regenerates `src/app/samples/gen` and `backend/src/example`. These files stay out of the npm package.
-- `src/syncfusion.ts` and `src/syncfusion.css` set the Syncfusion culture (`en-GB`) and theme for the demo. The package ships neither.
+- `src/syncfusion.ts`, `src/syncfusion.css` and `src/control-theme.css` set the Syncfusion culture (`en-GB`) and theme for the demo. The package ships neither.
 
 ## The package
 
-`npm run build` builds the package into `dist/data2ui` and packs it as `dist/rhein-syncfusion-data2ui-0.3.0.tgz`. Install this file in your web app:
+`npm run build` builds the package into `dist/data2ui` and packs it as `dist/rhein-syncfusion-data2ui-0.4.0.tgz`. Install the file in your web app with npm.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.3.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.4.0.tgz
 ```
 
-- The package is called `@rhein/syncfusion-data2ui` and has version 0.3.0.
+- The package is called `@rhein/syncfusion-data2ui` and has version 0.4.0.
 - The build also puts the contract (`proto/`) and the guides (`guides/`) into the package.
 - The package ships its own texts for the operator. It ships no Syncfusion theme, no Syncfusion culture and no license key. Those of the web app apply.
 - `npm run build:demo` links `dist/data2ui` to `node_modules/@rhein/syncfusion-data2ui`. The demo is then built from the built package, not from the source code.
 
-The overview for web apps is in [projects/data2ui/README.md](projects/data2ui/README.md). That file is also part of the package. The guides:
+The overview for web apps is in [projects/data2ui/README.md](projects/data2ui/README.md). The installed package includes these guides.
 
-| Guide                                                         | Content                                                      |
-| ------------------------------------------------------------- | ------------------------------------------------------------ |
-| [Getting started](projects/data2ui/guides/getting-started.md) | from the tarball to a running panel                          |
-| [Controlling the size](projects/data2ui/guides/size.md)       | who may change the size of the panel                         |
-| [Limits and crashes](projects/data2ui/guides/limits.md)       | limits for rate and volume, and what happens in a crash      |
-| [Changing the design](projects/data2ui/guides/design.md)      | theme, CSS, titles, order and your own components            |
-| [Building the backend](projects/data2ui/guides/backend.md)    | what a backend must do to fulfill the contract               |
-| [Adding a data type](projects/data2ui/guides/data-types.md)   | a new data type in the contract, the package and the backend |
+| Guide                                                         | Content                                                         |
+| ------------------------------------------------------------- | --------------------------------------------------------------- |
+| [Getting started](projects/data2ui/guides/getting-started.md) | from the tarball to a running panel                             |
+| [Requesting controls](projects/data2ui/guides/controls.md)    | component names, data formats, local overrides and saved values |
+| [Controlling the size](projects/data2ui/guides/size.md)       | who may change the size of the panel                            |
+| [Limits and crashes](projects/data2ui/guides/limits.md)       | limits for rate and volume, and what happens in a crash         |
+| [Changing the design](projects/data2ui/guides/design.md)      | theme, CSS, titles, order and your own components               |
+| [Building the backend](projects/data2ui/guides/backend.md)    | what a backend must do to fulfill the contract                  |
+| [Adding a data type](projects/data2ui/guides/data-types.md)   | a new data type in the contract, the package and the backend    |
 
 ## Versions and license key
 
@@ -187,7 +232,7 @@ The overview for web apps is in [projects/data2ui/README.md](projects/data2ui/RE
 | Node.js                                | 24                                           |
 | Angular                                | 22.3.3. Compatibility tests also use 21.2.5. |
 | Syncfusion EJ2                         | 32.2                                         |
-| TypeScript                             | 6.0.2 on Angular 22 and 5.9.3 on Angular 21  |
+| TypeScript                             | 6.0.2 on Angular 22 and 5.9.3 on Angular 21   |
 | `ngx-grpc`                             | 3.1.2                                        |
 | Python                                 | 3.12 or later. The container uses 3.13.      |
 | `connectrpc`, `protobuf-py`, `uvicorn` | 0.13, 0.7, 0.56                              |

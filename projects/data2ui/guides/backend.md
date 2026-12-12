@@ -20,9 +20,15 @@ Your backend does not have to be written in Python. Any language with an impleme
 | Call                              | Type                    | Purpose                                                                    |
 | --------------------------------- | ----------------------- | -------------------------------------------------------------------------- |
 | `WatchCase(WatchCaseRequest)`     | stream from the backend | Delivers everything the assistant shows the signed-in person about a case. |
-| `SubmitInput(SubmitInputRequest)` | one response            | Saves an input of the operator: a tick in `NextSteps` or a rating.         |
+| `SubmitInput(SubmitInputRequest)` | one response            | Saves a control value, a checklist change or a rating.                     |
 
 Both calls are under the path `/rhein.data2ui.v1.Data2UiService/`.
+
+## Sending a component with data
+
+Send a [control request](controls.md#request-a-date-picker) in `CaseView.sections`. Agree on the allowed component names and value types with the Angular app. Each section contains a stable ID, the component name, a label and one typed value. The app may replace the requested component with a compatible one or decline it. The other sections remain usable.
+
+For editable controls, validate `SubmitInputRequest.control` against the stored section. Check the identity and access rights first, then the original name, edit permission, data type, bounds and option IDs. An input cannot redefine the options. Reject an outdated section or changed component with `FAILED_PRECONDITION` and a malformed value with `INVALID_ARGUMENT`. Check [the save example](controls.md#save-a-value) for the exact message.
 
 ## Reading context
 
@@ -48,8 +54,8 @@ Check your backend against this list. It summarizes the comments in the proto fi
 6. **Feedback per person.** `Feedback` is the only section that differs from person to person. Each person gets only their own rating.
 7. **Respond only after saving.** `SubmitInput` responds once the input is saved. The response is empty. Everyone who has the case open gets the new state through `WatchCase`.
 8. **Twice acts like once.** After 10 seconds without a response, the web UI gives up. The operator can then send the same input again. If a step is already in the requested state, nothing changes, not even who completed it. A `FeedbackInput` replaces the previous rating of this person.
-9. **Data, not layout.** Texts are plain text and never appear as HTML. Times are absolute (UTC). The web UI shows them in the time zone of the operator. The frontend determines the order of the data types. Several sections of the same data type stay in your order.
-10. **Keep to the size limits.** A message has at most 4 MiB, an ID at most 100 characters. The web UI rejects larger messages. It then says "The assistant sent more data than allowed. Trying again." and tries again after about 15 seconds. It shows at most 20 sections, 200 entries per list and 5000 characters per text, unless the web app sets other values. The web UI cuts off the rest: the oldest entries for measurements and in the history, the last ones everywhere else. [Limits and crashes](limits.md) has more on this.
+9. **Plain text and typed data.** The web app owns rendering. Timestamps are absolute (UTC) and display in the operator’s time zone. Calendar inputs carry local dates and times. The frontend determines the order of the data types. Several sections of the same data type stay in your order.
+10. **Keep to the size limits.** A message has at most 4 MiB, an ID at most 100 characters. The web UI rejects larger messages. It then says "The assistant sent more data than allowed. Trying again." and tries again after about 15 seconds. It shows at most 20 sections, 200 entries per list and 5000 characters per text, unless the web app sets other values. The web UI cuts off the rest: the oldest entries for measurements and in the history, the last ones in other presets. An oversized control is rejected as a whole so its value and options stay intact. [Limits and crashes](limits.md) has more on this.
 11. **Protect yourself.** The limits of the web UI protect only the browser. Your backend limits calls and open streams itself. Above its limits, it answers with `RESOURCE_EXHAUSTED`.
 12. **Size is only a request.** `CaseView.size` is usually empty. If you set it, always send `name` and pixels together: the backend does not know what the web app allows. You agree on the names with the web app. A name that the web app does not know has no effect. The pixels are between 200 and 4000. 0 means: fill the surrounding element in this direction. A size request takes effect when it changes. Repeating it in every state does no harm. The web UI accepts at most six changes per minute, unless the web app sets another value. In between, the web UI remembers the newest size request. [Controlling the size](size.md) describes what the web app does with it.
 13. **Only extend the contract.** New fields and new data types are possible at any time. Older web UIs skip them. Field numbers and types of existing fields never change. If that is not enough, a package `v2` is created. [Adding a data type](data-types.md) describes how a data type is added.
@@ -79,7 +85,7 @@ For `SubmitInput`, the web UI repeats nothing by itself. The operator reads a me
 | Code                  | When you send it                                                                                     | What the operator reads                  |
 | --------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | `INVALID_ARGUMENT`    | The input is missing or outside the allowed range: `stars` 1 to 5, `comment` at most 500 characters. | "Not saved. Please try again."           |
-| `FAILED_PRECONDITION` | The section or step no longer exists. There is a newer assessment by now.                            | "Not saved. Please try again."           |
+| `FAILED_PRECONDITION` | The section, requested component or step has changed.                                                | "Not saved. Please try again."           |
 | `RESOURCE_EXHAUSTED`  | The person sends too many inputs.                                                                    | "Too many inputs. Please wait a moment." |
 | any other code        | Also: no response after 10 seconds.                                                                  | "Not saved. Please try again."           |
 

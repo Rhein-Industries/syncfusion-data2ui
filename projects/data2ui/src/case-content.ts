@@ -46,7 +46,7 @@ import { TimePipe } from './time-pipe';
       @for (section of sections(); track section.id) {
         <section class="e-card d2-section" [attr.data-kind]="section.content.case">
           <div class="d2-title" role="heading" [attr.aria-level]="design.headingLevel ?? 3">
-            {{ title(section.content.case) }}
+            {{ title(section) }}
           </div>
           <ng-template [d2ErrorBoundary]="brokenSection">
             <ng-container
@@ -144,10 +144,15 @@ export class CaseContent {
     });
   }
 
-  protected title(kind: Kind | undefined): string {
-    return this.design.titles?.[kind!] ?? this.texts.titles[kind!];
+  protected title({ content }: Section): string {
+    const label =
+      content.case === 'control' && content.value.label.trim()
+        ? content.value.label.slice(0, this.limits.characters)
+        : this.texts.titles[content.case!];
+    return this.design.titles?.[content.case!] ?? label;
   }
   protected component(kind: Kind | undefined): Type<unknown> {
+    if (kind === 'control') return COMPONENTS.control;
     return this.design.components?.[kind!] ?? COMPONENTS[kind!];
   }
 }

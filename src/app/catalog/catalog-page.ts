@@ -1,5 +1,6 @@
 import { JsonPipe } from '@angular/common';
 import { Component, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { toJson } from '@bufbuild/protobuf';
 import {
   type CaseView,
@@ -21,12 +22,13 @@ interface Entry {
 /** Overview for developers: every data type with its data. Runs without a backend. */
 @Component({
   selector: 'app-catalog-page',
-  imports: [Data2uiCaseView, JsonPipe],
+  imports: [Data2uiCaseView, JsonPipe, RouterLink],
   providers: [demoRenderers],
   template: `
     <h1>Data types</h1>
     <p>
-      On the left, the data from the backend. On the right, how the web app shows it.
+      A control request names a component and carries its data. The seven presets below are also available.
+      <a routerLink="/samples/controls">Explore the full control catalog</a>.
       <label><input type="checkbox" [checked]="failing()" (change)="failing.set(!failing())" /> Make saving fail</label>
     </p>
     @for (entry of entries; track entry.kind) {
@@ -45,10 +47,13 @@ interface Entry {
 export class CatalogPage {
   protected readonly failing = signal(false);
   protected readonly last = signal<OperatorInput | null>(null);
-  protected readonly entries: Entry[] = (Object.keys(EXAMPLES) as Kind[]).map((kind) => {
-    const view = exampleView(kind);
-    return { kind, view, json: toJson(SectionSchema, view.sections[0]) };
-  });
+  private readonly kinds = Object.keys(EXAMPLES) as Kind[];
+  protected readonly entries: Entry[] = this.kinds
+    .sort((a, b) => Number(b === 'control') - Number(a === 'control'))
+    .map((kind) => {
+      const view = exampleView(kind);
+      return { kind, view, json: toJson(SectionSchema, view.sections[0]) };
+    });
 
   protected readonly send: SendInput = async (_sectionId, input) => {
     await new Promise((resolve) => setTimeout(resolve, 300));

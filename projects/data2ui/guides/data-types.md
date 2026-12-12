@@ -1,6 +1,6 @@
 # Adding a data type
 
-This guide shows how to add a new data type for the assistant. At the end, the contract, the package, the example backend and the demo know the new type.
+To display another Syncfusion widget, first check [Requesting controls](controls.md). Any number of component names can share a `ControlData` variant such as `date` or `selectedId`. You can register a local renderer for these shapes in your app. This guide covers adding an entirely new preset message to the contract.
 
 The guide applies to work in this repository. The installed package alone is not enough, because the type belongs in the contract. If you only want to show an existing type differently, your own component in the web app is enough: [Changing the design](design.md).
 
@@ -17,22 +17,23 @@ Each type is a message in the proto file and a field in the `oneof content` of `
 | `history`      | `history = 7`              | "History"           | List with times                                    | `history.ts`        |
 | `tickets`      | `tickets = 6`              | "Tickets"           | Table or optional Syncfusion Grid                  | `tickets.ts`        |
 | `feedback`     | `feedback = 8`             | "Was this helpful?" | Syncfusion Rating and TextArea, accepts inputs     | `feedback.ts`       |
+| `control`      | `control = 9`              | The supplied label  | Any registered control with compatible data        | `control.ts`        |
 
-The optional renderers live in `projects/data2ui/charts` and `projects/data2ui/grids`. See [Optional chart and grid](getting-started.md#optional-chart-and-grid).
+The optional preset renderers live in `projects/data2ui/charts` and `projects/data2ui/grids`. See [Optional chart and grid](getting-started.md#optional-chart-and-grid).
 
-The rows are in the order of `ENGLISH.titles` in `texts.ts`. `KINDS` in `kinds.ts` takes its order from there. The sections appear in this order on screen too, unless the web app sets another one with `design.sections`. `briefing` and `nextSteps` are the core. The other five are suggestions.
+The rows are in the order of `ENGLISH.titles` in `texts.ts`. `KINDS` in `kinds.ts` takes its order from there. The sections appear in this order on screen too, unless the web app sets another one with `design.sections`. All seven presets are optional. A view can consist entirely of controls.
 
 ## Steps
 
 Where no full path is given, the file is under `projects/data2ui/src/`.
 
-1. Write the message in `proto/rhein/data2ui/v1/data2ui.proto`. Add it to `Section.content` with the next free field number. The table above shows the numbers in use. 9 is free.
+1. Write the message in `proto/rhein/data2ui/v1/data2ui.proto`. Add it to `Section.content` with the next free field number. The table above shows the numbers in use. 10 is free.
 2. Run `npm run proto`. The command checks the proto file with `buf lint` and regenerates the code for both sides: `gen/` for the package and `backend/src/rhein/` for the backend. It needs uv. Never change the generated files by hand.
 3. Add the title in `texts.ts`, in `ENGLISH.titles` and in `GERMAN.titles`. The position in `ENGLISH.titles` is the position on screen.
 4. Write the component in `sections/`. Add it to `COMPONENTS` in `registry.ts`.
 5. Add an example to `EXAMPLES` in `examples.ts`. The demo page `/data-types` then shows it automatically.
 6. If the entries are ordered by time, add the type to `CHRONOLOGICAL` in `kinds.ts`.
-7. Let the example backend deliver the type, in `backend/src/data2ui_backend/demo.py`. DEMO-2001 shows all types. In DEMO-2003, every text contains HTML, and it must appear literally. Add the type to DEMO-2001. If the backend delivers texts for it, add it to DEMO-2003 as well.
+7. Let the example backend deliver the type, in `backend/src/data2ui_backend/demo.py`. DEMO-2001 shows all presets. The individual named requests live in `samples/controls.py`. In DEMO-2003, every text contains HTML, and it must appear literally. Add the type to DEMO-2001. If the backend delivers texts for it, add it to DEMO-2003 as well.
 8. Run `npm test`. Look at the type with `npm run dev`: on the page `/data-types` and in the sample `/samples/panel`.
 9. Add the type to the table above. Also add it to `sections` and `titles` in [Changing the design](design.md).
 
@@ -66,7 +67,7 @@ message Contacts {
 }
 ```
 
-In `Section.content`, you add the line `Contacts contacts = 9;`. The component is in `sections/contacts.ts`:
+In `Section.content`, you add the line `Contacts contacts = 10;`. The component is in `sections/contacts.ts`:
 
 ```ts
 import { Component } from '@angular/core';
@@ -94,11 +95,11 @@ The component gets `sectionId()` and `data()`, already typed. `case-content.ts` 
 
 The other entries:
 
-| Where                               | Entry                                                                                                              |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `texts.ts`, in `ENGLISH.titles`     | `contacts: 'Contacts',`                                                                                            |
-| `texts.ts`, in `GERMAN.titles`      | `contacts: '…',` with the German title                                                                             |
-| `registry.ts`, in `COMPONENTS`      | `contacts: ContactsSection,`                                                                                       |
+| Where                               | Entry                                                                                                          |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `texts.ts`, in `ENGLISH.titles`     | `contacts: 'Contacts',`                                                                                        |
+| `texts.ts`, in `GERMAN.titles`      | `contacts: '…',` with the German title                                                                         |
+| `registry.ts`, in `COMPONENTS`      | `contacts: ContactsSection,`                                                                                   |
 | `examples.ts`, in `EXAMPLES`        | `contacts: { contacts: [{ name: 'Demo contact', role: 'Reviewer', phone: '000 000 00 00' }] },`                |
 | `demo.py`, in the call to `view(…)` | `contacts=Contacts(contacts=[Contacts.Contact(name="Demo contact", role="Reviewer", phone="000 000 00 00")]),` |
 
@@ -108,7 +109,7 @@ For this, `registry.ts` imports `ContactsSection` from `'./sections/contacts'`. 
 
 The header of the proto file states the rules of the contract. For a new type, this means:
 
-- **The name describes the content.** The type is named after its content, such as `Contacts`, never after a UI element. It contains nothing about layout, colors or components.
+- **Name a preset after its content.** For example, use `Contacts` for a list of contacts. Use `Section.control` when the backend wants to request a component by name.
 - **Texts never appear as HTML.** Some of them come from an LLM. Output them with `{{ … }}`. Never use `[innerHTML]`. If a Syncfusion property inserts its text as HTML, give it `asHtml(text)` from `section.ts`.
 - **The component's own texts are in `texts.ts`.** If the component shows words that do not come from the backend, add them to `Data2uiTexts`, `ENGLISH` and `GERMAN`. Read them with `injectTexts()` from `config.ts`, as `sections/tickets.ts` does. This way the web app can change them.
 - **IDs are called `id` or end in `_id`.** The package recognizes them by the field name and never shortens them. The web UI never shows them. So never give such a name to a field that the operator should read. An ID has at most 100 characters.

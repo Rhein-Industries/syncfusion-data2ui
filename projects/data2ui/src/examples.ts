@@ -53,6 +53,12 @@ export const EXAMPLES: { [K in Kind]: Extract<Content, { case: K }>['value'] } =
     ],
   },
   feedback: {},
+  control: {
+    component: 'Switch',
+    label: 'Send reminders',
+    editable: true,
+    data: { value: { case: 'checked', value: false } },
+  },
 };
 
 /** A view with only this data type. */

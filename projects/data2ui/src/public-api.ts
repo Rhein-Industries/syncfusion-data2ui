@@ -1,7 +1,8 @@
-// The panel, standalone view and shared types. Optional controls live in /charts and /grids.
+// The panel, standalone view and shared types. Each control family has its own entry point.
 export { Data2uiCasePanel } from './case-panel';
 export { Data2uiCaseView } from './case-view';
 export { createData2uiContext, type Data2uiContext } from './context';
+export * from './control-component';
 export type { Data2uiErrorEvent } from './rpc-errors';
 // Holds the inputs `sizes`, `locked` and `size` of both components.
 export { Data2uiFrame } from './frame';
@@ -13,6 +14,13 @@ export type { OperatorInput, SendInput } from './section';
 export {
   type CaseView,
   CaseViewSchema,
+  type Control,
+  ControlSchema,
+  type ControlData,
+  ControlDataSchema,
+  type ControlInput,
+  ControlInputSchema,
+  type ControlOption,
   Data2UiService,
   type Section,
   SectionSchema,

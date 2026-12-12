@@ -1,7 +1,7 @@
 {
   "name": "@rhein/syncfusion-data2ui",
-  "version": "0.3.0",
-  "description": "Shows the assistant's assessments in a web app, with Angular, Syncfusion and gRPC-Web",
+  "version": "0.4.0",
+  "description": "Render typed backend data with app-approved Syncfusion controls in Angular over gRPC-Web",
   "license": "UNLICENSED",
   "peerDependencies": {
     "@angular/common": "~21.2.5 || ^22.0.0",
@@ -11,29 +11,60 @@
     "@ngx-grpc/core": "3.1.2",
     "@ngx-grpc/grpc-web-client": "3.1.2",
     "@syncfusion/ej2-angular-buttons": "~32.2.7",
+    "@syncfusion/ej2-angular-calendars": "~32.2.7",
     "@syncfusion/ej2-angular-charts": "~32.2.7",
+    "@syncfusion/ej2-angular-dropdowns": "~32.2.7",
     "@syncfusion/ej2-angular-grids": "~32.2.7",
     "@syncfusion/ej2-angular-inputs": "~32.2.7",
+    "@syncfusion/ej2-angular-navigations": "~32.2.7",
     "@syncfusion/ej2-angular-notifications": "~32.2.3",
+    "@syncfusion/ej2-angular-popups": "~32.2.7",
+    "@syncfusion/ej2-angular-schedule": "~32.2.3",
+    "@syncfusion/ej2-angular-splitbuttons": "~32.2.7",
     "google-protobuf": "^3.21.4",
     "grpc-web": "^1.5.0",
     "rxjs": "^7.8.0"
   },
   "sideEffects": false,
   "peerDependenciesMeta": {
+    "@syncfusion/ej2-angular-calendars": {
+      "optional": true
+    },
     "@syncfusion/ej2-angular-charts": {
       "optional": true
     },
+    "@syncfusion/ej2-angular-dropdowns": {
+      "optional": true
+    },
     "@syncfusion/ej2-angular-grids": {
+      "optional": true
+    },
+    "@syncfusion/ej2-angular-navigations": {
+      "optional": true
+    },
+    "@syncfusion/ej2-angular-popups": {
+      "optional": true
+    },
+    "@syncfusion/ej2-angular-schedule": {
+      "optional": true
+    },
+    "@syncfusion/ej2-angular-splitbuttons": {
       "optional": true
     }
   },
   "exports": {
     ".": "./src/public-api.ts",
+    "./calendars": "./calendars/public-api.ts",
     "./charts": "./charts/public-api.ts",
     "./config": "./src/config.ts",
+    "./controls": "./controls/public-api.ts",
+    "./dropdowns": "./dropdowns/public-api.ts",
     "./examples": "./src/examples.ts",
     "./grids": "./grids/public-api.ts",
-    "./section": "./src/section.ts"
+    "./navigation": "./navigation/public-api.ts",
+    "./popups": "./popups/public-api.ts",
+    "./schedule": "./schedule/public-api.ts",
+    "./section": "./src/section.ts",
+    "./splitbuttons": "./splitbuttons/public-api.ts"
   }
 }

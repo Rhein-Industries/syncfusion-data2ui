@@ -1,7 +1,7 @@
 import { DestroyRef, type Signal, effect, inject, signal } from '@angular/core';
 import { type DescField, type DescMessage, ScalarType } from '@bufbuild/protobuf';
 import { DATA2UI_CONFIG, type Data2uiLimits, resolveLimits } from './config';
-import { FeedbackSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
+import { ControlSchema, FeedbackSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
 
 export const injectLimits = (): Data2uiLimits => resolveLimits(inject(DATA2UI_CONFIG).limits);
 
@@ -101,7 +101,8 @@ function shortenField(field: DescField, value: unknown, cut: Cut, keepNewest: bo
     case 'scalar':
       return isText(field) ? cutText(value as string, cut.characters) : value;
     case 'message':
-      return field.message.typeName.startsWith('google.protobuf.')
+      // ControlSection checks the complete value and options before loading a renderer.
+      return field.message === ControlSchema || field.message.typeName.startsWith('google.protobuf.')
         ? value
         : shorten(field.message, value as object, cut, keepNewest);
     case 'list': {

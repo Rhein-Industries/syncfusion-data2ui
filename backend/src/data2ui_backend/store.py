@@ -13,7 +13,16 @@ from copy import copy, deepcopy
 from protobuf import Oneof
 from protobuf.wkt import Timestamp
 
-from rhein.data2ui.v1.data2ui_pb import CaseView, Feedback, NextSteps, Section
+from rhein.data2ui.v1.data2ui_pb import (
+    CaseView,
+    Control,
+    ControlInput,
+    Feedback,
+    NextSteps,
+    Section,
+)
+
+from .control_validation import valid_edit
 
 MAX_COMMENT = 500
 
@@ -121,6 +130,17 @@ class CaseStore:
             step.done = done
             step.done_by = person if done else ""
             step.done_at = Timestamp.now() if done else None
+
+        self.update(case_id, change)
+
+    def set_control(self, case_id: str, section_id: str, edit: ControlInput) -> None:
+        def change(view: CaseView) -> None:
+            field = _content(view, section_id, Control)
+            if field.component != edit.component:
+                raise InputRejectedError("The requested component has changed")
+            if not edit.has_field("data") or not valid_edit(field, edit.data):
+                raise InvalidInputError("Invalid value for this control")
+            field.data = deepcopy(edit.data)
 
         self.update(case_id, change)
 

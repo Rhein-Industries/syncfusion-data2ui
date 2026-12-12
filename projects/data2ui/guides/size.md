@@ -14,6 +14,12 @@ The frame around the panel behaves like an iframe.
 
 Give the surrounding element a height. Then you decide on the space, not the default value.
 
+## Collapsible sidebar
+
+The [sidebar demo](controls.md#combine-controls-in-a-sidebar) gives the panel a bounded height inside a grid. Use `minmax(0, 1fr)` for the scrolling row and `min-height: 0` on the wrapper. This lets the panel scroll while the header and toggle stay visible. Add `overscroll-behavior: contain` to keep scrolling inside the panel.
+
+Keep the panel mounted while collapsed so drafts, the connection and the scroll position survive. Set `inert` and `aria-hidden` on the content while it is hidden. Keep the toggle outside the hidden content, point `aria-controls` at the wrapper and bind `aria-expanded` to the open state. Return focus to the toggle when the user presses Escape. The app owns the sidebar and passes `locked` to the panel.
+
 ## Who may change the size
 
 Three parties can change the size: the web app (your code, through `size`), the operator (in the panel) and the assistant (with a size request from the backend). With `[sizes]` and `locked` you set what the operator and the assistant may do.
