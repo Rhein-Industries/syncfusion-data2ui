@@ -131,6 +131,28 @@ test('even completely unusable data does not affect the page', async () => {
   expect(page.textContent).toContain('The review queue has been above its limit');
 });
 
+test('a new case starts clean even when the previous case exhausted its display retries', async () => {
+  const { host, page, settle } = await start();
+  const content = page.querySelector('d2-case-content');
+  expect(content).not.toBeNull();
+  host.view.set(views('briefing'));
+  await settle();
+  expect(page.querySelector('d2-case-content')).toBe(content);
+
+  for (let i = 0; i < 5; i++) {
+    host.view.set({ ...views('briefing'), sections: [null] } as unknown as CaseView);
+    await settle();
+  }
+  host.view.set(views('facts'));
+  await settle();
+  expect(page.textContent).toContain('The assistant cannot be shown right now.');
+
+  host.view.set({ ...views('facts'), caseId: 'B' });
+  await settle();
+  expect(page.textContent).toContain('Queue A');
+  expect(page.querySelector('d2-broken')).toBeNull();
+});
+
 test('with the German texts, a broken section shows the German text', async () => {
   const { host, page, settle } = await start({ texts: GERMAN });
   host.view.set(damaged());

@@ -164,6 +164,7 @@ test('a new context replaces the assessment and applies to watches and operator 
   expect(client.streams[1].signal.aborted).toBe(true);
   expect(active.caseId).toBe('A');
   expect(active.context).toEqual(second);
+  expect(vi.mocked(console.warn).mock.calls.flat().join(' ')).not.toContain('NG0956');
   expect(page.textContent).not.toContain('The review queue has been above its limit');
 
   active.push(create(CaseViewSchema, { ...exampleView('nextSteps'), caseId: 'A' }));

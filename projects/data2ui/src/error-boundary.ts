@@ -5,6 +5,8 @@ import {
   type DoCheck,
   type EmbeddedViewRef,
   ErrorHandler,
+  type OnChanges,
+  type SimpleChanges,
   TemplateRef,
   ViewContainerRef,
   afterEveryRender,
@@ -16,8 +18,11 @@ type Fallback = { $implicit: () => void };
 
 /** Checks an embedded view locally so a rendering failure cannot interrupt the rest of the page. */
 @Directive({ selector: 'ng-template[d2ErrorBoundary]' })
-export class Data2uiErrorBoundary implements DoCheck {
+export class Data2uiErrorBoundary implements OnChanges, DoCheck {
   readonly fallback = input.required<TemplateRef<Fallback> | null>({ alias: 'd2ErrorBoundary' });
+
+  /** A new selection needs a fresh connection and a fresh fallback, even after a rendering failure. */
+  readonly d2ResetOn = input<unknown>();
 
   private readonly template = inject(TemplateRef<unknown>);
   private readonly container = inject(ViewContainerRef);
@@ -36,6 +41,17 @@ export class Data2uiErrorBoundary implements DoCheck {
         this.checked = false;
       },
     });
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const key = changes['d2ResetOn'];
+    if (key && !key.firstChange) this.clear();
+  }
+
+  private clear(): void {
+    this.container.clear();
+    this.view = undefined;
+    this.failed = false;
   }
 
   ngDoCheck(): void {
@@ -65,10 +81,10 @@ export class Data2uiErrorBoundary implements DoCheck {
   private readonly retry = (): void => {
     // A new state can request a retry from an effect in the fallback view. Let that view finish
     // its current check before removing it.
+    const key = this.d2ResetOn();
     queueMicrotask(() => {
-      if (!this.failed || this.destroyRef.destroyed) return;
-      this.failed = false;
-      this.container.clear();
+      if (!this.failed || this.destroyRef.destroyed || this.d2ResetOn() !== key) return;
+      this.clear();
       this.changeDetector.markForCheck();
     });
   };
