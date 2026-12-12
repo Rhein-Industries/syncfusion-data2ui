@@ -12,7 +12,7 @@ export class TimePipe implements PipeTransform {
     minute: '2-digit',
   });
 
-  transform(timestamp: Timestamp | undefined): string {
-    return timestamp ? this.format.format(timestampDate(timestamp)) : '';
+  transform(timestamp: Timestamp | Date | null | undefined): string {
+    return timestamp ? this.format.format(timestamp instanceof Date ? timestamp : timestampDate(timestamp)) : '';
   }
 }

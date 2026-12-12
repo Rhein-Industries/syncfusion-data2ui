@@ -16,7 +16,7 @@ import { TimePipe } from '../time-pipe';
           <!-- CheckBox inserts the label as HTML, hence asHtml. -->
           <ejs-checkbox
             #box
-            [label]="asHtml(step.text)"
+            [label]="checkboxLabel(step.text)"
             [checked]="chosen().get(step.id) ?? step.done"
             [disabled]="sending().has(step.id)"
             (change)="toggle(step.id, $event.checked, box)"
@@ -34,7 +34,6 @@ import { TimePipe } from '../time-pipe';
 })
 export class NextStepsSection extends SectionComponent<NextSteps> {
   private readonly send = inject(SEND_INPUT);
-  protected readonly asHtml = asHtml;
   /** New data shows what really applies. An old error message no longer fits then. */
   protected readonly failure = linkedSignal<NextSteps, string | null>({ source: this.data, computation: () => null });
   protected readonly sending = signal<ReadonlySet<string>>(new Set());
@@ -59,6 +58,10 @@ export class NextStepsSection extends SectionComponent<NextSteps> {
       run();
     }, this.settle);
     this.timers.add(timer);
+  }
+
+  protected checkboxLabel(text: string): string {
+    return asHtml(text);
   }
 
   protected async toggle(stepId: string, done: boolean | undefined, box: CheckBoxComponent): Promise<void> {

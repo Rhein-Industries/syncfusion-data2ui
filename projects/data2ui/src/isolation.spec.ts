@@ -415,3 +415,16 @@ test('a display limit preserves the full comment when resubmitting feedback', as
   await settle();
   expect(received[0]).toMatchObject({ case: 'feedback', value });
 });
+
+test('all ticket and measurement values stay readable without the optional renderers', async () => {
+  const { host, page, settle } = await start();
+  host.view.set(views('tickets', 'measurements'));
+  await settle();
+  const tables = page.querySelectorAll<HTMLTableElement>('table.d2-table');
+  expect(tables).toHaveLength(2);
+  expect(tables[0].textContent).toContain('Pending items');
+  expect(tables[0].querySelectorAll('tbody tr')).toHaveLength(6);
+  expect(tables[1].textContent).toContain('Queue review requested');
+  expect(tables[1].textContent).toContain('Open');
+  expect(handleError).not.toHaveBeenCalled();
+});

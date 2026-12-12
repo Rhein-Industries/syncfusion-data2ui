@@ -10,6 +10,7 @@ import {
   SubmitInputRequestSchema,
 } from '@rhein/syncfusion-data2ui';
 import { DataPath } from './data-path';
+import { demoRenderers } from '../shared/renderers';
 
 const START = `{
   "caseId": "EXAMPLE",
@@ -38,6 +39,7 @@ const parse = (json: string) => fromJsonString(CaseViewSchema, json, { ignoreUnk
 @Component({
   selector: 'app-explainer-page',
   imports: [Data2uiCaseView, DataPath, RouterLink],
+  providers: [demoRenderers],
   template: `
     <h1>The assistant delivers data, the web app draws it</h1>
     <p class="lead">

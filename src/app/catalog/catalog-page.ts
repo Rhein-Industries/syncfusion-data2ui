@@ -10,6 +10,7 @@ import {
   type SendInput,
 } from '@rhein/syncfusion-data2ui';
 import { EXAMPLES, exampleView } from '@rhein/syncfusion-data2ui/examples';
+import { demoRenderers } from '../shared/renderers';
 
 interface Entry {
   kind: Kind;
@@ -21,6 +22,7 @@ interface Entry {
 @Component({
   selector: 'app-catalog-page',
   imports: [Data2uiCaseView, JsonPipe],
+  providers: [demoRenderers],
   template: `
     <h1>Data types</h1>
     <p>

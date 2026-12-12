@@ -7,6 +7,8 @@
     // change takes effect at once.
     "paths": {
       "@rhein/syncfusion-data2ui": ["./projects/data2ui/src/public-api.ts"],
+      "@rhein/syncfusion-data2ui/charts": ["./projects/data2ui/charts/public-api.ts"],
+      "@rhein/syncfusion-data2ui/grids": ["./projects/data2ui/grids/public-api.ts"],
       "@rhein/syncfusion-data2ui/*": ["./projects/data2ui/src/*.ts"]
     },
     "strict": true,
@@ -26,6 +28,7 @@
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
     "strictInjectionParameters": true,
+    "strictTemplates": true,
     "strictInputAccessModifiers": true
   },
   "files": [],

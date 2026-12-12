@@ -10,6 +10,7 @@ import { OwnDataSample } from './own-data';
 import { PanelSample } from './panel';
 import { SizeSample } from './size';
 import { TokenSample } from './token';
+import { demoRenderers } from '../shared/renderers';
 
 interface Sample {
   id: string;
@@ -100,6 +101,7 @@ const SAMPLES: Sample[] = [
 @Component({
   selector: 'app-samples-page',
   imports: [Code, NgComponentOutlet, RouterLink, RouterLinkActive],
+  providers: [demoRenderers],
   template: `
     <div class="with-menu">
       <nav class="menu" aria-label="Samples">

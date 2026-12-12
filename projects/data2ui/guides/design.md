@@ -4,9 +4,9 @@ This guide shows how to adapt the look of the panel to your web app. It starts w
 
 ## What applies by default
 
-Your Syncfusion theme applies inside the panel without any work on your side. The package brings no theme of its own and uses ordinary Syncfusion components: a Card for each section, plus CheckBox, Grid, Badge, Rating, TextArea, Button, Message and Skeleton. Their colors, fonts and radii come from your theme. Texts that Syncfusion creates itself follow your language setting for Syncfusion. [Getting started](getting-started.md) lists the styles that your theme must contain.
+Your Syncfusion theme applies inside the panel without any work on your side. The package brings no theme of its own and uses ordinary Syncfusion components: a Card for each section, plus CheckBox, Badge, Rating, TextArea, Button, Message and Skeleton. Their colors, fonts and radii come from your theme. Texts that Syncfusion creates itself follow your language setting for Syncfusion. [Getting started](getting-started.md) lists the styles that your theme must contain.
 
-Briefing, facts and history are HTML without Syncfusion. They inherit the font and color of the Card. The exception is the chart: only its labels take the font and text color of the place where it stands. You set everything else as described under "Chart".
+Briefing, facts and history are HTML. Measurements and tickets use HTML tables unless you enable the [optional chart or grid](getting-started.md#optional-chart-and-grid). They inherit the font and color of the Card. The exception is the chart: only its labels take the font and text color of the place where it stands. You set everything else as described under "Chart".
 
 ## CSS variables
 
@@ -113,7 +113,7 @@ export const ownWords: Data2uiConfig = {
 
 ## Chart
 
-Syncfusion draws charts with the colors of a separate chart theme. Your CSS theme does not reach them. The package still takes two things from the place where the chart stands: the font and the text color (CSS `color`) of the axis labels. You set the line, the grid and the tooltip in `design.chart`.
+With `MeasurementsChartSection` enabled, Syncfusion draws charts with the colors of a separate chart theme. Your CSS theme does not reach them. The package still takes two things from the place where the chart stands: the font and the text color (CSS `color`) of the axis labels. You set the line, the grid and the tooltip in `design.chart`.
 
 `chart.theme` names a Syncfusion chart theme (type `ChartTheme`), such as `'Material3Dark'`, `'Fluent2'`, `'Bootstrap5'` or `'Tailwind3'`. The default is `'Material3'`. `chart.color` sets the color of the measurement line. By default it comes from the chart theme.
 
@@ -185,7 +185,7 @@ If a design should apply to one place only, put `provideData2ui` in the `provide
 
 ## What you cannot change
 
-- Which parts of a date appear. Times always show day, month, hour and minute. `locale` determines how they are written, for example "10/12, 12:40" with `en-GB`. The ticket table shows the date in the format `yMd` of your Syncfusion culture. The time axis of the chart shows the time as `HH:mm`.
+- Which parts of a date appear. Times always show day, month, hour and minute. `locale` determines how they are written, for example "10/12, 12:40" with `en-GB`. The optional ticket grid shows the date in the format `yMd` of your Syncfusion culture. The time axis of the chart shows the time as `HH:mm`.
 - The chart height of 200 px.
 - Title, component and position in the order apply per data type, not per section. Two sections of the same data type have the same title.
 - The design at runtime. The package reads `design`, `texts` and `locale` once, when Angular creates the place. Later changes have no effect. CSS and CSS variables, on the other hand, take effect at once.

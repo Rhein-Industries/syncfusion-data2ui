@@ -14,10 +14,17 @@
       "prefix": "data2ui",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
-            "project": "projects/data2ui/ng-package.json",
-            "tsConfig": "projects/data2ui/tsconfig.lib.json"
+            "tsConfig": "projects/data2ui/tsconfig.lib.json",
+            "outputPath": "dist/data2ui",
+            "assets": [
+              {
+                "glob": "*.md",
+                "input": "projects/data2ui/guides",
+                "output": "guides"
+              }
+            ]
           },
           "configurations": {
             "production": {},
@@ -30,7 +37,8 @@
           "options": {
             "tsConfig": "projects/data2ui/tsconfig.spec.json",
             "watch": false,
-            "runnerConfig": "projects/data2ui/vitest.config.mts"
+            "runnerConfig": "projects/data2ui/vitest.config.mts",
+            "polyfills": ["zone.js"]
           }
         }
       }

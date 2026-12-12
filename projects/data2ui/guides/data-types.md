@@ -8,15 +8,17 @@ The guide applies to work in this repository. The installed package alone is not
 
 Each type is a message in the proto file and a field in the `oneof content` of `Section`. In the frontend it is called `Kind`. Its name is the field name in camelCase.
 
-| `Kind`         | Field in `Section.content` | Title               | Shown as                                           | File in `sections/`                        |
-| -------------- | -------------------------- | ------------------- | -------------------------------------------------- | ------------------------------------------ |
-| `briefing`     | `briefing = 2`             | "Briefing"          | Text in paragraphs                                 | `briefing.ts`                              |
-| `nextSteps`    | `next_steps = 3`           | "Next steps"        | Checklist with Syncfusion CheckBox, accepts inputs | `next-steps.ts`                            |
-| `measurements` | `measurements = 5`         | "Measurements"      | Syncfusion Chart with a line for the limit         | `measurements.ts`, `measurements-chart.ts` |
-| `facts`        | `facts = 4`                | "Key facts"         | List of labels and values                          | `facts.ts`                                 |
-| `history`      | `history = 7`              | "History"           | List with times                                    | `history.ts`                               |
-| `tickets`      | `tickets = 6`              | "Tickets"           | Syncfusion Grid                                    | `tickets.ts`                               |
-| `feedback`     | `feedback = 8`             | "Was this helpful?" | Syncfusion Rating and TextArea, accepts inputs     | `feedback.ts`                              |
+| `Kind`         | Field in `Section.content` | Title               | Shown as                                           | File in `sections/` |
+| -------------- | -------------------------- | ------------------- | -------------------------------------------------- | ------------------- |
+| `briefing`     | `briefing = 2`             | "Briefing"          | Text in paragraphs                                 | `briefing.ts`       |
+| `nextSteps`    | `next_steps = 3`           | "Next steps"        | Checklist with Syncfusion CheckBox, accepts inputs | `next-steps.ts`     |
+| `measurements` | `measurements = 5`         | "Measurements"      | Table or optional Syncfusion Chart                 | `measurements.ts`   |
+| `facts`        | `facts = 4`                | "Key facts"         | List of labels and values                          | `facts.ts`          |
+| `history`      | `history = 7`              | "History"           | List with times                                    | `history.ts`        |
+| `tickets`      | `tickets = 6`              | "Tickets"           | Table or optional Syncfusion Grid                  | `tickets.ts`        |
+| `feedback`     | `feedback = 8`             | "Was this helpful?" | Syncfusion Rating and TextArea, accepts inputs     | `feedback.ts`       |
+
+The optional renderers live in `projects/data2ui/charts` and `projects/data2ui/grids`. See [Optional chart and grid](getting-started.md#optional-chart-and-grid).
 
 The rows are in the order of `ENGLISH.titles` in `texts.ts`. `KINDS` in `kinds.ts` takes its order from there. The sections appear in this order on screen too, unless the web app sets another one with `design.sections`. `briefing` and `nextSteps` are the core. The other five are suggestions.
 
@@ -122,17 +124,17 @@ If the type accepts inputs, add a message to `SubmitInputRequest.input`. The com
 
 The existing types avoid these cases. The file named in `sections/` shows how.
 
-| Pitfall                                                                                              | What you do                                                                    | Model                                 |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------- |
-| The CheckBox inserts `label` as HTML.                                                                | Give it `asHtml(text)`.                                                        | `next-steps.ts`                       |
-| The Timeline first treats every text as a CSS selector. An entry "body" would insert the whole page. | Do not use it. The history is an ordinary list.                                | `history.ts`                          |
-| A button with `ejs-button` applies `[disabled]` only at the next event.                              | Disable it with `[attr.disabled]`: `''` disables it, `null` enables it.        | `feedback.ts`                         |
-| `(input)` and `(change)` also deliver the browser event of the same name, without a value.           | Check the value for `undefined` and ignore the event.                          | `feedback.ts`, `next-steps.ts`        |
-| Syncfusion draws in its own timers. No error boundary catches an error there.                        | Pass on only checked data: valid numbers, times that exist, known enum values. | `measurements-chart.ts`, `tickets.ts` |
-| Rating and TextArea manage their value themselves during editing.                                    | Bind only the saved value to `[value]`. This way the cursor stays in place.    | `feedback.ts`                         |
-| The Chart only watches the size of the window, not the size of its element.                          | Watch the element with a `ResizeObserver` and call `refresh()`.                | `measurements-chart.ts`               |
-| The Chart hardly follows the CSS theme.                                                              | Read theme and color from `design.chart`.                                      | `measurements-chart.ts`               |
-| The Chart package is large.                                                                          | Load the component only when a case needs it.                                  | `measurements.ts`                     |
+| Pitfall                                                                                              | What you do                                                                    | Model                                         |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
+| The CheckBox inserts `label` as HTML.                                                                | Give it `asHtml(text)`.                                                        | `next-steps.ts`                               |
+| The Timeline first treats every text as a CSS selector. An entry "body" would insert the whole page. | Do not use it. The history is an ordinary list.                                | `history.ts`                                  |
+| A button with `ejs-button` applies `[disabled]` only at the next event.                              | Disable it with `[attr.disabled]`: `''` disables it, `null` enables it.        | `feedback.ts`                                 |
+| `(input)` and `(change)` also deliver the browser event of the same name, without a value.           | Check the value for `undefined` and ignore the event.                          | `feedback.ts`, `next-steps.ts`                |
+| Syncfusion draws in its own timers. No error boundary catches an error there.                        | Pass on only checked data: valid numbers, times that exist, known enum values. | `measurements-chart.ts`, `tickets-grid.ts`    |
+| Rating and TextArea manage their value themselves during editing.                                    | Bind only the saved value to `[value]`. This way the cursor stays in place.    | `feedback.ts`                                 |
+| The Chart only watches the size of the window, not the size of its element.                          | Watch the element with a `ResizeObserver` and call `refresh()`.                | `measurements-chart.ts`                       |
+| The Chart hardly follows the CSS theme.                                                              | Read theme and color from `design.chart`.                                      | `measurements-chart.ts`                       |
+| The Chart and Grid packages are large.                                                               | Load each component on demand.                                                 | `charts/public-api.ts`, `grids/public-api.ts` |
 
 If you need a Syncfusion package that is not there yet, the delivery changes. Add the package to `peerDependencies` in `projects/data2ui/package.json` and to `dependencies` in the `package.json` of the repository. Add its styles to `src/syncfusion.css` of the demo. The web app must add the package and the styles too: name both in [Getting started](getting-started.md).
 

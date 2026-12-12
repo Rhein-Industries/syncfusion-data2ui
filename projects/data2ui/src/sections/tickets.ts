@@ -1,6 +1,6 @@
 import { Component, computed } from '@angular/core';
 import { timestampDate } from '@bufbuild/protobuf/wkt';
-import { GridModule, SortService } from '@syncfusion/ej2-angular-grids';
+import { TimePipe } from '../time-pipe';
 import { type Data2uiTexts, injectTexts } from '../config';
 import { type Tickets, Tickets_Status as Status } from '../gen/rhein/data2ui/v1/data2ui_pb';
 import { SectionComponent } from '../section';
@@ -12,26 +12,45 @@ const STATUS = {
   [Status.CLOSED]: { text: 'closed', style: 'e-badge-success' },
 } as const satisfies Record<Status, { text: keyof Data2uiTexts['ticketStatuses']; style: string }>;
 
+export interface TicketRow {
+  number: string;
+  subject: string;
+  status: string;
+  style: string;
+  openedAt: Date | null;
+}
+
 @Component({
   selector: 'd2-tickets',
-  imports: [GridModule],
-  providers: [SortService],
-  template: `<ejs-grid [dataSource]="rows()" [allowSorting]="true" [allowSelection]="false" [allowTextWrap]="true">
-    <e-columns>
-      <e-column field="number" [headerText]="texts.ticketNumber" width="90" />
-      <e-column field="subject" [headerText]="texts.ticketSubject" />
-      <e-column field="status" [headerText]="texts.ticketStatus" width="95">
-        <ng-template #template let-row>
-          <span class="e-badge" [class]="row.style">{{ row.status }}</span>
-        </ng-template>
-      </e-column>
-      <e-column field="openedAt" [headerText]="texts.ticketOpened" width="110" type="date" format="yMd" />
-    </e-columns>
-  </ejs-grid>`,
+  imports: [TimePipe],
+  template: `
+    <table class="d2-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ texts.ticketNumber }}</th>
+          <th scope="col">{{ texts.ticketSubject }}</th>
+          <th scope="col">{{ texts.ticketStatus }}</th>
+          <th scope="col">{{ texts.ticketOpened }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track $index) {
+          <tr>
+            <td>{{ row.number }}</td>
+            <td>{{ row.subject }}</td>
+            <td>
+              <span class="e-badge" [class]="row.style">{{ row.status }}</span>
+            </td>
+            <td>{{ row.openedAt | d2Time }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  `,
 })
 export class TicketsSection extends SectionComponent<Tickets> {
   protected readonly texts = injectTexts();
-  protected readonly rows = computed(() =>
+  protected readonly rows = computed<TicketRow[]>(() =>
     this.data().tickets.map(({ number, subject, status, openedAt }) => {
       // A newer status that this frontend does not know appears as "Unknown".
       const { text, style } = STATUS[status] ?? STATUS[Status.UNSPECIFIED];

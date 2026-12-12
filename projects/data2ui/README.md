@@ -4,14 +4,18 @@
 
 ## Install
 
-The package comes as the file `rhein-syncfusion-data2ui-0.2.0.tgz`.
+The package comes as the file `rhein-syncfusion-data2ui-0.3.0.tgz`.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.2.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.3.0.tgz
 ```
 
 - If your web app lacks a package listed under "Requirements", install it too.
 - You do not include a CSS file. The CSS of the package is inside its components.
+
+## Upgrading from 0.2
+
+Version 0.3 displays measurements and tickets in HTML tables by default. To keep the earlier chart or sortable grid, install and register the corresponding [optional control](guides/getting-started.md#optional-chart-and-grid). Each loads on demand. Existing panel inputs and the gRPC-Web contract still work.
 
 ## Shortest setup
 
@@ -119,16 +123,18 @@ After installation, the package is in `node_modules/@rhein/syncfusion-data2ui`. 
 | `README.md`                            | this overview                                                                                                                                                                                                                                                            |
 | `guides/`                              | six guides: [Getting started](guides/getting-started.md), [Controlling the size](guides/size.md), [Limits and crashes](guides/limits.md), [Changing the design](guides/design.md), [Building the backend](guides/backend.md), [Adding a data type](guides/data-types.md) |
 | `proto/rhein/data2ui/v1/data2ui.proto` | the contract between the web UI and the backend. Whoever builds the backend generates their code from this file.                                                                                                                                                         |
-| `fesm2022/`, `types/`                  | code and types of the four entry points                                                                                                                                                                                                                                  |
+| `fesm2022/`, `types/`                  | code and types of the six entry points                                                                                                                                                                                                                                  |
 
-The package provides four import paths. [Getting started](guides/getting-started.md) lists the usual imports for each path.
+The package provides six import paths. [Getting started](guides/getting-started.md) lists the usual imports for each path.
 
-| Import from                          | Contains                                                                                                                                                      | For                                        |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel` fetches the data itself over gRPC-Web. `Data2uiCaseView` shows data that you get in another way. Also types and schemas from the contract. | the page with the panel                    |
-| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `DEFAULT_LIMITS`, the texts `ENGLISH` and `GERMAN`, and the types of the settings.                                                           | settings, also on the start page           |
-| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, the errors `InputFailedError` and `TooManyInputsError`, and helpers                                                         | your own components for a data type        |
-| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                     | example data for each data type, for tests |
+| Import from                          | Contains                                                                                                                                                                          | For                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel` fetches the data itself over gRPC-Web. `Data2uiCaseView` shows data that you get in another way. Also `Data2uiErrorEvent`, context helpers and contract types. | the page with the panel                    |
+| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `DEFAULT_LIMITS`, the texts `ENGLISH` and `GERMAN`, and the types of the settings.                                                                              | settings, also on the start page           |
+| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, the errors `InputFailedError` and `TooManyInputsError`, and helpers                                                                             | your own components for a data type        |
+| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                                         | example data for each data type, for tests |
+| `@rhein/syncfusion-data2ui/charts`   | `MeasurementsChartSection`                                                                                                                                                        | optional Syncfusion measurement chart      |
+| `@rhein/syncfusion-data2ui/grids`    | `TicketsGridSection`                                                                                                                                                              | optional sortable Syncfusion ticket grid   |
 
 ## Requirements
 
@@ -137,7 +143,7 @@ The web app needs these packages. The package lists them as peer dependencies.
 | Package                                                           | Version                       |
 | ----------------------------------------------------------------- | ----------------------------- |
 | `@angular/core`, `@angular/common`                                | `~21.2.5 \|\| ^22.0.0`        |
-| `@syncfusion/ej2-angular-buttons`, `-charts`, `-grids`, `-inputs` | `~32.2.7`                     |
+| `@syncfusion/ej2-angular-buttons`, `-inputs`                      | `~32.2.7`                     |
 | `@syncfusion/ej2-angular-notifications`                           | `~32.2.3`                     |
 | `@bufbuild/protobuf`                                              | `^2.17.0`                     |
 | `@ngx-grpc/common`, `@ngx-grpc/core`, `@ngx-grpc/grpc-web-client` | `3.1.2`                       |
