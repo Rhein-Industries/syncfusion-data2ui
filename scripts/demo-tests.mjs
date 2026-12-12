@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium } from 'playwright';
+import { checkControls } from './control-tests.mjs';
 
 async function address(server) {
   for await (const line of createInterface({ input: server.stderr })) {
@@ -62,6 +63,7 @@ export async function runDemoTests(webRoot, minimal = false) {
       .waitFor();
 
     await checkContext(page);
+    await checkControls(page, minimal);
 
     await page.goto('/samples/token');
     await page.locator('sample-token d2-next-steps').waitFor();

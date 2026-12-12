@@ -203,6 +203,47 @@ pre code {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
+.stage.sidebar-stage {
+  padding: 0;
+}
+.stage.sidebar-stage .e-btn {
+  margin: 0;
+}
+.sidebar-stage .d2-section.e-card {
+  background: white;
+  border: 1px solid #e5e2ee;
+  box-shadow: none;
+  border-radius: 8px;
+  gap: 8px;
+}
+.sidebar-stage .d2-actions {
+  margin-top: 8px;
+}
+.sidebar-stage .d2-section[data-kind='control'] {
+  position: relative;
+}
+.sidebar-stage .d2-section .d2-title {
+  padding-right: 76px;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+}
+.sidebar-stage .d2-actions button {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  padding: 4px 12px;
+  min-height: 28px;
+}
+.sidebar-stage .d2-actions button:disabled {
+  background: transparent;
+}
+.sidebar-stage .d2-actions:has([role='status']:empty) {
+  margin: 0;
+}
 .stage > * > p:first-child {
   margin-top: 0;
 }

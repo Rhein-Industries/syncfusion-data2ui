@@ -1,0 +1,78 @@
+.selectors,
+.preview {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.selectors {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+select {
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: white;
+  padding: 8px;
+  border: 1px solid #93979b;
+  border-radius: 5px;
+  max-width: 100%;
+}
+.place {
+  min-width: 0;
+}
+data2ui-case-panel {
+  max-height: 490px;
+  height: auto;
+  min-height: 125px;
+  contain: layout style;
+  padding: 3px;
+}
+h3 {
+  font-size: 15px;
+  margin: 0 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  justify-content: space-between;
+}
+h3:not(:first-child) {
+  margin-top: 20px;
+}
+h3 code {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+pre {
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 285px;
+}
+p {
+  font-size: 14px;
+  color: var(--quiet);
+  margin: 6px 0;
+}
+.confirmed {
+  color: #126043;
+  font-weight: 500;
+}
+@media (max-width: 690px) {
+  .selectors,
+  .preview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

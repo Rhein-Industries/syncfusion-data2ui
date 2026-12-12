@@ -106,7 +106,10 @@
                 "output": "guides"
               }
             ],
-            "styles": ["src/styles.css"],
+            "styles": [
+              "src/styles.css",
+              { "input": "src/control-theme.css", "bundleName": "control-theme", "inject": false }
+            ],
             "allowedCommonJsDependencies": ["grpc-web"],
             "outputPath": "dist/demo"
           },

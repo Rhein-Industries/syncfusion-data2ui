@@ -2,6 +2,7 @@
 import { InjectionToken, type Provider, type Type, inject } from '@angular/core';
 import type { Registry } from '@bufbuild/protobuf';
 import type { GrpcInterceptor } from '@ngx-grpc/core';
+import type { ControlRegistry } from './control-component';
 import type { DataOf, Kind, SectionComponent } from './section-component';
 import { type Data2uiTexts, ENGLISH } from './texts';
 
@@ -71,7 +72,7 @@ export interface Data2uiDesign {
   /** Level of the titles in the outline of the page, as with h2 to h6. The default is 3. */
   headingLevel?: 2 | 3 | 4 | 5 | 6;
   /** Your own components. */
-  components?: { [K in Kind]?: Type<SectionComponent<DataOf<K>>> };
+  components?: { [K in Exclude<Kind, 'control'>]?: Type<SectionComponent<DataOf<K>>> };
   /**
    * Line, grid and tooltip of the chart: Syncfusion draws them according to a separate chart theme,
    * not according to the CSS. Only the axis labels take font and text color from the place they are in.
@@ -80,6 +81,8 @@ export interface Data2uiDesign {
 }
 
 export interface Data2uiConfig {
+  /** Exact names the backend may request. A local list replaces the inherited one. Defaults to none. */
+  controls?: ControlRegistry | (() => ControlRegistry);
   /** Address of the gRPC-Web endpoint. The default is the host of the web app. */
   baseUrl?: string;
   /**

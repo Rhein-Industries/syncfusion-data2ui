@@ -1,0 +1,16 @@
+/* These extra demo styles are used by the control sample and the JSON editor. */
+@import '@syncfusion/ej2-buttons/styles/radio-button/material3.css';
+@import '@syncfusion/ej2-buttons/styles/floating-action-button/material3.css';
+@import '@syncfusion/ej2-buttons/styles/speed-dial/material3.css';
+@import '@syncfusion/ej2-inputs/styles/maskedtextbox/material3.css';
+@import '@syncfusion/ej2-buttons/styles/chips/material3.css';
+@import '@syncfusion/ej2-inputs/styles/input/material3.css';
+@import '@syncfusion/ej2-inputs/styles/textbox/material3.css';
+@import '@syncfusion/ej2-inputs/styles/numerictextbox/material3.css';
+@import '@syncfusion/ej2-inputs/styles/slider/material3.css';
+@import '@syncfusion/ej2-inputs/styles/color-picker/material3.css';
+@import '@syncfusion/ej2-calendars/styles/material3-lite.css';
+@import '@syncfusion/ej2-dropdowns/styles/material3-lite.css';
+@import '@syncfusion/ej2-navigations/styles/material3-lite.css';
+@import '@syncfusion/ej2-splitbuttons/styles/material3-lite.css';
+@import '@syncfusion/ej2-schedule/styles/material3-lite.css';

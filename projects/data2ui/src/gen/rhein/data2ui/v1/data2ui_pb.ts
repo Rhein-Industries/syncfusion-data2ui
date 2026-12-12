@@ -35,7 +35,8 @@
 // Size limits
 //   A message may be at most 4 MiB, an ID at most 100 characters. The web UI rejects larger messages. It
 //   also shows at most 20 sections, 200 entries per list and 5000 characters per text, unless the web
-//   app configures something else. The web UI cuts off whatever exceeds this: the oldest entries of
+//   app configures something else. An oversized Control is declined in full to preserve its value and
+//   options. In presets, the web UI cuts off whatever exceeds this limit, the oldest entries of
 //   measurements and of the history, the last entries of all other lists. It first orders the sections
 //   by data type and then leaves out the ones at the end. Which ones these are is therefore decided by
 //   the web app and not by the order in the message: it is best never to send more than 20 sections.
@@ -59,7 +60,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file rhein/data2ui/v1/data2ui.proto.
  */
 export const file_rhein_data2ui_v1_data2ui: GenFile = /*@__PURE__*/
-  fileDesc("Ch5yaGVpbi9kYXRhMnVpL3YxL2RhdGEydWkucHJvdG8SEHJoZWluLmRhdGEydWkudjEiSgoQV2F0Y2hDYXNlUmVxdWVzdBIPCgdjYXNlX2lkGAEgASgJEiUKB2NvbnRleHQYAiABKAsyFC5nb29nbGUucHJvdG9idWYuQW55Ij0KEVdhdGNoQ2FzZVJlc3BvbnNlEigKBHZpZXcYASABKAsyGi5yaGVpbi5kYXRhMnVpLnYxLkNhc2VWaWV3IrEBCghDYXNlVmlldxIPCgdjYXNlX2lkGAEgASgJEi8KC2Fzc2Vzc2VkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIQCghvdXRkYXRlZBgDIAEoCBIrCghzZWN0aW9ucxgEIAMoCzIZLnJoZWluLmRhdGEydWkudjEuU2VjdGlvbhIkCgRzaXplGAUgASgLMhYucmhlaW4uZGF0YTJ1aS52MS5TaXplIjMKBFNpemUSDAoEbmFtZRgBIAEoCRINCgV3aWR0aBgCIAEoDRIOCgZoZWlnaHQYAyABKA0i8QIKB1NlY3Rpb24SCgoCaWQYASABKAkSLgoIYnJpZWZpbmcYAiABKAsyGi5yaGVpbi5kYXRhMnVpLnYxLkJyaWVmaW5nSAASMQoKbmV4dF9zdGVwcxgDIAEoCzIbLnJoZWluLmRhdGEydWkudjEuTmV4dFN0ZXBzSAASKAoFZmFjdHMYBCABKAsyFy5yaGVpbi5kYXRhMnVpLnYxLkZhY3RzSAASNgoMbWVhc3VyZW1lbnRzGAUgASgLMh4ucmhlaW4uZGF0YTJ1aS52MS5NZWFzdXJlbWVudHNIABIsCgd0aWNrZXRzGAYgASgLMhkucmhlaW4uZGF0YTJ1aS52MS5UaWNrZXRzSAASLAoHaGlzdG9yeRgHIAEoCzIZLnJoZWluLmRhdGEydWkudjEuSGlzdG9yeUgAEi4KCGZlZWRiYWNrGAggASgLMhoucmhlaW4uZGF0YTJ1aS52MS5GZWVkYmFja0gAQgkKB2NvbnRlbnQiGAoIQnJpZWZpbmcSDAoEdGV4dBgBIAEoCSKqAQoJTmV4dFN0ZXBzEi8KBXN0ZXBzGAEgAygLMiAucmhlaW4uZGF0YTJ1aS52MS5OZXh0U3RlcHMuU3RlcBpsCgRTdGVwEgoKAmlkGAEgASgJEgwKBHRleHQYAiABKAkSDAoEZG9uZRgDIAEoCBIPCgdkb25lX2J5GAQgASgJEisKB2RvbmVfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIloKBUZhY3RzEisKBWZhY3RzGAEgAygLMhwucmhlaW4uZGF0YTJ1aS52MS5GYWN0cy5GYWN0GiQKBEZhY3QSDQoFbGFiZWwYASABKAkSDQoFdmFsdWUYAiABKAkivgEKDE1lYXN1cmVtZW50cxIMCgRuYW1lGAEgASgJEgwKBHVuaXQYAiABKAkSEgoFbGltaXQYAyABKAFIAIgBARI0CgZwb2ludHMYBCADKAsyJC5yaGVpbi5kYXRhMnVpLnYxLk1lYXN1cmVtZW50cy5Qb2ludBo+CgVQb2ludBImCgJhdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFdmFsdWUYAiABKAFCCAoGX2xpbWl0IqcCCgdUaWNrZXRzEjEKB3RpY2tldHMYASADKAsyIC5yaGVpbi5kYXRhMnVpLnYxLlRpY2tldHMuVGlja2V0GooBCgZUaWNrZXQSDgoGbnVtYmVyGAEgASgJEg8KB3N1YmplY3QYAiABKAkSMAoGc3RhdHVzGAMgASgOMiAucmhlaW4uZGF0YTJ1aS52MS5UaWNrZXRzLlN0YXR1cxItCglvcGVuZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlwKBlN0YXR1cxIWChJTVEFUVVNfVU5TUEVDSUZJRUQQABIPCgtTVEFUVVNfT1BFThABEhYKElNUQVRVU19JTl9QUk9HUkVTUxACEhEKDVNUQVRVU19DTE9TRUQQAyJ6CgdIaXN0b3J5EjAKB2VudHJpZXMYASADKAsyHy5yaGVpbi5kYXRhMnVpLnYxLkhpc3RvcnkuRW50cnkaPQoFRW50cnkSJgoCYXQYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgwKBHRleHQYAiABKAkiOQoIRmVlZGJhY2sSEgoFc3RhcnMYASABKA1IAIgBARIPCgdjb21tZW50GAIgASgJQggKBl9zdGFycyLLAQoSU3VibWl0SW5wdXRSZXF1ZXN0Eg8KB2Nhc2VfaWQYASABKAkSEgoKc2VjdGlvbl9pZBgCIAEoCRIrCgRzdGVwGAMgASgLMhsucmhlaW4uZGF0YTJ1aS52MS5TdGVwSW5wdXRIABIzCghmZWVkYmFjaxgEIAEoCzIfLnJoZWluLmRhdGEydWkudjEuRmVlZGJhY2tJbnB1dEgAEiUKB2NvbnRleHQYBSABKAsyFC5nb29nbGUucHJvdG9idWYuQW55QgcKBWlucHV0IioKCVN0ZXBJbnB1dBIPCgdzdGVwX2lkGAEgASgJEgwKBGRvbmUYAiABKAgiLwoNRmVlZGJhY2tJbnB1dBINCgVzdGFycxgBIAEoDRIPCgdjb21tZW50GAIgASgJIhUKE1N1Ym1pdElucHV0UmVzcG9uc2UyxAEKDkRhdGEyVWlTZXJ2aWNlElYKCVdhdGNoQ2FzZRIiLnJoZWluLmRhdGEydWkudjEuV2F0Y2hDYXNlUmVxdWVzdBojLnJoZWluLmRhdGEydWkudjEuV2F0Y2hDYXNlUmVzcG9uc2UwARJaCgtTdWJtaXRJbnB1dBIkLnJoZWluLmRhdGEydWkudjEuU3VibWl0SW5wdXRSZXF1ZXN0GiUucmhlaW4uZGF0YTJ1aS52MS5TdWJtaXRJbnB1dFJlc3BvbnNlYgZwcm90bzM", [file_google_protobuf_any, file_google_protobuf_timestamp]);
+  fileDesc("Ch5yaGVpbi9kYXRhMnVpL3YxL2RhdGEydWkucHJvdG8SEHJoZWluLmRhdGEydWkudjEiSgoQV2F0Y2hDYXNlUmVxdWVzdBIPCgdjYXNlX2lkGAEgASgJEiUKB2NvbnRleHQYAiABKAsyFC5nb29nbGUucHJvdG9idWYuQW55Ij0KEVdhdGNoQ2FzZVJlc3BvbnNlEigKBHZpZXcYASABKAsyGi5yaGVpbi5kYXRhMnVpLnYxLkNhc2VWaWV3IrEBCghDYXNlVmlldxIPCgdjYXNlX2lkGAEgASgJEi8KC2Fzc2Vzc2VkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIQCghvdXRkYXRlZBgDIAEoCBIrCghzZWN0aW9ucxgEIAMoCzIZLnJoZWluLmRhdGEydWkudjEuU2VjdGlvbhIkCgRzaXplGAUgASgLMhYucmhlaW4uZGF0YTJ1aS52MS5TaXplIjMKBFNpemUSDAoEbmFtZRgBIAEoCRINCgV3aWR0aBgCIAEoDRIOCgZoZWlnaHQYAyABKA0inwMKB1NlY3Rpb24SCgoCaWQYASABKAkSLgoIYnJpZWZpbmcYAiABKAsyGi5yaGVpbi5kYXRhMnVpLnYxLkJyaWVmaW5nSAASMQoKbmV4dF9zdGVwcxgDIAEoCzIbLnJoZWluLmRhdGEydWkudjEuTmV4dFN0ZXBzSAASKAoFZmFjdHMYBCABKAsyFy5yaGVpbi5kYXRhMnVpLnYxLkZhY3RzSAASNgoMbWVhc3VyZW1lbnRzGAUgASgLMh4ucmhlaW4uZGF0YTJ1aS52MS5NZWFzdXJlbWVudHNIABIsCgd0aWNrZXRzGAYgASgLMhkucmhlaW4uZGF0YTJ1aS52MS5UaWNrZXRzSAASLAoHaGlzdG9yeRgHIAEoCzIZLnJoZWluLmRhdGEydWkudjEuSGlzdG9yeUgAEi4KCGZlZWRiYWNrGAggASgLMhoucmhlaW4uZGF0YTJ1aS52MS5GZWVkYmFja0gAEiwKB2NvbnRyb2wYCSABKAsyGS5yaGVpbi5kYXRhMnVpLnYxLkNvbnRyb2xIAEIJCgdjb250ZW50IvoBCgdDb250cm9sEhEKCWNvbXBvbmVudBgBIAEoCRINCgVsYWJlbBgCIAEoCRIrCgRkYXRhGAMgASgLMh0ucmhlaW4uZGF0YTJ1aS52MS5Db250cm9sRGF0YRIQCghlZGl0YWJsZRgEIAEoCBIwCgdvcHRpb25zGAUgAygLMh8ucmhlaW4uZGF0YTJ1aS52MS5Db250cm9sT3B0aW9uEhAKA21pbhgGIAEoAUgAiAEBEhAKA21heBgHIAEoAUgBiAEBEhEKBHN0ZXAYCCABKAFIAogBARIMCgRtYXNrGAkgASgJQgYKBF9taW5CBgoEX21heEIHCgVfc3RlcCJSCg1Db250cm9sT3B0aW9uEgoKAmlkGAEgASgJEg0KBWxhYmVsGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhEKCXBhcmVudF9pZBgEIAEoCSKDBwoLQ29udHJvbERhdGESDgoEdGV4dBgBIAEoCUgAEhAKBm51bWJlchgCIAEoAUgAEhEKB2NoZWNrZWQYAyABKAhIABIOCgRkYXRlGAQgASgJSAASDgoEdGltZRgFIAEoCUgAEhMKCWRhdGVfdGltZRgGIAEoCUgAEj0KCmRhdGVfcmFuZ2UYByABKAsyJy5yaGVpbi5kYXRhMnVpLnYxLkNvbnRyb2xEYXRhLkRhdGVSYW5nZUgAEhUKC3NlbGVjdGVkX2lkGAggASgJSAASPAoJc2VsZWN0aW9uGAkgASgLMicucmhlaW4uZGF0YTJ1aS52MS5Db250cm9sRGF0YS5TZWxlY3Rpb25IABI0CgV0YWJsZRgKIAEoCzIjLnJoZWluLmRhdGEydWkudjEuQ29udHJvbERhdGEuVGFibGVIABI2CgZzZXJpZXMYCyABKAsyJC5yaGVpbi5kYXRhMnVpLnYxLkNvbnRyb2xEYXRhLlNlcmllc0gAEjYKBmV2ZW50cxgMIAEoCzIkLnJoZWluLmRhdGEydWkudjEuQ29udHJvbERhdGEuRXZlbnRzSAAaJwoJRGF0ZVJhbmdlEg0KBXN0YXJ0GAEgASgJEgsKA2VuZBgCIAEoCRoYCglTZWxlY3Rpb24SCwoDaWRzGAEgAygJGmUKBVRhYmxlEg8KB2NvbHVtbnMYASADKAkSNQoEcm93cxgCIAMoCzInLnJoZWluLmRhdGEydWkudjEuQ29udHJvbERhdGEuVGFibGUuUm93GhQKA1JvdxINCgVjZWxscxgBIAMoCRprCgZTZXJpZXMSOgoGcG9pbnRzGAEgAygLMioucmhlaW4uZGF0YTJ1aS52MS5Db250cm9sRGF0YS5TZXJpZXMuUG9pbnQaJQoFUG9pbnQSDQoFbGFiZWwYASABKAkSDQoFdmFsdWUYAiABKAEarwEKBkV2ZW50cxI5CgVpdGVtcxgBIAMoCzIqLnJoZWluLmRhdGEydWkudjEuQ29udHJvbERhdGEuRXZlbnRzLkV2ZW50GmoKBUV2ZW50Eg0KBWxhYmVsGAEgASgJEikKBXN0YXJ0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBInCgNlbmQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgcKBXZhbHVlIhgKCEJyaWVmaW5nEgwKBHRleHQYASABKAkiqgEKCU5leHRTdGVwcxIvCgVzdGVwcxgBIAMoCzIgLnJoZWluLmRhdGEydWkudjEuTmV4dFN0ZXBzLlN0ZXAabAoEU3RlcBIKCgJpZBgBIAEoCRIMCgR0ZXh0GAIgASgJEgwKBGRvbmUYAyABKAgSDwoHZG9uZV9ieRgEIAEoCRIrCgdkb25lX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJaCgVGYWN0cxIrCgVmYWN0cxgBIAMoCzIcLnJoZWluLmRhdGEydWkudjEuRmFjdHMuRmFjdBokCgRGYWN0Eg0KBWxhYmVsGAEgASgJEg0KBXZhbHVlGAIgASgJIr4BCgxNZWFzdXJlbWVudHMSDAoEbmFtZRgBIAEoCRIMCgR1bml0GAIgASgJEhIKBWxpbWl0GAMgASgBSACIAQESNAoGcG9pbnRzGAQgAygLMiQucmhlaW4uZGF0YTJ1aS52MS5NZWFzdXJlbWVudHMuUG9pbnQaPgoFUG9pbnQSJgoCYXQYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXZhbHVlGAIgASgBQggKBl9saW1pdCKnAgoHVGlja2V0cxIxCgd0aWNrZXRzGAEgAygLMiAucmhlaW4uZGF0YTJ1aS52MS5UaWNrZXRzLlRpY2tldBqKAQoGVGlja2V0Eg4KBm51bWJlchgBIAEoCRIPCgdzdWJqZWN0GAIgASgJEjAKBnN0YXR1cxgDIAEoDjIgLnJoZWluLmRhdGEydWkudjEuVGlja2V0cy5TdGF0dXMSLQoJb3BlbmVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJcCgZTdGF0dXMSFgoSU1RBVFVTX1VOU1BFQ0lGSUVEEAASDwoLU1RBVFVTX09QRU4QARIWChJTVEFUVVNfSU5fUFJPR1JFU1MQAhIRCg1TVEFUVVNfQ0xPU0VEEAMiegoHSGlzdG9yeRIwCgdlbnRyaWVzGAEgAygLMh8ucmhlaW4uZGF0YTJ1aS52MS5IaXN0b3J5LkVudHJ5Gj0KBUVudHJ5EiYKAmF0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgR0ZXh0GAIgASgJIjkKCEZlZWRiYWNrEhIKBXN0YXJzGAEgASgNSACIAQESDwoHY29tbWVudBgCIAEoCUIICgZfc3RhcnMi/gEKElN1Ym1pdElucHV0UmVxdWVzdBIPCgdjYXNlX2lkGAEgASgJEhIKCnNlY3Rpb25faWQYAiABKAkSKwoEc3RlcBgDIAEoCzIbLnJoZWluLmRhdGEydWkudjEuU3RlcElucHV0SAASMwoIZmVlZGJhY2sYBCABKAsyHy5yaGVpbi5kYXRhMnVpLnYxLkZlZWRiYWNrSW5wdXRIABIxCgdjb250cm9sGAYgASgLMh4ucmhlaW4uZGF0YTJ1aS52MS5Db250cm9sSW5wdXRIABIlCgdjb250ZXh0GAUgASgLMhQuZ29vZ2xlLnByb3RvYnVmLkFueUIHCgVpbnB1dCJOCgxDb250cm9sSW5wdXQSEQoJY29tcG9uZW50GAEgASgJEisKBGRhdGEYAiABKAsyHS5yaGVpbi5kYXRhMnVpLnYxLkNvbnRyb2xEYXRhIioKCVN0ZXBJbnB1dBIPCgdzdGVwX2lkGAEgASgJEgwKBGRvbmUYAiABKAgiLwoNRmVlZGJhY2tJbnB1dBINCgVzdGFycxgBIAEoDRIPCgdjb21tZW50GAIgASgJIhUKE1N1Ym1pdElucHV0UmVzcG9uc2UyxAEKDkRhdGEyVWlTZXJ2aWNlElYKCVdhdGNoQ2FzZRIiLnJoZWluLmRhdGEydWkudjEuV2F0Y2hDYXNlUmVxdWVzdBojLnJoZWluLmRhdGEydWkudjEuV2F0Y2hDYXNlUmVzcG9uc2UwARJaCgtTdWJtaXRJbnB1dBIkLnJoZWluLmRhdGEydWkudjEuU3VibWl0SW5wdXRSZXF1ZXN0GiUucmhlaW4uZGF0YTJ1aS52MS5TdWJtaXRJbnB1dFJlc3BvbnNlYgZwcm90bzM", [file_google_protobuf_any, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message rhein.data2ui.v1.WatchCaseRequest
@@ -251,6 +252,12 @@ export type Section = Message<"rhein.data2ui.v1.Section"> & {
      */
     value: Feedback;
     case: "feedback";
+  } | {
+    /**
+     * @generated from field: rhein.data2ui.v1.Control control = 9;
+     */
+    value: Control;
+    case: "control";
   } | { case: undefined; value?: undefined };
 };
 
@@ -260,6 +267,366 @@ export type Section = Message<"rhein.data2ui.v1.Section"> & {
  */
 export const SectionSchema: GenMessage<Section> = /*@__PURE__*/
   messageDesc(file_rhein_data2ui_v1_data2ui, 4);
+
+/**
+ * A request for one control. The app resolves the exact, case-sensitive component name
+ * in its local registry and can substitute a compatible renderer or decline the request.
+ * Use a new Section.id when the definition changes. Keep the ID for value updates.
+ *
+ * @generated from message rhein.data2ui.v1.Control
+ */
+export type Control = Message<"rhein.data2ui.v1.Control"> & {
+  /**
+   * @generated from field: string component = 1;
+   */
+  component: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: rhein.data2ui.v1.ControlData data = 3;
+   */
+  data?: ControlData | undefined;
+
+  /**
+   * False by default. Only a renderer that supports editing can send an input.
+   *
+   * @generated from field: bool editable = 4;
+   */
+  editable: boolean;
+
+  /**
+   * @generated from field: repeated rhein.data2ui.v1.ControlOption options = 5;
+   */
+  options: ControlOption[];
+
+  /**
+   * @generated from field: optional double min = 6;
+   */
+  min?: number | undefined;
+
+  /**
+   * @generated from field: optional double max = 7;
+   */
+  max?: number | undefined;
+
+  /**
+   * @generated from field: optional double step = 8;
+   */
+  step?: number | undefined;
+
+  /**
+   * MaskedTextBox uses 0 for each required digit. Only spaces, hyphens and parentheses
+   * may separate the digits. The value in data.text contains digits only.
+   *
+   * @generated from field: string mask = 9;
+   */
+  mask: string;
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.Control.
+ * Use `create(ControlSchema)` to create a new message.
+ */
+export const ControlSchema: GenMessage<Control> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 5);
+
+/**
+ * IDs are unique within this control. For a tree, a parent precedes its children.
+ *
+ * @generated from message rhein.data2ui.v1.ControlOption
+ */
+export type ControlOption = Message<"rhein.data2ui.v1.ControlOption"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * @generated from field: string parent_id = 4;
+   */
+  parentId: string;
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlOption.
+ * Use `create(ControlOptionSchema)` to create a new message.
+ */
+export const ControlOptionSchema: GenMessage<ControlOption> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 6);
+
+/**
+ * Calendar dates and clock times are local values without a time zone.
+ * Calendar years range from 1900 through 2099. Events use absolute timestamps.
+ * Strings are always plain text.
+ *
+ * @generated from message rhein.data2ui.v1.ControlData
+ */
+export type ControlData = Message<"rhein.data2ui.v1.ControlData"> & {
+  /**
+   * @generated from oneof rhein.data2ui.v1.ControlData.value
+   */
+  value: {
+    /**
+     * @generated from field: string text = 1;
+     */
+    value: string;
+    case: "text";
+  } | {
+    /**
+     * @generated from field: double number = 2;
+     */
+    value: number;
+    case: "number";
+  } | {
+    /**
+     * @generated from field: bool checked = 3;
+     */
+    value: boolean;
+    case: "checked";
+  } | {
+    /**
+     * YYYY-MM-DD
+     *
+     * @generated from field: string date = 4;
+     */
+    value: string;
+    case: "date";
+  } | {
+    /**
+     * HH:mm
+     *
+     * @generated from field: string time = 5;
+     */
+    value: string;
+    case: "time";
+  } | {
+    /**
+     * YYYY-MM-DDTHH:mm
+     *
+     * @generated from field: string date_time = 6;
+     */
+    value: string;
+    case: "dateTime";
+  } | {
+    /**
+     * @generated from field: rhein.data2ui.v1.ControlData.DateRange date_range = 7;
+     */
+    value: ControlData_DateRange;
+    case: "dateRange";
+  } | {
+    /**
+     * @generated from field: string selected_id = 8;
+     */
+    value: string;
+    case: "selectedId";
+  } | {
+    /**
+     * @generated from field: rhein.data2ui.v1.ControlData.Selection selection = 9;
+     */
+    value: ControlData_Selection;
+    case: "selection";
+  } | {
+    /**
+     * @generated from field: rhein.data2ui.v1.ControlData.Table table = 10;
+     */
+    value: ControlData_Table;
+    case: "table";
+  } | {
+    /**
+     * @generated from field: rhein.data2ui.v1.ControlData.Series series = 11;
+     */
+    value: ControlData_Series;
+    case: "series";
+  } | {
+    /**
+     * @generated from field: rhein.data2ui.v1.ControlData.Events events = 12;
+     */
+    value: ControlData_Events;
+    case: "events";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlData.
+ * Use `create(ControlDataSchema)` to create a new message.
+ */
+export const ControlDataSchema: GenMessage<ControlData> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 7);
+
+/**
+ * @generated from message rhein.data2ui.v1.ControlData.DateRange
+ */
+export type ControlData_DateRange = Message<"rhein.data2ui.v1.ControlData.DateRange"> & {
+  /**
+   * @generated from field: string start = 1;
+   */
+  start: string;
+
+  /**
+   * @generated from field: string end = 2;
+   */
+  end: string;
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlData.DateRange.
+ * Use `create(ControlData_DateRangeSchema)` to create a new message.
+ */
+export const ControlData_DateRangeSchema: GenMessage<ControlData_DateRange> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 7, 0);
+
+/**
+ * @generated from message rhein.data2ui.v1.ControlData.Selection
+ */
+export type ControlData_Selection = Message<"rhein.data2ui.v1.ControlData.Selection"> & {
+  /**
+   * @generated from field: repeated string ids = 1;
+   */
+  ids: string[];
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlData.Selection.
+ * Use `create(ControlData_SelectionSchema)` to create a new message.
+ */
+export const ControlData_SelectionSchema: GenMessage<ControlData_Selection> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 7, 1);
+
+/**
+ * @generated from message rhein.data2ui.v1.ControlData.Table
+ */
+export type ControlData_Table = Message<"rhein.data2ui.v1.ControlData.Table"> & {
+  /**
+   * @generated from field: repeated string columns = 1;
+   */
+  columns: string[];
+
+  /**
+   * @generated from field: repeated rhein.data2ui.v1.ControlData.Table.Row rows = 2;
+   */
+  rows: ControlData_Table_Row[];
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlData.Table.
+ * Use `create(ControlData_TableSchema)` to create a new message.
+ */
+export const ControlData_TableSchema: GenMessage<ControlData_Table> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 7, 2);
+
+/**
+ * @generated from message rhein.data2ui.v1.ControlData.Table.Row
+ */
+export type ControlData_Table_Row = Message<"rhein.data2ui.v1.ControlData.Table.Row"> & {
+  /**
+   * @generated from field: repeated string cells = 1;
+   */
+  cells: string[];
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlData.Table.Row.
+ * Use `create(ControlData_Table_RowSchema)` to create a new message.
+ */
+export const ControlData_Table_RowSchema: GenMessage<ControlData_Table_Row> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 7, 2, 0);
+
+/**
+ * @generated from message rhein.data2ui.v1.ControlData.Series
+ */
+export type ControlData_Series = Message<"rhein.data2ui.v1.ControlData.Series"> & {
+  /**
+   * @generated from field: repeated rhein.data2ui.v1.ControlData.Series.Point points = 1;
+   */
+  points: ControlData_Series_Point[];
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlData.Series.
+ * Use `create(ControlData_SeriesSchema)` to create a new message.
+ */
+export const ControlData_SeriesSchema: GenMessage<ControlData_Series> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 7, 3);
+
+/**
+ * @generated from message rhein.data2ui.v1.ControlData.Series.Point
+ */
+export type ControlData_Series_Point = Message<"rhein.data2ui.v1.ControlData.Series.Point"> & {
+  /**
+   * @generated from field: string label = 1;
+   */
+  label: string;
+
+  /**
+   * @generated from field: double value = 2;
+   */
+  value: number;
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlData.Series.Point.
+ * Use `create(ControlData_Series_PointSchema)` to create a new message.
+ */
+export const ControlData_Series_PointSchema: GenMessage<ControlData_Series_Point> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 7, 3, 0);
+
+/**
+ * @generated from message rhein.data2ui.v1.ControlData.Events
+ */
+export type ControlData_Events = Message<"rhein.data2ui.v1.ControlData.Events"> & {
+  /**
+   * @generated from field: repeated rhein.data2ui.v1.ControlData.Events.Event items = 1;
+   */
+  items: ControlData_Events_Event[];
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlData.Events.
+ * Use `create(ControlData_EventsSchema)` to create a new message.
+ */
+export const ControlData_EventsSchema: GenMessage<ControlData_Events> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 7, 4);
+
+/**
+ * @generated from message rhein.data2ui.v1.ControlData.Events.Event
+ */
+export type ControlData_Events_Event = Message<"rhein.data2ui.v1.ControlData.Events.Event"> & {
+  /**
+   * @generated from field: string label = 1;
+   */
+  label: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp start = 2;
+   */
+  start?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp end = 3;
+   */
+  end?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlData.Events.Event.
+ * Use `create(ControlData_Events_EventSchema)` to create a new message.
+ */
+export const ControlData_Events_EventSchema: GenMessage<ControlData_Events_Event> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 7, 4, 0);
 
 /**
  * Summary of the case in a few sentences. Paragraphs are separated by blank lines.
@@ -278,7 +645,7 @@ export type Briefing = Message<"rhein.data2ui.v1.Briefing"> & {
  * Use `create(BriefingSchema)` to create a new message.
  */
 export const BriefingSchema: GenMessage<Briefing> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 5);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 8);
 
 /**
  * What the operator should do next, in this order.
@@ -297,7 +664,7 @@ export type NextSteps = Message<"rhein.data2ui.v1.NextSteps"> & {
  * Use `create(NextStepsSchema)` to create a new message.
  */
 export const NextStepsSchema: GenMessage<NextSteps> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 6);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 9);
 
 /**
  * @generated from message rhein.data2ui.v1.NextSteps.Step
@@ -338,7 +705,7 @@ export type NextSteps_Step = Message<"rhein.data2ui.v1.NextSteps.Step"> & {
  * Use `create(NextSteps_StepSchema)` to create a new message.
  */
 export const NextSteps_StepSchema: GenMessage<NextSteps_Step> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 6, 0);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 9, 0);
 
 /**
  * Important facts about the case.
@@ -357,7 +724,7 @@ export type Facts = Message<"rhein.data2ui.v1.Facts"> & {
  * Use `create(FactsSchema)` to create a new message.
  */
 export const FactsSchema: GenMessage<Facts> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 7);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 10);
 
 /**
  * @generated from message rhein.data2ui.v1.Facts.Fact
@@ -379,7 +746,7 @@ export type Facts_Fact = Message<"rhein.data2ui.v1.Facts.Fact"> & {
  * Use `create(Facts_FactSchema)` to create a new message.
  */
 export const Facts_FactSchema: GenMessage<Facts_Fact> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 7, 0);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 10, 0);
 
 /**
  * One measurement over time.
@@ -421,7 +788,7 @@ export type Measurements = Message<"rhein.data2ui.v1.Measurements"> & {
  * Use `create(MeasurementsSchema)` to create a new message.
  */
 export const MeasurementsSchema: GenMessage<Measurements> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 8);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 11);
 
 /**
  * @generated from message rhein.data2ui.v1.Measurements.Point
@@ -443,7 +810,7 @@ export type Measurements_Point = Message<"rhein.data2ui.v1.Measurements.Point"> 
  * Use `create(Measurements_PointSchema)` to create a new message.
  */
 export const Measurements_PointSchema: GenMessage<Measurements_Point> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 8, 0);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 11, 0);
 
 /**
  * Tickets that belong to the case or resemble it.
@@ -462,7 +829,7 @@ export type Tickets = Message<"rhein.data2ui.v1.Tickets"> & {
  * Use `create(TicketsSchema)` to create a new message.
  */
 export const TicketsSchema: GenMessage<Tickets> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 9);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 12);
 
 /**
  * @generated from message rhein.data2ui.v1.Tickets.Ticket
@@ -496,7 +863,7 @@ export type Tickets_Ticket = Message<"rhein.data2ui.v1.Tickets.Ticket"> & {
  * Use `create(Tickets_TicketSchema)` to create a new message.
  */
 export const Tickets_TicketSchema: GenMessage<Tickets_Ticket> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 9, 0);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 12, 0);
 
 /**
  * @generated from enum rhein.data2ui.v1.Tickets.Status
@@ -527,7 +894,7 @@ export enum Tickets_Status {
  * Describes the enum rhein.data2ui.v1.Tickets.Status.
  */
 export const Tickets_StatusSchema: GenEnum<Tickets_Status> = /*@__PURE__*/
-  enumDesc(file_rhein_data2ui_v1_data2ui, 9, 0);
+  enumDesc(file_rhein_data2ui_v1_data2ui, 12, 0);
 
 /**
  * What has happened so far, oldest entries first.
@@ -546,7 +913,7 @@ export type History = Message<"rhein.data2ui.v1.History"> & {
  * Use `create(HistorySchema)` to create a new message.
  */
 export const HistorySchema: GenMessage<History> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 10);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 13);
 
 /**
  * @generated from message rhein.data2ui.v1.History.Entry
@@ -568,7 +935,7 @@ export type History_Entry = Message<"rhein.data2ui.v1.History.Entry"> & {
  * Use `create(History_EntrySchema)` to create a new message.
  */
 export const History_EntrySchema: GenMessage<History_Entry> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 10, 0);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 13, 0);
 
 /**
  * How helpful the assessment was for the signed-in person. Each person sees only their own rating: this
@@ -595,7 +962,7 @@ export type Feedback = Message<"rhein.data2ui.v1.Feedback"> & {
  * Use `create(FeedbackSchema)` to create a new message.
  */
 export const FeedbackSchema: GenMessage<Feedback> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 11);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 14);
 
 /**
  * @generated from message rhein.data2ui.v1.SubmitInputRequest
@@ -628,6 +995,12 @@ export type SubmitInputRequest = Message<"rhein.data2ui.v1.SubmitInputRequest"> 
      */
     value: FeedbackInput;
     case: "feedback";
+  } | {
+    /**
+     * @generated from field: rhein.data2ui.v1.ControlInput control = 6;
+     */
+    value: ControlInput;
+    case: "control";
   } | { case: undefined; value?: undefined };
 
   /**
@@ -643,7 +1016,32 @@ export type SubmitInputRequest = Message<"rhein.data2ui.v1.SubmitInputRequest"> 
  * Use `create(SubmitInputRequestSchema)` to create a new message.
  */
 export const SubmitInputRequestSchema: GenMessage<SubmitInputRequest> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 12);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 15);
+
+/**
+ * Send the original requested name even when the app uses a different renderer.
+ * The server checks the section, component, edit permission and value against its own state.
+ *
+ * @generated from message rhein.data2ui.v1.ControlInput
+ */
+export type ControlInput = Message<"rhein.data2ui.v1.ControlInput"> & {
+  /**
+   * @generated from field: string component = 1;
+   */
+  component: string;
+
+  /**
+   * @generated from field: rhein.data2ui.v1.ControlData data = 2;
+   */
+  data?: ControlData | undefined;
+};
+
+/**
+ * Describes the message rhein.data2ui.v1.ControlInput.
+ * Use `create(ControlInputSchema)` to create a new message.
+ */
+export const ControlInputSchema: GenMessage<ControlInput> = /*@__PURE__*/
+  messageDesc(file_rhein_data2ui_v1_data2ui, 16);
 
 /**
  * Sets or removes a tick in `NextSteps`. If the step is already in the requested state, nothing changes,
@@ -668,7 +1066,7 @@ export type StepInput = Message<"rhein.data2ui.v1.StepInput"> & {
  * Use `create(StepInputSchema)` to create a new message.
  */
 export const StepInputSchema: GenMessage<StepInput> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 13);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 17);
 
 /**
  * Replaces this person's previous rating.
@@ -696,7 +1094,7 @@ export type FeedbackInput = Message<"rhein.data2ui.v1.FeedbackInput"> & {
  * Use `create(FeedbackInputSchema)` to create a new message.
  */
 export const FeedbackInputSchema: GenMessage<FeedbackInput> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 14);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 18);
 
 /**
  * Empty: the new state comes through WatchCase.
@@ -711,15 +1109,15 @@ export type SubmitInputResponse = Message<"rhein.data2ui.v1.SubmitInputResponse"
  * Use `create(SubmitInputResponseSchema)` to create a new message.
  */
 export const SubmitInputResponseSchema: GenMessage<SubmitInputResponse> = /*@__PURE__*/
-  messageDesc(file_rhein_data2ui_v1_data2ui, 15);
+  messageDesc(file_rhein_data2ui_v1_data2ui, 19);
 
 /**
  * The assistant supplies data, and the web app displays it with its own components. Therefore:
- * - Types are named after their content, never after a UI element.
- * - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
- *   only a request.
+ * - A preset carries domain data. A Control requests a named renderer and supplies typed data.
+ * - Size and Control are requests. The app owns the allowed renderers, layout, styling and behavior.
+ *   The server cannot send templates, scripts, event handlers or arbitrary component properties.
  * - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
- * - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+ * - Timestamps are absolute (UTC). Calendar inputs use local dates and times.
  * - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
  *   them.
  *
@@ -758,7 +1156,7 @@ export const Data2UiService: GenService<{
    *
    * Further errors:
    *   INVALID_ARGUMENT      The input is missing or outside the allowed range
-   *   FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
+   *   FAILED_PRECONDITION   The section, requested component or step has changed
    *
    * @generated from rpc rhein.data2ui.v1.Data2UiService.SubmitInput
    */

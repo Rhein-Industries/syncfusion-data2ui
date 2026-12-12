@@ -8,6 +8,8 @@ Your Syncfusion theme applies inside the panel without any work on your side. Th
 
 Briefing, facts and history are HTML. Measurements and tickets use HTML tables unless you enable the [optional chart or grid](getting-started.md#optional-chart-and-grid). They inherit the font and color of the Card. The exception is the chart: only its labels take the font and text color of the place where it stands. You set everything else as described under "Chart".
 
+For a [control request](controls.md), the `controls` registration selects the component. Map `DatePicker` to `calendarControls.Calendar` to show an inline calendar for the same backend request. The label on the field supplies the title unless you set `design.titles.control`. The `design.components` setting applies to the seven presets.
+
 ## CSS variables
 
 You set spacing, title size and two colors with CSS variables. Set them on the panel or on an element around it.
@@ -41,7 +43,7 @@ You style everything else with ordinary CSS on the classes of the package. Almos
 | `.d2-title`                                              | title of a section                                                                                                                  |
 | `.d2-note`, `.d2-error`                                  | secondary text, error text                                                                                                          |
 | `.d2-checklist`, `.d2-facts`, `.d2-history`, `.d2-chart` | checklist of the next steps, list of facts, list in the history, chart of the measurements                                          |
-| `.d2-actions`                                            | row with the button and the response in the feedback section                                                                        |
+| `.d2-actions`                                            | row with the button and response for feedback and editable controls                                                                 |
 | `.d2-sizes`, `.d2-broken`                                | buttons for the size, replacement for a crashed part                                                                                |
 
 ```css
@@ -65,11 +67,11 @@ You style everything else with ordinary CSS on the classes of the package. Almos
 
 You set the titles, the order and the selection of the sections in the field `design` of `provideData2ui`.
 
-| Field          | Default                                                                                            | Effect                                                                          |
-| -------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `sections`     | all data types: `briefing`, `nextSteps`, `measurements`, `facts`, `history`, `tickets`, `feedback` | Only the data types listed appear, in this order. What is missing stays hidden. |
-| `titles`       | "Briefing", "Next steps", "Measurements", "Key facts", "History", "Tickets", "Was this helpful?"   | Your own title per data type. It takes precedence over the titles in `texts`.   |
-| `headingLevel` | `3`                                                                                                | Level of the titles in the outline of the page, `2` to `6`                      |
+| Field          | Default                                                                                                             | Effect                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `sections`     | all data types: `briefing`, `nextSteps`, `measurements`, `facts`, `history`, `tickets`, `feedback`, `control`       | Only the data types listed appear, in this order. What is missing stays hidden. |
+| `titles`       | "Briefing", "Next steps", "Measurements", "Key facts", "History", "Tickets", "Was this helpful?", the control label | Your own title per data type. It takes precedence over the titles in `texts`.   |
+| `headingLevel` | `3`                                                                                                                 | Level of the titles in the outline of the page, `2` to `6`                      |
 
 ```ts
 import type { Data2uiDesign } from '@rhein/syncfusion-data2ui/config';
@@ -121,7 +123,7 @@ Example: `design: { chart: { theme: 'Fluent2', color: '#006978' } }`. The limit 
 
 ## Your own component for a data type
 
-If the way a data type is shown does not suit you, replace its component. The package still draws the Card and the title. Your component draws the content.
+To change how a preset appears, replace its component. The package still draws the Card and the title. Your component draws the content.
 
 1. Let the component extend `SectionComponent<DataOf<'…'>>`. It gets `sectionId()` and the typed data in `data()`.
 2. Send inputs with `inject(SEND_INPUT)`. The promise rejects with an `InputFailedError` if the input was not saved. `failureText` then returns the text for the operator, in the configured language.
@@ -168,7 +170,7 @@ export class OwnNextSteps extends SectionComponent<DataOf<'nextSteps'>> {
 }
 ```
 
-- There are two inputs: `{ case: 'step', value: { stepId, done } }` and `{ case: 'feedback', value: { stars, comment } }`.
+- Presets send `{ case: 'step', value: { stepId, done } }` or `{ case: 'feedback', value: { stars, comment } }`. A [control renderer](controls.md#add-a-local-renderer) reports edits through `edit()`. The panel builds the `control` input.
 - The limit `inputsPerMinute` applies to your component too. After too many inputs, the `cause` of the `InputFailedError` is a `TooManyInputsError`. Both classes come from `@rhein/syncfusion-data2ui/section`.
 - If your component crashes while drawing, the panel shows "This part cannot be shown." in its place, and the other sections stay. See [Limits and crashes](limits.md).
 - Texts that you write into your component, such as "Done" above, do not change with `texts`. `injectTexts()` from `@rhein/syncfusion-data2ui/config` returns the configured texts of the package.

@@ -35,5 +35,5 @@ jobs:
           test -z "$(git ls-files --others --exclude-standard -- projects/data2ui/src/gen src/app/samples/gen backend/src/rhein backend/src/example)"
       - run: npm run test:backend
       - run: npx playwright install --with-deps chromium
-      - name: Test the same tarball on Angular 21, Angular 22 and without chart or grid peers
+      - name: Test the same tarball on Angular 21, Angular 22 and without optional Syncfusion modules
         run: npm run test:compat

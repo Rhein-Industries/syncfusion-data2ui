@@ -33,11 +33,11 @@ if TYPE_CHECKING:
 class Data2UiService(Protocol):
     """
     The assistant supplies data, and the web app displays it with its own components. Therefore:
-    - Types are named after their content, never after a UI element.
-    - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
-      only a request.
+    - A preset carries domain data. A Control requests a named renderer and supplies typed data.
+    - Size and Control are requests. The app owns the allowed renderers, layout, styling and behavior.
+      The server cannot send templates, scripts, event handlers or arbitrary component properties.
     - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
-    - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+    - Timestamps are absolute (UTC). Calendar inputs use local dates and times.
     - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
       them.
     """
@@ -70,7 +70,7 @@ class Data2UiService(Protocol):
 
         Further errors:
           INVALID_ARGUMENT      The input is missing or outside the allowed range
-          FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
+          FAILED_PRECONDITION   The section, requested component or step has changed
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -130,11 +130,11 @@ class Data2UiServiceASGIApplication(ConnectASGIApplication[Data2UiService]):
 class Data2UiServiceClient(ConnectClient):
     """
     The assistant supplies data, and the web app displays it with its own components. Therefore:
-    - Types are named after their content, never after a UI element.
-    - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
-      only a request.
+    - A preset carries domain data. A Control requests a named renderer and supplies typed data.
+    - Size and Control are requests. The app owns the allowed renderers, layout, styling and behavior.
+      The server cannot send templates, scripts, event handlers or arbitrary component properties.
     - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
-    - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+    - Timestamps are absolute (UTC). Calendar inputs use local dates and times.
     - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
       them.
     """
@@ -190,7 +190,7 @@ class Data2UiServiceClient(ConnectClient):
 
         Further errors:
           INVALID_ARGUMENT      The input is missing or outside the allowed range
-          FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
+          FAILED_PRECONDITION   The section, requested component or step has changed
         """
         return await self.execute_unary(
             request=request,
@@ -209,11 +209,11 @@ class Data2UiServiceClient(ConnectClient):
 class Data2UiServiceSync(Protocol):
     """
     The assistant supplies data, and the web app displays it with its own components. Therefore:
-    - Types are named after their content, never after a UI element.
-    - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
-      only a request.
+    - A preset carries domain data. A Control requests a named renderer and supplies typed data.
+    - Size and Control are requests. The app owns the allowed renderers, layout, styling and behavior.
+      The server cannot send templates, scripts, event handlers or arbitrary component properties.
     - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
-    - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+    - Timestamps are absolute (UTC). Calendar inputs use local dates and times.
     - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
       them.
     """
@@ -246,7 +246,7 @@ class Data2UiServiceSync(Protocol):
 
         Further errors:
           INVALID_ARGUMENT      The input is missing or outside the allowed range
-          FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
+          FAILED_PRECONDITION   The section, requested component or step has changed
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -304,11 +304,11 @@ class Data2UiServiceWSGIApplication(ConnectWSGIApplication):
 class Data2UiServiceClientSync(ConnectClientSync):
     """
     The assistant supplies data, and the web app displays it with its own components. Therefore:
-    - Types are named after their content, never after a UI element.
-    - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
-      only a request.
+    - A preset carries domain data. A Control requests a named renderer and supplies typed data.
+    - Size and Control are requests. The app owns the allowed renderers, layout, styling and behavior.
+      The server cannot send templates, scripts, event handlers or arbitrary component properties.
     - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
-    - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+    - Timestamps are absolute (UTC). Calendar inputs use local dates and times.
     - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
       them.
     """
@@ -364,7 +364,7 @@ class Data2UiServiceClientSync(ConnectClientSync):
 
         Further errors:
           INVALID_ARGUMENT      The input is missing or outside the allowed range
-          FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
+          FAILED_PRECONDITION   The section, requested component or step has changed
         """
         return self.execute_unary(
             request=request,

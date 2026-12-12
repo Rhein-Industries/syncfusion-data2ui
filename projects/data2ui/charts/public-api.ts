@@ -1,6 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, resource } from '@angular/core';
-import { type DataOf, SectionComponent, injectTexts } from '@rhein/syncfusion-data2ui';
+import { controlGroup, type DataOf, SectionComponent, injectTexts } from '@rhein/syncfusion-data2ui';
 
 /**
  * The chart package is large and is loaded only when a case has measurements. If loading fails, for
@@ -30,3 +30,16 @@ export class MeasurementsChartSection extends SectionComponent<DataOf<'measureme
     loader: () => import('./measurements-chart').then((module) => module.MeasurementsChart),
   });
 }
+
+export const chartControls = controlGroup(
+  {
+    Chart: 'series',
+    ColumnChart: 'series',
+    BarChart: 'series',
+    AreaChart: 'series',
+    PieChart: 'series',
+    DoughnutChart: 'series',
+  },
+  () => import('./chart-control').then((m) => m.ChartControl),
+  false,
+);

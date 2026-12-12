@@ -1,6 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, resource } from '@angular/core';
-import { TicketsSection } from '@rhein/syncfusion-data2ui';
+import { controlGroup, TicketsSection } from '@rhein/syncfusion-data2ui';
 
 /** Import the Syncfusion grid only when a ticket section is rendered. */
 @Component({
@@ -22,3 +22,9 @@ export class TicketsGridSection extends TicketsSection {
     loader: () => import('./tickets-grid').then((module) => module.TicketsGrid),
   });
 }
+
+export const gridControls = controlGroup(
+  { Grid: 'table' },
+  () => import('./grid-control').then((m) => m.GridControl),
+  false,
+);

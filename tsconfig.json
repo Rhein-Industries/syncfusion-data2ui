@@ -7,8 +7,15 @@
     // change takes effect at once.
     "paths": {
       "@rhein/syncfusion-data2ui": ["./projects/data2ui/src/public-api.ts"],
+      "@rhein/syncfusion-data2ui/calendars": ["./projects/data2ui/calendars/public-api.ts"],
       "@rhein/syncfusion-data2ui/charts": ["./projects/data2ui/charts/public-api.ts"],
+      "@rhein/syncfusion-data2ui/controls": ["./projects/data2ui/controls/public-api.ts"],
+      "@rhein/syncfusion-data2ui/dropdowns": ["./projects/data2ui/dropdowns/public-api.ts"],
       "@rhein/syncfusion-data2ui/grids": ["./projects/data2ui/grids/public-api.ts"],
+      "@rhein/syncfusion-data2ui/navigation": ["./projects/data2ui/navigation/public-api.ts"],
+      "@rhein/syncfusion-data2ui/popups": ["./projects/data2ui/popups/public-api.ts"],
+      "@rhein/syncfusion-data2ui/schedule": ["./projects/data2ui/schedule/public-api.ts"],
+      "@rhein/syncfusion-data2ui/splitbuttons": ["./projects/data2ui/splitbuttons/public-api.ts"],
       "@rhein/syncfusion-data2ui/*": ["./projects/data2ui/src/*.ts"]
     },
     "strict": true,

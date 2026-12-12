@@ -1,6 +1,6 @@
 # Getting started
 
-`@rhein/syncfusion-data2ui` is an Angular package for web apps with Angular and Syncfusion. It shows the assistant's assessment of a case with Syncfusion components and keeps it up to date over gRPC-Web. This guide takes you from the tarball to a running panel.
+`@rhein/syncfusion-data2ui` renders typed data from your backend using the Syncfusion controls you allow in Angular. This guide takes you from the tarball to a live panel.
 
 ## Requirements
 
@@ -19,14 +19,14 @@ The compatibility tests install the tarball in Angular 21.2.5 and 22.3.3 applica
 
 ## Install
 
-The package is the file `rhein-syncfusion-data2ui-0.3.0.tgz`. In the repository, `npm run build` creates it in the folder `dist`.
+The package is the file `rhein-syncfusion-data2ui-0.4.0.tgz`. In the repository, `npm run build` creates it in the folder `dist`.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.3.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.4.0.tgz
 ```
 
 - If your web app lacks a package from the table above, install it as well.
-- The CSS of the package is part of its components. You do not include a CSS file.
+- Data2UI includes the CSS for its components. Your app supplies the Syncfusion theme and the styles for each registered widget.
 - The installed package also contains the contract (`proto/rhein/data2ui/v1/data2ui.proto`) and these guides (`guides`).
 
 ## Add the panel
@@ -78,6 +78,30 @@ Load the page with the panel only when someone opens it:
 3. If the case ID comes from the route, as it does here, set up the router with `withComponentInputBinding()`. The router then fills `caseId`.
 
 Keep the panel component import in the route component to let the build defer its code.
+
+## Allow component requests
+
+The backend can send a `control` section with a name and typed value. For example, this registration allows a toggle and a text box using the required Syncfusion packages.
+
+```ts
+import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
+import { basicControls } from '@rhein/syncfusion-data2ui/controls';
+
+export const renderers = provideData2ui({
+  controls: { Switch: basicControls.Switch, TextBox: basicControls.TextBox },
+});
+```
+
+Add `providers: [renderers]` to the page component. If it already has a `provideData2ui` call, add `controls` there. A backend can now send this section inside `view.sections`.
+
+```json
+{
+  "id": "reminders",
+  "control": { "component": "Switch", "label": "Send reminders", "data": { "checked": false }, "editable": true }
+}
+```
+
+See [Requesting controls](controls.md) for the calendar example, compatible substitutions, optional dependencies, and how to handle edits. The existing section presets also work on their own.
 
 ## Optional chart and grid
 
@@ -157,6 +181,7 @@ export const appConfig: ApplicationConfig = {
 | `baseUrl`         | address of the gRPC-Web endpoint                                                                                                                                                                             | the host of the web app                                               |
 | `accessToken`     | function that returns the token of the signed-in person, also as a promise. The package calls it before every call and sends `Authorization: Bearer <token>`. `[accessToken]` on the component wins over it. | no token, unless the component has one                                |
 | `interceptors`    | passes an array of `GrpcInterceptor` values from `@ngx-grpc/core`, for example to attach custom metadata to calls                                                                                            | uses any app-wide `GRPC_INTERCEPTORS`                                 |
+| `controls`        | Exact backend names mapped to local renderers or a function returning that mapping. A local list replaces the inherited list.                                                                                | No named requests enabled                                             |
 | `contextRegistry` | Protobuf schemas for [reading context as JSON in interceptors](#json-in-interceptors)                                                                                                                        | shows only the type URL and byte length for an unknown context        |
 | `withCredentials` | sends credentials such as cookies to a backend on another origin                                                                                                                                             | uses `GRPC_WEB_CLIENT_DEFAULT_SETTINGS.withCredentials` if configured |
 | `limits`          | limits for rate and volume, see [Limits and crashes](limits.md)                                                                                                                                              | the default values                                                    |
@@ -311,7 +336,7 @@ The package brings no Syncfusion theme, no Syncfusion language setting and no li
 | Language of Syncfusion | the culture and the texts that your web app sets for Syncfusion (`setCulture`, `L10n.load`)          | nothing                                        |
 | License                | the key that your web app has registered. Without a key, Syncfusion shows a trial banner.            | nothing                                        |
 
-If your web app loads the styles one by one, add the basics of these components: base, input, tooltip, popup, spinner and pager. The full list is in the repository, in `src/syncfusion.css`. The demo loads no CSS for the chart. You set its colors with `design.chart`, see [Changing the design](design.md).
+If your web app loads the styles one by one, add the basics of these components: base, input, tooltip, popup, spinner and pager. The repository lists demo styles in `src/syncfusion.css` and `src/control-theme.css`. The demo loads no CSS for the chart. You set its colors with `design.chart`, see [Changing the design](design.md).
 
 ## Transport
 
@@ -324,16 +349,17 @@ If a proxy forwards the calls, it routes the path `/rhein.data2ui.v1.Data2UiServ
 
 ## Package entry points
 
-The package provides six import paths. This table shows the usual imports for each path.
+The table lists common imports. See the [control catalog](controls.md#control-catalog) for the optional entry points and required Syncfusion modules.
 
-| Import from                          | Contains                                                                                                                                                                                                                                                                                                                                                                            | For                                                     |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel`, `Data2uiCaseView`, `Data2uiFrame`, `createData2uiContext`; the types `Data2uiErrorEvent`, `Data2uiContext`, `Data2uiSize`, `Data2uiSizes`, `Dimensions`, `Kind`, `OperatorInput`, `SendInput`; from the contract `CaseView`, `CaseViewSchema`, `Section`, `SectionSchema`, `SubmitInputRequest`, `SubmitInputRequestSchema`, `Data2UiService`, `Tickets_Status` | the page with the panel                                 |
-| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `ENGLISH`, `GERMAN`, `DATA2UI_CONFIG`, `DEFAULT_LIMITS`, `resolveLimits`, `injectTexts`; the types `Data2uiConfig`, `Data2uiLimits`, `Data2uiDesign`, `Data2uiTexts`                                                                                                                                                                                              | settings, also on the start page                        |
-| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, `TimePipe`, `asHtml`, `failureText`, `InputFailedError`, `TooManyInputsError`; the types `SectionInput`, `OperatorInput`, `SendInput`, `DataOf`, `Kind`                                                                                                                                                                                           | your own sections, see [Changing the design](design.md) |
-| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                                                                                                                                                                                                                                           | example data for each data type, for tests              |
-| `@rhein/syncfusion-data2ui/charts`   | `MeasurementsChartSection`                                                                                                                                                                                                                                                                                                                                                          | optional Syncfusion measurement chart                   |
-| `@rhein/syncfusion-data2ui/grids`    | `TicketsGridSection`                                                                                                                                                                                                                                                                                                                                                                | optional sortable Syncfusion ticket grid                |
+| Import from                          | Contains                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | For                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel`, `Data2uiCaseView`, `Data2uiFrame`, `controlGroup`, `ControlComponent`, `ControlRegistry`, `ControlSchema`, `ControlDataSchema`, `createData2uiContext`; the types `Data2uiErrorEvent`, `Data2uiContext`, `Data2uiSize`, `Data2uiSizes`, `Dimensions`, `Kind`, `OperatorInput`, `SendInput`; from the contract `CaseView`, `CaseViewSchema`, `Section`, `SectionSchema`, `SubmitInputRequest`, `SubmitInputRequestSchema`, `Data2UiService`, `Tickets_Status` | the page with the panel                                 |
+| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `ENGLISH`, `GERMAN`, `DATA2UI_CONFIG`, `DEFAULT_LIMITS`, `resolveLimits`, `injectTexts`; the types `Data2uiConfig`, `Data2uiLimits`, `Data2uiDesign`, `Data2uiTexts`                                                                                                                                                                                                                                                                                           | settings, also on the start page                        |
+| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, `TimePipe`, `asHtml`, `failureText`, `InputFailedError`, `TooManyInputsError`; the types `SectionInput`, `OperatorInput`, `SendInput`, `DataOf`, `Kind`                                                                                                                                                                                                                                                                                        | your own sections, see [Changing the design](design.md) |
+| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                                                                                                                                                                                                                                                                                                                                        | example data for each data type, for tests              |
+| `@rhein/syncfusion-data2ui/controls` | `basicControls`, `displayControls`                                                                                                                                                                                                                                                                                                                                                                                                                                               | buttons, inputs, messages, badges and cards             |
+| `@rhein/syncfusion-data2ui/charts`   | `MeasurementsChartSection`, `chartControls`                                                                                                                                                                                                                                                                                                                                                                                                                                      | optional Syncfusion measurement chart                   |
+| `@rhein/syncfusion-data2ui/grids`    | `TicketsGridSection`, `gridControls`                                                                                                                                                                                                                                                                                                                                                                                                                                             | optional sortable Syncfusion ticket grid                |
 
 ## Without gRPC-Web
 

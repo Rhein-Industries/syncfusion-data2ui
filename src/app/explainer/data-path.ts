@@ -4,20 +4,23 @@ import { RouterLink } from '@angular/router';
 const STEPS = [
   {
     title: 'The assistant assesses the case',
-    text: 'It delivers content: a briefing, next steps, measurements. No layout.',
+    text: 'It can suggest content such as a briefing or a list of upcoming tasks.',
   },
   {
     title: 'The backend holds the state',
-    text: 'It keeps the newest assessment of each case. In this demo, it invents the assessments itself.',
+    text: 'It sends the current data and can request a control by name, such as a Switch.',
   },
   {
     title: 'The web UI listens',
     text: 'When an operator opens the case, their browser gets the whole state, and the new one after every change.',
   },
-  { title: 'The package draws', text: 'Each data type has its own component. The theme comes from the web app.' },
+  {
+    title: 'The package draws',
+    text: 'The app chooses the allowed controls, can substitute a compatible one and supplies the theme.',
+  },
   {
     title: 'The operator answers',
-    text: 'A tick goes to the backend. It counts only once the backend has saved it.',
+    text: 'The new value goes to the backend, which verifies it before saving.',
   },
   { title: 'Everyone sees the same state', text: 'The backend sends the new state to everyone who has the case open.' },
 ];

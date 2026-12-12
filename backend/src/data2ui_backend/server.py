@@ -26,6 +26,7 @@ from rhein.data2ui.v1.data2ui_connect import (
     Data2UiServiceASGIApplication,
 )
 from rhein.data2ui.v1.data2ui_pb import (
+    ControlInput,
     FeedbackInput,
     StepInput,
     SubmitInputRequest,
@@ -38,7 +39,7 @@ from .auth import current_person
 from .demo import play, seed
 from .grpc_web_text import with_grpc_web_text
 from .limit import PerMinute
-from .samples import context, flood, size
+from .samples import context, controls, flood, sidebar, size
 from .store import CaseStore, InputRejectedError, InvalidInputError
 
 log = logging.getLogger("uvicorn.error")
@@ -106,6 +107,8 @@ class Data2UiBackend(Data2UiService):
                     store.set_step(case_id, section_id, step_id, done, person)
                 case FeedbackInput(stars=stars, comment=comment):
                     store.set_feedback(case_id, section_id, stars, comment, person)
+                case ControlInput() as edit:
+                    store.set_control(case_id, section_id, edit)
                 case _:
                     raise ConnectError(Code.INVALID_ARGUMENT, "Unknown or invalid input")
         except InvalidInputError as error:
@@ -122,6 +125,8 @@ async def lifespan() -> AsyncGenerator[Data2UiService]:
     """Starts the invented assessments with the server and ends them with it."""
     store = CaseStore()
     seed(store)
+    controls.seed(store)
+    sidebar.seed(store)
     interval = float(os.environ.get("DEMO_INTERVAL", "5"))
     tasks = [
         asyncio.create_task(run)

@@ -16,6 +16,8 @@ Each panel counts on its own. The limits apply to `<data2ui-case-panel>` and to 
 | `characters`           | 5000                  | Longer texts end with "…" after this many characters. IDs and editable feedback comments stay whole.                                                                                                             |
 | `bytesPerMessage`      | 4 MiB, given in bytes | The panel rejects the message before decoding its Protobuf payload, ends the stream and reconnects.                                                                                                              |
 
+For [control requests](controls.md), the panel checks each value, option, list and label in full. If a value exceeds `characters` or a list exceeds `entries`, the panel reports an invalid control and disables editing for that section. This prevents a shortened value or option list from being saved back to the server.
+
 The browser transport can buffer response data before this check. Also set message-size limits at the backend and any proxy.
 
 In `<data2ui-case-panel>`, intermediate states are dropped before Angular hears about them. That is why Angular does not check the page for every state. In `<data2ui-case-view>`, the limit takes effect later, in the display: every state that you pass to `[view]` reaches Angular. Your own components get data that is already shortened.

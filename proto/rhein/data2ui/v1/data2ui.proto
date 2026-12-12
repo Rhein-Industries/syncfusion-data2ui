@@ -35,7 +35,8 @@
 // Size limits
 //   A message may be at most 4 MiB, an ID at most 100 characters. The web UI rejects larger messages. It
 //   also shows at most 20 sections, 200 entries per list and 5000 characters per text, unless the web
-//   app configures something else. The web UI cuts off whatever exceeds this: the oldest entries of
+//   app configures something else. An oversized Control is declined in full to preserve its value and
+//   options. In presets, the web UI cuts off whatever exceeds this limit, the oldest entries of
 //   measurements and of the history, the last entries of all other lists. It first orders the sections
 //   by data type and then leaves out the ones at the end. Which ones these are is therefore decided by
 //   the web app and not by the order in the message: it is best never to send more than 20 sections.
@@ -52,11 +53,11 @@ import "google/protobuf/any.proto";
 import "google/protobuf/timestamp.proto";
 
 // The assistant supplies data, and the web app displays it with its own components. Therefore:
-// - Types are named after their content, never after a UI element.
-// - The data says nothing about layout, colors or components. The only exception is `Size`, and that is
-//   only a request.
+// - A preset carries domain data. A Control requests a named renderer and supplies typed data.
+// - Size and Control are requests. The app owns the allowed renderers, layout, styling and behavior.
+//   The server cannot send templates, scripts, event handlers or arbitrary component properties.
 // - All texts are plain text. Some of them come from an LLM, and they never appear as HTML.
-// - Points in time are absolute (UTC). The web UI shows them in the operator's time zone.
+// - Timestamps are absolute (UTC). Calendar inputs use local dates and times.
 // - Fields that are named `id` or end in `_id` are IDs. The web UI never shows them and never shortens
 //   them.
 service Data2UiService {
@@ -84,7 +85,7 @@ service Data2UiService {
   //
   // Further errors:
   //   INVALID_ARGUMENT      The input is missing or outside the allowed range
-  //   FAILED_PRECONDITION   The section or step no longer exists; there is a newer assessment by now
+  //   FAILED_PRECONDITION   The section, requested component or step has changed
   rpc SubmitInput(SubmitInputRequest) returns (SubmitInputResponse);
 }
 
@@ -145,6 +146,82 @@ message Section {
     Tickets tickets = 6;
     History history = 7;
     Feedback feedback = 8;
+    Control control = 9;
+  }
+}
+
+// A request for one control. The app resolves the exact, case-sensitive component name
+// in its local registry and can substitute a compatible renderer or decline the request.
+// Use a new Section.id when the definition changes. Keep the ID for value updates.
+message Control {
+  string component = 1;
+  string label = 2;
+  ControlData data = 3;
+  // False by default. Only a renderer that supports editing can send an input.
+  bool editable = 4;
+  repeated ControlOption options = 5;
+  optional double min = 6;
+  optional double max = 7;
+  optional double step = 8;
+  // MaskedTextBox uses 0 for each required digit. Only spaces, hyphens and parentheses
+  // may separate the digits. The value in data.text contains digits only.
+  string mask = 9;
+}
+
+// IDs are unique within this control. For a tree, a parent precedes its children.
+message ControlOption {
+  string id = 1;
+  string label = 2;
+  string description = 3;
+  string parent_id = 4;
+}
+
+// Calendar dates and clock times are local values without a time zone.
+// Calendar years range from 1900 through 2099. Events use absolute timestamps.
+// Strings are always plain text.
+message ControlData {
+  message DateRange {
+    string start = 1;
+    string end = 2;
+  }
+  message Selection {
+    repeated string ids = 1;
+  }
+  message Table {
+    message Row {
+      repeated string cells = 1;
+    }
+    repeated string columns = 1;
+    repeated Row rows = 2;
+  }
+  message Series {
+    message Point {
+      string label = 1;
+      double value = 2;
+    }
+    repeated Point points = 1;
+  }
+  message Events {
+    message Event {
+      string label = 1;
+      google.protobuf.Timestamp start = 2;
+      google.protobuf.Timestamp end = 3;
+    }
+    repeated Event items = 1;
+  }
+  oneof value {
+    string text = 1;
+    double number = 2;
+    bool checked = 3;
+    string date = 4; // YYYY-MM-DD
+    string time = 5; // HH:mm
+    string date_time = 6; // YYYY-MM-DDTHH:mm
+    DateRange date_range = 7;
+    string selected_id = 8;
+    Selection selection = 9;
+    Table table = 10;
+    Series series = 11;
+    Events events = 12;
   }
 }
 
@@ -234,9 +311,17 @@ message SubmitInputRequest {
   oneof input {
     StepInput step = 3;
     FeedbackInput feedback = 4;
+    ControlInput control = 6;
   }
   // Optional host application data, as in WatchCaseRequest.
   google.protobuf.Any context = 5;
+}
+
+// Send the original requested name even when the app uses a different renderer.
+// The server checks the section, component, edit permission and value against its own state.
+message ControlInput {
+  string component = 1;
+  ControlData data = 2;
 }
 
 // Sets or removes a tick in `NextSteps`. If the step is already in the requested state, nothing changes,

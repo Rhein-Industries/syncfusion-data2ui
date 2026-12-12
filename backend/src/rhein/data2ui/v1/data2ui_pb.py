@@ -205,7 +205,7 @@ class Size(Message[_SizeFields]):
         width: int
         height: int
 
-_SectionFields: TypeAlias = Literal["id", "briefing", "next_steps", "facts", "measurements", "tickets", "history", "feedback"]
+_SectionFields: TypeAlias = Literal["id", "briefing", "next_steps", "facts", "measurements", "tickets", "history", "feedback", "control"]
 
 class Section(Message[_SectionFields]):
     """
@@ -235,12 +235,431 @@ class Section(Message[_SectionFields]):
             self,
             *,
             id: str = "",
-            content: Oneof[Literal["briefing"], Briefing] | Oneof[Literal["next_steps"], NextSteps] | Oneof[Literal["facts"], Facts] | Oneof[Literal["measurements"], Measurements] | Oneof[Literal["tickets"], Tickets] | Oneof[Literal["history"], History] | Oneof[Literal["feedback"], Feedback] | None = None,
+            content: Oneof[Literal["briefing"], Briefing] | Oneof[Literal["next_steps"], NextSteps] | Oneof[Literal["facts"], Facts] | Oneof[Literal["measurements"], Measurements] | Oneof[Literal["tickets"], Tickets] | Oneof[Literal["history"], History] | Oneof[Literal["feedback"], Feedback] | Oneof[Literal["control"], Control] | None = None,
         ) -> None:
             pass
 
         id: str
-        content: Oneof[Literal["briefing"], Briefing] | Oneof[Literal["next_steps"], NextSteps] | Oneof[Literal["facts"], Facts] | Oneof[Literal["measurements"], Measurements] | Oneof[Literal["tickets"], Tickets] | Oneof[Literal["history"], History] | Oneof[Literal["feedback"], Feedback] | None
+        content: Oneof[Literal["briefing"], Briefing] | Oneof[Literal["next_steps"], NextSteps] | Oneof[Literal["facts"], Facts] | Oneof[Literal["measurements"], Measurements] | Oneof[Literal["tickets"], Tickets] | Oneof[Literal["history"], History] | Oneof[Literal["feedback"], Feedback] | Oneof[Literal["control"], Control] | None
+
+_ControlFields: TypeAlias = Literal["component", "label", "data", "editable", "options", "min", "max", "step", "mask"]
+
+class Control(Message[_ControlFields]):
+    """
+    A request for one control. The app resolves the exact, case-sensitive component name
+    in its local registry and can substitute a compatible renderer or decline the request.
+    Use a new Section.id when the definition changes. Keep the ID for value updates.
+
+    ```proto
+    message rhein.data2ui.v1.Control
+    ```
+
+    Attributes:
+        component:
+            ```proto
+            string component = 1;
+            ```
+        label:
+            ```proto
+            string label = 2;
+            ```
+        data:
+            ```proto
+            optional rhein.data2ui.v1.ControlData data = 3;
+            ```
+        editable:
+            False by default. Only a renderer that supports editing can send an input.
+
+            ```proto
+            bool editable = 4;
+            ```
+        options:
+            ```proto
+            repeated rhein.data2ui.v1.ControlOption options = 5;
+            ```
+        min:
+            ```proto
+            optional double min = 6;
+            ```
+        max:
+            ```proto
+            optional double max = 7;
+            ```
+        step:
+            ```proto
+            optional double step = 8;
+            ```
+        mask:
+            MaskedTextBox uses 0 for each required digit. Only spaces, hyphens and parentheses
+            may separate the digits. The value in data.text contains digits only.
+
+            ```proto
+            string mask = 9;
+            ```
+    """
+
+    __slots__ = ("component", "label", "data", "editable", "options", "min", "max", "step", "mask")
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            component: str = "",
+            label: str = "",
+            data: ControlData | None = None,
+            editable: bool = False,
+            options: list[ControlOption] | None = None,
+            min: float | None = None,
+            max: float | None = None,
+            step: float | None = None,
+            mask: str = "",
+        ) -> None:
+            pass
+
+        component: str
+        label: str
+        data: ControlData | None
+        editable: bool
+        options: list[ControlOption]
+        min: float
+        max: float
+        step: float
+        mask: str
+
+_ControlOptionFields: TypeAlias = Literal["id", "label", "description", "parent_id"]
+
+class ControlOption(Message[_ControlOptionFields]):
+    """
+    IDs are unique within this control. For a tree, a parent precedes its children.
+
+    ```proto
+    message rhein.data2ui.v1.ControlOption
+    ```
+
+    Attributes:
+        id:
+            ```proto
+            string id = 1;
+            ```
+        label:
+            ```proto
+            string label = 2;
+            ```
+        description:
+            ```proto
+            string description = 3;
+            ```
+        parent_id:
+            ```proto
+            string parent_id = 4;
+            ```
+    """
+
+    __slots__ = ("id", "label", "description", "parent_id")
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            id: str = "",
+            label: str = "",
+            description: str = "",
+            parent_id: str = "",
+        ) -> None:
+            pass
+
+        id: str
+        label: str
+        description: str
+        parent_id: str
+
+_ControlDataFields: TypeAlias = Literal["text", "number", "checked", "date", "time", "date_time", "date_range", "selected_id", "selection", "table", "series", "events"]
+
+class ControlData(Message[_ControlDataFields]):
+    """
+    Calendar dates and clock times are local values without a time zone.
+    Calendar years range from 1900 through 2099. Events use absolute timestamps.
+    Strings are always plain text.
+
+    ```proto
+    message rhein.data2ui.v1.ControlData
+    ```
+
+    Attributes:
+        value:
+            ```proto
+            oneof value
+            ```
+    """
+
+    __slots__ = ("value",)
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            value: Oneof[Literal["text"], str] | Oneof[Literal["number"], float] | Oneof[Literal["checked"], bool] | Oneof[Literal["date"], str] | Oneof[Literal["time"], str] | Oneof[Literal["date_time"], str] | Oneof[Literal["date_range"], ControlData.DateRange] | Oneof[Literal["selected_id"], str] | Oneof[Literal["selection"], ControlData.Selection] | Oneof[Literal["table"], ControlData.Table] | Oneof[Literal["series"], ControlData.Series] | Oneof[Literal["events"], ControlData.Events] | None = None,
+        ) -> None:
+            pass
+
+        value: Oneof[Literal["text"], str] | Oneof[Literal["number"], float] | Oneof[Literal["checked"], bool] | Oneof[Literal["date"], str] | Oneof[Literal["time"], str] | Oneof[Literal["date_time"], str] | Oneof[Literal["date_range"], ControlData.DateRange] | Oneof[Literal["selected_id"], str] | Oneof[Literal["selection"], ControlData.Selection] | Oneof[Literal["table"], ControlData.Table] | Oneof[Literal["series"], ControlData.Series] | Oneof[Literal["events"], ControlData.Events] | None
+
+    _DateRangeFields: TypeAlias = Literal["start", "end"]
+
+    class DateRange(Message[_DateRangeFields]):
+        """
+        ```proto
+        message rhein.data2ui.v1.ControlData.DateRange
+        ```
+
+        Attributes:
+            start:
+                ```proto
+                string start = 1;
+                ```
+            end:
+                ```proto
+                string end = 2;
+                ```
+        """
+
+        __slots__ = ("start", "end")
+
+        if TYPE_CHECKING:
+
+            def __init__(
+                self,
+                *,
+                start: str = "",
+                end: str = "",
+            ) -> None:
+                pass
+
+            start: str
+            end: str
+
+    _SelectionFields: TypeAlias = Literal["ids"]
+
+    class Selection(Message[_SelectionFields]):
+        """
+        ```proto
+        message rhein.data2ui.v1.ControlData.Selection
+        ```
+
+        Attributes:
+            ids:
+                ```proto
+                repeated string ids = 1;
+                ```
+        """
+
+        __slots__ = ("ids",)
+
+        if TYPE_CHECKING:
+
+            def __init__(
+                self,
+                *,
+                ids: list[str] | None = None,
+            ) -> None:
+                pass
+
+            ids: list[str]
+
+    _TableFields: TypeAlias = Literal["columns", "rows"]
+
+    class Table(Message[_TableFields]):
+        """
+        ```proto
+        message rhein.data2ui.v1.ControlData.Table
+        ```
+
+        Attributes:
+            columns:
+                ```proto
+                repeated string columns = 1;
+                ```
+            rows:
+                ```proto
+                repeated rhein.data2ui.v1.ControlData.Table.Row rows = 2;
+                ```
+        """
+
+        __slots__ = ("columns", "rows")
+
+        if TYPE_CHECKING:
+
+            def __init__(
+                self,
+                *,
+                columns: list[str] | None = None,
+                rows: list[ControlData.Table.Row] | None = None,
+            ) -> None:
+                pass
+
+            columns: list[str]
+            rows: list[ControlData.Table.Row]
+
+        _RowFields: TypeAlias = Literal["cells"]
+
+        class Row(Message[_RowFields]):
+            """
+            ```proto
+            message rhein.data2ui.v1.ControlData.Table.Row
+            ```
+
+            Attributes:
+                cells:
+                    ```proto
+                    repeated string cells = 1;
+                    ```
+            """
+
+            __slots__ = ("cells",)
+
+            if TYPE_CHECKING:
+
+                def __init__(
+                    self,
+                    *,
+                    cells: list[str] | None = None,
+                ) -> None:
+                    pass
+
+                cells: list[str]
+
+    _SeriesFields: TypeAlias = Literal["points"]
+
+    class Series(Message[_SeriesFields]):
+        """
+        ```proto
+        message rhein.data2ui.v1.ControlData.Series
+        ```
+
+        Attributes:
+            points:
+                ```proto
+                repeated rhein.data2ui.v1.ControlData.Series.Point points = 1;
+                ```
+        """
+
+        __slots__ = ("points",)
+
+        if TYPE_CHECKING:
+
+            def __init__(
+                self,
+                *,
+                points: list[ControlData.Series.Point] | None = None,
+            ) -> None:
+                pass
+
+            points: list[ControlData.Series.Point]
+
+        _PointFields: TypeAlias = Literal["label", "value"]
+
+        class Point(Message[_PointFields]):
+            """
+            ```proto
+            message rhein.data2ui.v1.ControlData.Series.Point
+            ```
+
+            Attributes:
+                label:
+                    ```proto
+                    string label = 1;
+                    ```
+                value:
+                    ```proto
+                    double value = 2;
+                    ```
+            """
+
+            __slots__ = ("label", "value")
+
+            if TYPE_CHECKING:
+
+                def __init__(
+                    self,
+                    *,
+                    label: str = "",
+                    value: float = 0,
+                ) -> None:
+                    pass
+
+                label: str
+                value: float
+
+    _EventsFields: TypeAlias = Literal["items"]
+
+    class Events(Message[_EventsFields]):
+        """
+        ```proto
+        message rhein.data2ui.v1.ControlData.Events
+        ```
+
+        Attributes:
+            items:
+                ```proto
+                repeated rhein.data2ui.v1.ControlData.Events.Event items = 1;
+                ```
+        """
+
+        __slots__ = ("items",)
+
+        if TYPE_CHECKING:
+
+            def __init__(
+                self,
+                *,
+                items: list[ControlData.Events.Event] | None = None,
+            ) -> None:
+                pass
+
+            items: list[ControlData.Events.Event]
+
+        _EventFields: TypeAlias = Literal["label", "start", "end"]
+
+        class Event(Message[_EventFields]):
+            """
+            ```proto
+            message rhein.data2ui.v1.ControlData.Events.Event
+            ```
+
+            Attributes:
+                label:
+                    ```proto
+                    string label = 1;
+                    ```
+                start:
+                    ```proto
+                    optional google.protobuf.Timestamp start = 2;
+                    ```
+                end:
+                    ```proto
+                    optional google.protobuf.Timestamp end = 3;
+                    ```
+            """
+
+            __slots__ = ("label", "start", "end")
+
+            if TYPE_CHECKING:
+
+                def __init__(
+                    self,
+                    *,
+                    label: str = "",
+                    start: Timestamp | None = None,
+                    end: Timestamp | None = None,
+                ) -> None:
+                    pass
+
+                label: str
+                start: Timestamp | None
+                end: Timestamp | None
 
 _BriefingFields: TypeAlias = Literal["text"]
 
@@ -723,7 +1142,7 @@ class Feedback(Message[_FeedbackFields]):
         stars: int
         comment: str
 
-_SubmitInputRequestFields: TypeAlias = Literal["case_id", "section_id", "step", "feedback", "context"]
+_SubmitInputRequestFields: TypeAlias = Literal["case_id", "section_id", "step", "feedback", "control", "context"]
 
 class SubmitInputRequest(Message[_SubmitInputRequestFields]):
     """
@@ -763,15 +1182,52 @@ class SubmitInputRequest(Message[_SubmitInputRequestFields]):
             *,
             case_id: str = "",
             section_id: str = "",
-            input: Oneof[Literal["step"], StepInput] | Oneof[Literal["feedback"], FeedbackInput] | None = None,
+            input: Oneof[Literal["step"], StepInput] | Oneof[Literal["feedback"], FeedbackInput] | Oneof[Literal["control"], ControlInput] | None = None,
             context: Any | None = None,
         ) -> None:
             pass
 
         case_id: str
         section_id: str
-        input: Oneof[Literal["step"], StepInput] | Oneof[Literal["feedback"], FeedbackInput] | None
+        input: Oneof[Literal["step"], StepInput] | Oneof[Literal["feedback"], FeedbackInput] | Oneof[Literal["control"], ControlInput] | None
         context: Any | None
+
+_ControlInputFields: TypeAlias = Literal["component", "data"]
+
+class ControlInput(Message[_ControlInputFields]):
+    """
+    Send the original requested name even when the app uses a different renderer.
+    The server checks the section, component, edit permission and value against its own state.
+
+    ```proto
+    message rhein.data2ui.v1.ControlInput
+    ```
+
+    Attributes:
+        component:
+            ```proto
+            string component = 1;
+            ```
+        data:
+            ```proto
+            optional rhein.data2ui.v1.ControlData data = 2;
+            ```
+    """
+
+    __slots__ = ("component", "data")
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            component: str = "",
+            data: ControlData | None = None,
+        ) -> None:
+            pass
+
+        component: str
+        data: ControlData | None
 
 _StepInputFields: TypeAlias = Literal["step_id", "done"]
 
@@ -872,7 +1328,7 @@ class SubmitInputResponse(Message[_SubmitInputResponseFields]):
 
 
 _DESC = file_desc(
-    b'\n\x1erhein/data2ui/v1/data2ui.proto\x12\x10rhein.data2ui.v1\x1a\x19google/protobuf/any.proto\x1a\x1fgoogle/protobuf/timestamp.proto"[\n\x10WatchCaseRequest\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12.\n\x07context\x18\x02 \x01(\x0b2\x14.google.protobuf.AnyR\x07context"C\n\x11WatchCaseResponse\x12.\n\x04view\x18\x01 \x01(\x0b2\x1a.rhein.data2ui.v1.CaseViewR\x04view"\xdf\x01\n\x08CaseView\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12;\n\x0bassessed_at\x18\x02 \x01(\x0b2\x1a.google.protobuf.TimestampR\nassessedAt\x12\x1a\n\x08outdated\x18\x03 \x01(\x08R\x08outdated\x125\n\x08sections\x18\x04 \x03(\x0b2\x19.rhein.data2ui.v1.SectionR\x08sections\x12*\n\x04size\x18\x05 \x01(\x0b2\x16.rhein.data2ui.v1.SizeR\x04size"H\n\x04Size\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n\x06height\x18\x03 \x01(\rR\x06height"\xbb\x03\n\x07Section\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x128\n\x08briefing\x18\x02 \x01(\x0b2\x1a.rhein.data2ui.v1.BriefingH\x00R\x08briefing\x12<\n\nnext_steps\x18\x03 \x01(\x0b2\x1b.rhein.data2ui.v1.NextStepsH\x00R\tnextSteps\x12/\n\x05facts\x18\x04 \x01(\x0b2\x17.rhein.data2ui.v1.FactsH\x00R\x05facts\x12D\n\x0cmeasurements\x18\x05 \x01(\x0b2\x1e.rhein.data2ui.v1.MeasurementsH\x00R\x0cmeasurements\x125\n\x07tickets\x18\x06 \x01(\x0b2\x19.rhein.data2ui.v1.TicketsH\x00R\x07tickets\x125\n\x07history\x18\x07 \x01(\x0b2\x19.rhein.data2ui.v1.HistoryH\x00R\x07history\x128\n\x08feedback\x18\x08 \x01(\x0b2\x1a.rhein.data2ui.v1.FeedbackH\x00R\x08feedbackB\t\n\x07content"\x1e\n\x08Briefing\x12\x12\n\x04text\x18\x01 \x01(\tR\x04text"\xd2\x01\n\tNextSteps\x126\n\x05steps\x18\x01 \x03(\x0b2 .rhein.data2ui.v1.NextSteps.StepR\x05steps\x1a\x8c\x01\n\x04Step\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04text\x18\x02 \x01(\tR\x04text\x12\x12\n\x04done\x18\x03 \x01(\x08R\x04done\x12\x17\n\x07done_by\x18\x04 \x01(\tR\x06doneBy\x123\n\x07done_at\x18\x05 \x01(\x0b2\x1a.google.protobuf.TimestampR\x06doneAt"o\n\x05Facts\x122\n\x05facts\x18\x01 \x03(\x0b2\x1c.rhein.data2ui.v1.Facts.FactR\x05facts\x1a2\n\x04Fact\x12\x14\n\x05label\x18\x01 \x01(\tR\x05label\x12\x14\n\x05value\x18\x02 \x01(\tR\x05value"\xe4\x01\n\x0cMeasurements\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n\x04unit\x18\x02 \x01(\tR\x04unit\x12\x19\n\x05limit\x18\x03 \x01(\x01H\x00R\x05limit\x88\x01\x01\x12<\n\x06points\x18\x04 \x03(\x0b2$.rhein.data2ui.v1.Measurements.PointR\x06points\x1aI\n\x05Point\x12*\n\x02at\x18\x01 \x01(\x0b2\x1a.google.protobuf.TimestampR\x02at\x12\x14\n\x05value\x18\x02 \x01(\x01R\x05valueB\x08\n\x06_limit"\xd3\x02\n\x07Tickets\x12:\n\x07tickets\x18\x01 \x03(\x0b2 .rhein.data2ui.v1.Tickets.TicketR\x07tickets\x1a\xad\x01\n\x06Ticket\x12\x16\n\x06number\x18\x01 \x01(\tR\x06number\x12\x18\n\x07subject\x18\x02 \x01(\tR\x07subject\x128\n\x06status\x18\x03 \x01(\x0e2 .rhein.data2ui.v1.Tickets.StatusR\x06status\x127\n\topened_at\x18\x04 \x01(\x0b2\x1a.google.protobuf.TimestampR\x08openedAt"\\\n\x06Status\x12\x16\n\x12STATUS_UNSPECIFIED\x10\x00\x12\x0f\n\x0bSTATUS_OPEN\x10\x01\x12\x16\n\x12STATUS_IN_PROGRESS\x10\x02\x12\x11\n\rSTATUS_CLOSED\x10\x03"\x8d\x01\n\x07History\x129\n\x07entries\x18\x01 \x03(\x0b2\x1f.rhein.data2ui.v1.History.EntryR\x07entries\x1aG\n\x05Entry\x12*\n\x02at\x18\x01 \x01(\x0b2\x1a.google.protobuf.TimestampR\x02at\x12\x12\n\x04text\x18\x02 \x01(\tR\x04text"I\n\x08Feedback\x12\x19\n\x05stars\x18\x01 \x01(\rH\x00R\x05stars\x88\x01\x01\x12\x18\n\x07comment\x18\x02 \x01(\tR\x07commentB\x08\n\x06_stars"\xf7\x01\n\x12SubmitInputRequest\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12\x1d\n\nsection_id\x18\x02 \x01(\tR\tsectionId\x121\n\x04step\x18\x03 \x01(\x0b2\x1b.rhein.data2ui.v1.StepInputH\x00R\x04step\x12=\n\x08feedback\x18\x04 \x01(\x0b2\x1f.rhein.data2ui.v1.FeedbackInputH\x00R\x08feedback\x12.\n\x07context\x18\x05 \x01(\x0b2\x14.google.protobuf.AnyR\x07contextB\x07\n\x05input"8\n\tStepInput\x12\x17\n\x07step_id\x18\x01 \x01(\tR\x06stepId\x12\x12\n\x04done\x18\x02 \x01(\x08R\x04done"?\n\rFeedbackInput\x12\x14\n\x05stars\x18\x01 \x01(\rR\x05stars\x12\x18\n\x07comment\x18\x02 \x01(\tR\x07comment"\x15\n\x13SubmitInputResponse2\xc4\x01\n\x0eData2UiService\x12V\n\tWatchCase\x12".rhein.data2ui.v1.WatchCaseRequest\x1a#.rhein.data2ui.v1.WatchCaseResponse0\x01\x12Z\n\x0bSubmitInput\x12$.rhein.data2ui.v1.SubmitInputRequest\x1a%.rhein.data2ui.v1.SubmitInputResponseb\x06proto3',
+    b'\n\x1erhein/data2ui/v1/data2ui.proto\x12\x10rhein.data2ui.v1\x1a\x19google/protobuf/any.proto\x1a\x1fgoogle/protobuf/timestamp.proto"[\n\x10WatchCaseRequest\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12.\n\x07context\x18\x02 \x01(\x0b2\x14.google.protobuf.AnyR\x07context"C\n\x11WatchCaseResponse\x12.\n\x04view\x18\x01 \x01(\x0b2\x1a.rhein.data2ui.v1.CaseViewR\x04view"\xdf\x01\n\x08CaseView\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12;\n\x0bassessed_at\x18\x02 \x01(\x0b2\x1a.google.protobuf.TimestampR\nassessedAt\x12\x1a\n\x08outdated\x18\x03 \x01(\x08R\x08outdated\x125\n\x08sections\x18\x04 \x03(\x0b2\x19.rhein.data2ui.v1.SectionR\x08sections\x12*\n\x04size\x18\x05 \x01(\x0b2\x16.rhein.data2ui.v1.SizeR\x04size"H\n\x04Size\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n\x06height\x18\x03 \x01(\rR\x06height"\xf2\x03\n\x07Section\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x128\n\x08briefing\x18\x02 \x01(\x0b2\x1a.rhein.data2ui.v1.BriefingH\x00R\x08briefing\x12<\n\nnext_steps\x18\x03 \x01(\x0b2\x1b.rhein.data2ui.v1.NextStepsH\x00R\tnextSteps\x12/\n\x05facts\x18\x04 \x01(\x0b2\x17.rhein.data2ui.v1.FactsH\x00R\x05facts\x12D\n\x0cmeasurements\x18\x05 \x01(\x0b2\x1e.rhein.data2ui.v1.MeasurementsH\x00R\x0cmeasurements\x125\n\x07tickets\x18\x06 \x01(\x0b2\x19.rhein.data2ui.v1.TicketsH\x00R\x07tickets\x125\n\x07history\x18\x07 \x01(\x0b2\x19.rhein.data2ui.v1.HistoryH\x00R\x07history\x128\n\x08feedback\x18\x08 \x01(\x0b2\x1a.rhein.data2ui.v1.FeedbackH\x00R\x08feedback\x125\n\x07control\x18\t \x01(\x0b2\x19.rhein.data2ui.v1.ControlH\x00R\x07controlB\t\n\x07content"\xbb\x02\n\x07Control\x12\x1c\n\tcomponent\x18\x01 \x01(\tR\tcomponent\x12\x14\n\x05label\x18\x02 \x01(\tR\x05label\x121\n\x04data\x18\x03 \x01(\x0b2\x1d.rhein.data2ui.v1.ControlDataR\x04data\x12\x1a\n\x08editable\x18\x04 \x01(\x08R\x08editable\x129\n\x07options\x18\x05 \x03(\x0b2\x1f.rhein.data2ui.v1.ControlOptionR\x07options\x12\x15\n\x03min\x18\x06 \x01(\x01H\x00R\x03min\x88\x01\x01\x12\x15\n\x03max\x18\x07 \x01(\x01H\x01R\x03max\x88\x01\x01\x12\x17\n\x04step\x18\x08 \x01(\x01H\x02R\x04step\x88\x01\x01\x12\x12\n\x04mask\x18\t \x01(\tR\x04maskB\x06\n\x04_minB\x06\n\x04_maxB\x07\n\x05_step"t\n\rControlOption\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n\x05label\x18\x02 \x01(\tR\x05label\x12 \n\x0bdescription\x18\x03 \x01(\tR\x0bdescription\x12\x1b\n\tparent_id\x18\x04 \x01(\tR\x08parentId"\xc1\x08\n\x0bControlData\x12\x14\n\x04text\x18\x01 \x01(\tH\x00R\x04text\x12\x18\n\x06number\x18\x02 \x01(\x01H\x00R\x06number\x12\x1a\n\x07checked\x18\x03 \x01(\x08H\x00R\x07checked\x12\x14\n\x04date\x18\x04 \x01(\tH\x00R\x04date\x12\x14\n\x04time\x18\x05 \x01(\tH\x00R\x04time\x12\x1d\n\tdate_time\x18\x06 \x01(\tH\x00R\x08dateTime\x12H\n\ndate_range\x18\x07 \x01(\x0b2\'.rhein.data2ui.v1.ControlData.DateRangeH\x00R\tdateRange\x12!\n\x0bselected_id\x18\x08 \x01(\tH\x00R\nselectedId\x12G\n\tselection\x18\t \x01(\x0b2\'.rhein.data2ui.v1.ControlData.SelectionH\x00R\tselection\x12;\n\x05table\x18\n \x01(\x0b2#.rhein.data2ui.v1.ControlData.TableH\x00R\x05table\x12>\n\x06series\x18\x0b \x01(\x0b2$.rhein.data2ui.v1.ControlData.SeriesH\x00R\x06series\x12>\n\x06events\x18\x0c \x01(\x0b2$.rhein.data2ui.v1.ControlData.EventsH\x00R\x06events\x1a3\n\tDateRange\x12\x14\n\x05start\x18\x01 \x01(\tR\x05start\x12\x10\n\x03end\x18\x02 \x01(\tR\x03end\x1a\x1d\n\tSelection\x12\x10\n\x03ids\x18\x01 \x03(\tR\x03ids\x1a{\n\x05Table\x12\x18\n\x07columns\x18\x01 \x03(\tR\x07columns\x12;\n\x04rows\x18\x02 \x03(\x0b2\'.rhein.data2ui.v1.ControlData.Table.RowR\x04rows\x1a\x1b\n\x03Row\x12\x14\n\x05cells\x18\x01 \x03(\tR\x05cells\x1a\x81\x01\n\x06Series\x12B\n\x06points\x18\x01 \x03(\x0b2*.rhein.data2ui.v1.ControlData.Series.PointR\x06points\x1a3\n\x05Point\x12\x14\n\x05label\x18\x01 \x01(\tR\x05label\x12\x14\n\x05value\x18\x02 \x01(\x01R\x05value\x1a\xc9\x01\n\x06Events\x12@\n\x05items\x18\x01 \x03(\x0b2*.rhein.data2ui.v1.ControlData.Events.EventR\x05items\x1a}\n\x05Event\x12\x14\n\x05label\x18\x01 \x01(\tR\x05label\x120\n\x05start\x18\x02 \x01(\x0b2\x1a.google.protobuf.TimestampR\x05start\x12,\n\x03end\x18\x03 \x01(\x0b2\x1a.google.protobuf.TimestampR\x03endB\x07\n\x05value"\x1e\n\x08Briefing\x12\x12\n\x04text\x18\x01 \x01(\tR\x04text"\xd2\x01\n\tNextSteps\x126\n\x05steps\x18\x01 \x03(\x0b2 .rhein.data2ui.v1.NextSteps.StepR\x05steps\x1a\x8c\x01\n\x04Step\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04text\x18\x02 \x01(\tR\x04text\x12\x12\n\x04done\x18\x03 \x01(\x08R\x04done\x12\x17\n\x07done_by\x18\x04 \x01(\tR\x06doneBy\x123\n\x07done_at\x18\x05 \x01(\x0b2\x1a.google.protobuf.TimestampR\x06doneAt"o\n\x05Facts\x122\n\x05facts\x18\x01 \x03(\x0b2\x1c.rhein.data2ui.v1.Facts.FactR\x05facts\x1a2\n\x04Fact\x12\x14\n\x05label\x18\x01 \x01(\tR\x05label\x12\x14\n\x05value\x18\x02 \x01(\tR\x05value"\xe4\x01\n\x0cMeasurements\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n\x04unit\x18\x02 \x01(\tR\x04unit\x12\x19\n\x05limit\x18\x03 \x01(\x01H\x00R\x05limit\x88\x01\x01\x12<\n\x06points\x18\x04 \x03(\x0b2$.rhein.data2ui.v1.Measurements.PointR\x06points\x1aI\n\x05Point\x12*\n\x02at\x18\x01 \x01(\x0b2\x1a.google.protobuf.TimestampR\x02at\x12\x14\n\x05value\x18\x02 \x01(\x01R\x05valueB\x08\n\x06_limit"\xd3\x02\n\x07Tickets\x12:\n\x07tickets\x18\x01 \x03(\x0b2 .rhein.data2ui.v1.Tickets.TicketR\x07tickets\x1a\xad\x01\n\x06Ticket\x12\x16\n\x06number\x18\x01 \x01(\tR\x06number\x12\x18\n\x07subject\x18\x02 \x01(\tR\x07subject\x128\n\x06status\x18\x03 \x01(\x0e2 .rhein.data2ui.v1.Tickets.StatusR\x06status\x127\n\topened_at\x18\x04 \x01(\x0b2\x1a.google.protobuf.TimestampR\x08openedAt"\\\n\x06Status\x12\x16\n\x12STATUS_UNSPECIFIED\x10\x00\x12\x0f\n\x0bSTATUS_OPEN\x10\x01\x12\x16\n\x12STATUS_IN_PROGRESS\x10\x02\x12\x11\n\rSTATUS_CLOSED\x10\x03"\x8d\x01\n\x07History\x129\n\x07entries\x18\x01 \x03(\x0b2\x1f.rhein.data2ui.v1.History.EntryR\x07entries\x1aG\n\x05Entry\x12*\n\x02at\x18\x01 \x01(\x0b2\x1a.google.protobuf.TimestampR\x02at\x12\x12\n\x04text\x18\x02 \x01(\tR\x04text"I\n\x08Feedback\x12\x19\n\x05stars\x18\x01 \x01(\rH\x00R\x05stars\x88\x01\x01\x12\x18\n\x07comment\x18\x02 \x01(\tR\x07commentB\x08\n\x06_stars"\xb3\x02\n\x12SubmitInputRequest\x12\x17\n\x07case_id\x18\x01 \x01(\tR\x06caseId\x12\x1d\n\nsection_id\x18\x02 \x01(\tR\tsectionId\x121\n\x04step\x18\x03 \x01(\x0b2\x1b.rhein.data2ui.v1.StepInputH\x00R\x04step\x12=\n\x08feedback\x18\x04 \x01(\x0b2\x1f.rhein.data2ui.v1.FeedbackInputH\x00R\x08feedback\x12:\n\x07control\x18\x06 \x01(\x0b2\x1e.rhein.data2ui.v1.ControlInputH\x00R\x07control\x12.\n\x07context\x18\x05 \x01(\x0b2\x14.google.protobuf.AnyR\x07contextB\x07\n\x05input"_\n\x0cControlInput\x12\x1c\n\tcomponent\x18\x01 \x01(\tR\tcomponent\x121\n\x04data\x18\x02 \x01(\x0b2\x1d.rhein.data2ui.v1.ControlDataR\x04data"8\n\tStepInput\x12\x17\n\x07step_id\x18\x01 \x01(\tR\x06stepId\x12\x12\n\x04done\x18\x02 \x01(\x08R\x04done"?\n\rFeedbackInput\x12\x14\n\x05stars\x18\x01 \x01(\rR\x05stars\x12\x18\n\x07comment\x18\x02 \x01(\tR\x07comment"\x15\n\x13SubmitInputResponse2\xc4\x01\n\x0eData2UiService\x12V\n\tWatchCase\x12".rhein.data2ui.v1.WatchCaseRequest\x1a#.rhein.data2ui.v1.WatchCaseResponse0\x01\x12Z\n\x0bSubmitInput\x12$.rhein.data2ui.v1.SubmitInputRequest\x1a%.rhein.data2ui.v1.SubmitInputResponseb\x06proto3',
     [
         any_pb.desc(),
         timestamp_pb.desc(),
@@ -883,6 +1339,17 @@ _DESC = file_desc(
         "CaseView": CaseView,
         "Size": Size,
         "Section": Section,
+        "Control": Control,
+        "ControlOption": ControlOption,
+        "ControlData": ControlData,
+        "ControlData.DateRange": ControlData.DateRange,
+        "ControlData.Selection": ControlData.Selection,
+        "ControlData.Table": ControlData.Table,
+        "ControlData.Table.Row": ControlData.Table.Row,
+        "ControlData.Series": ControlData.Series,
+        "ControlData.Series.Point": ControlData.Series.Point,
+        "ControlData.Events": ControlData.Events,
+        "ControlData.Events.Event": ControlData.Events.Event,
         "Briefing": Briefing,
         "NextSteps": NextSteps,
         "NextSteps.Step": NextSteps.Step,
@@ -897,6 +1364,7 @@ _DESC = file_desc(
         "History.Entry": History.Entry,
         "Feedback": Feedback,
         "SubmitInputRequest": SubmitInputRequest,
+        "ControlInput": ControlInput,
         "StepInput": StepInput,
         "FeedbackInput": FeedbackInput,
         "SubmitInputResponse": SubmitInputResponse,

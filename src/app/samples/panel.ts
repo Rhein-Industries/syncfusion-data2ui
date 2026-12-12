@@ -6,7 +6,7 @@ import { Data2uiCasePanel } from '@rhein/syncfusion-data2ui';
  * Your application supplies the case ID.
  */
 const CASES = [
-  { id: 'DEMO-2001', note: 'All data types. A new measurement arrives every five seconds.' },
+  { id: 'DEMO-2001', note: 'All seven presets. A new measurement arrives every five seconds.' },
   { id: 'DEMO-2002', note: 'The case changes. Shortly after that, a new assessment replaces the old one.' },
   { id: 'DEMO-2003', note: 'All texts contain HTML. It must appear literally, never as formatting.' },
   { id: 'DEMO-2004', note: 'There is no assessment for this case yet.' },

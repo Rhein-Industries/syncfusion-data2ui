@@ -22,12 +22,12 @@ const START = `{
       }
     },
     {
-      "id": "b",
-      "nextSteps": {
-        "steps": [
-          { "id": "1", "text": "Review the queue" },
-          { "id": "2", "text": "Confirm the next action" }
-        ]
+      "id": "reminders",
+      "control": {
+        "component": "Switch",
+        "label": "Send reminders",
+        "data": { "checked": false },
+        "editable": true
       }
     }
   ]
@@ -41,10 +41,12 @@ const parse = (json: string) => fromJsonString(CaseViewSchema, json, { ignoreUnk
   imports: [Data2uiCaseView, DataPath, RouterLink],
   providers: [demoRenderers],
   template: `
-    <h1>The assistant delivers data, the web app draws it</h1>
+    <link rel="stylesheet" href="/control-theme.css" />
+    <h1>The backend requests a control and sends its data</h1>
     <p class="lead">
-      The assistant does not send a finished user interface, only content. The web app decides what it looks like, with
-      its own Syncfusion components. Try it: change a text on the left, or tick a step on the right.
+      This page simulates the backend in your browser and allows every control in the demo catalog. Change
+      <code>Switch</code> to <code>CheckBox</code> in the JSON or toggle the value and choose Send.
+      <a routerLink="/samples/controls">Try the live backend and override a control</a>.
     </p>
 
     <div class="pair">
@@ -61,7 +63,7 @@ const parse = (json: string) => fromJsonString(CaseViewSchema, json, { ignoreUnk
     @if (request(); as request) {
       <h2>What went back to the backend</h2>
       <pre>{{ request }}</pre>
-      <p>The backend has saved the step and sent the new state. You can see it at the top left.</p>
+      <p>The simulated backend updated the data on the left.</p>
     }
 
     <h2>The path of the data</h2>
@@ -69,6 +71,10 @@ const parse = (json: string) => fromJsonString(CaseViewSchema, json, { ignoreUnk
 
     <h2>What the web app controls</h2>
     <dl class="control">
+      <dt><a routerLink="/samples/controls">Controls</a></dt>
+      <dd>Choose which requests to allow, replace or decline. You can use your own components too.</dd>
+      <dt><a routerLink="/samples/sidebar">Sidebar</a></dt>
+      <dd>Combine several live controls inside a scrollable sidebar that folds away.</dd>
       <dt><a routerLink="/samples/size">Size</a></dt>
       <dd>Data2UI stays in its div. You decide whether it may change its size in there.</dd>
       <dt><a routerLink="/samples/limits">Rate and volume</a></dt>
@@ -96,7 +102,12 @@ export class ExplainerPage {
     );
     const next = parse(toJsonString(CaseViewSchema, this.view()));
     for (const { id, content } of next.sections) {
-      if (id !== sectionId || content.case !== 'nextSteps' || input.case !== 'step') continue;
+      if (id !== sectionId) continue;
+      if (content.case === 'control' && input.case === 'control' && content.value.component === input.value.component) {
+        content.value.data = input.value.data;
+        continue;
+      }
+      if (content.case !== 'nextSteps' || input.case !== 'step') continue;
       const step = content.value.steps.find((step) => step.id === input.value.stepId);
       if (!step) continue;
       step.done = input.value.done;
@@ -111,6 +122,7 @@ export class ExplainerPage {
   protected edit(event: Event): void {
     const json = (event.target as HTMLTextAreaElement).value;
     this.json.set(json);
+    this.request.set(null);
     try {
       this.view.set(parse(json));
       this.problem.set(null);

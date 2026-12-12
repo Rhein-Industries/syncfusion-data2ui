@@ -15,6 +15,7 @@ import { highlight, loadText } from '../shared/highlight';
 /** The same files are also in the package, under `guides`. */
 const GUIDES = [
   { id: 'getting-started', title: 'Getting started' },
+  { id: 'controls', title: 'Requesting controls' },
   { id: 'size', title: 'Controlling the size' },
   { id: 'limits', title: 'Limits and crashes' },
   { id: 'design', title: 'Changing the design' },

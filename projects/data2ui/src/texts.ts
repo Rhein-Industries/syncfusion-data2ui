@@ -22,6 +22,9 @@ export interface Data2uiTexts {
   shortened: string;
   /** The backend sent data types that this version does not know. */
   unknown: string;
+  controlUnavailable: string;
+  invalidControl: string;
+  invalidValue: string;
   assessedAt: (time: string) => string;
 
   sectionBroken: string;
@@ -58,6 +61,7 @@ export const ENGLISH: Data2uiTexts = {
     history: 'History',
     tickets: 'Tickets',
     feedback: 'Was this helpful?',
+    control: 'Control',
   },
   size: 'Size',
   loading: 'Loading the assessment',
@@ -71,6 +75,9 @@ export const ENGLISH: Data2uiTexts = {
   empty: 'There is no assessment for this case yet.',
   shortened: 'Very long content has been shortened.',
   unknown: 'More content will be visible after an update.',
+  controlUnavailable: 'This control is unavailable in this app.',
+  invalidControl: 'The data does not match this control.',
+  invalidValue: 'Enter a valid value before sending.',
   assessedAt: (time) => `Assessed ${time}`,
   sectionBroken: 'This part cannot be shown.',
   assistantBroken: 'The assistant cannot be shown right now.',
@@ -102,6 +109,7 @@ export const GERMAN: Data2uiTexts = {
     history: 'Verlauf',
     tickets: 'Tickets',
     feedback: 'War das hilfreich?',
+    control: 'Steuerelement',
   },
   size: 'Grösse',
   loading: 'Auswertung wird geladen',
@@ -115,6 +123,9 @@ export const GERMAN: Data2uiTexts = {
   empty: 'Zu diesem Case gibt es noch keine Auswertung.',
   shortened: 'Sehr lange Inhalte sind gekürzt.',
   unknown: 'Weitere Inhalte sind erst nach einem Update sichtbar.',
+  controlUnavailable: 'Dieses Steuerelement ist in dieser App nicht verfügbar.',
+  invalidControl: 'Die Daten passen nicht zu diesem Steuerelement.',
+  invalidValue: 'Gib vor dem Senden einen gültigen Wert ein.',
   assessedAt: (time) => `Ausgewertet ${time}`,
   sectionBroken: 'Dieser Teil lässt sich nicht anzeigen.',
   assistantBroken: 'Der Assistent lässt sich gerade nicht anzeigen.',
