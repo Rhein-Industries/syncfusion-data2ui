@@ -1,8 +1,9 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
-import { RatingModule, TextAreaModule } from '@syncfusion/ej2-angular-inputs';
+import { TextAreaModule } from '@syncfusion/ej2-angular-inputs';
 import { injectTexts } from '@rhein/syncfusion-data2ui/config';
 import type { Feedback } from '../gen/rhein/data2ui/v1/data2ui_pb';
+import { Data2uiRating } from '../rating';
 import { SEND_INPUT, SectionComponent, failureText } from '../section';
 
 type Status = 'idle' | 'sending' | 'saved' | { failure: string };
@@ -11,13 +12,13 @@ const sameFeedback = (a: Saved, b: Saved) => a.stars === b.stars && a.comment ==
 
 @Component({
   selector: 'd2-feedback',
-  imports: [ButtonModule, RatingModule, TextAreaModule],
+  imports: [ButtonModule, Data2uiRating, TextAreaModule],
   template: `
-    <input
-      ejs-rating
+    <d2-rating
       [value]="saved().stars"
+      [label]="texts.titles.feedback"
       [disabled]="status() === 'sending'"
-      (valueChanged)="rate($event.value, $event.isInteracted)"
+      (committed)="rate($event)"
     />
     <ejs-textarea
       width="100%"
@@ -80,8 +81,8 @@ export class FeedbackSection extends SectionComponent<Feedback> {
     if (this.stars() === this.saved().stars) this.status.set('idle');
   }
 
-  protected rate(stars: number, byOperator: boolean): void {
-    if (!byOperator || this.status() === 'sending' || stars === this.stars()) return;
+  protected rate(stars: number): void {
+    if (this.status() === 'sending' || stars === this.stars()) return;
     this.stars.set(stars);
     this.status.set('idle');
     if (stars !== this.saved().stars) void this.submit('rating');

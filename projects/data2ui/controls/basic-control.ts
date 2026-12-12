@@ -1,5 +1,5 @@
 import { Component, computed, linkedSignal } from '@angular/core';
-import { ControlComponent, asHtml } from '@rhein/syncfusion-data2ui';
+import { ControlComponent, Data2uiRating, asHtml } from '@rhein/syncfusion-data2ui';
 import {
   ButtonModule,
   CheckBoxModule,
@@ -13,7 +13,6 @@ import {
   ColorPickerModule,
   MaskedTextBoxModule,
   NumericTextBoxModule,
-  RatingModule,
   SliderModule,
   TextAreaModule,
   TextBoxModule,
@@ -33,7 +32,7 @@ let group = 0;
     MaskedTextBoxModule,
     NumericTextBoxModule,
     RadioButtonModule,
-    RatingModule,
+    Data2uiRating,
     SliderModule,
     SwitchModule,
     TextAreaModule,
@@ -93,13 +92,12 @@ let group = 0;
         <output>{{ currentNumber() }}</output>
       }
       @case ('Rating') {
-        <input
-          ejs-rating
+        <d2-rating
           [value]="read('number')"
-          [itemsCount]="control().max ?? 5"
+          [count]="control().max ?? 5"
           [disabled]="disabled()"
-          [attr.aria-label]="control().label"
-          (valueChanged)="$event.isInteracted && number($event.value)"
+          [label]="control().label"
+          (committed)="number($event)"
         />
       }
       @case ('ColorPicker') {
