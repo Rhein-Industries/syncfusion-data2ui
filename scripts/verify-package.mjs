@@ -90,7 +90,7 @@ for (const target of targets) {
         `import type { ControlRegistry } from '@rhein/syncfusion-data2ui';
 import { basicControls, displayControls } from '@rhein/syncfusion-data2ui/controls';
 export const catalog: Record<string, ControlRegistry> = { Inputs: basicControls, Display: displayControls };
-export const demoControls = { ...basicControls, ...displayControls };
+export const demoControls: ControlRegistry = { ...basicControls, ...displayControls };
 `,
       );
       const theme = file('src/control-theme.css');

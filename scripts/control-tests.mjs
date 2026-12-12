@@ -94,6 +94,17 @@ async function checkSidebar(page, minimal) {
     assert.equal(await panel.locator('d2-control [data-component]').count(), minimal ? 6 : 8);
     assert.ok(await panel.evaluate((el) => el.scrollHeight > el.clientHeight && el.scrollWidth <= el.clientWidth));
     assert.equal(await position(), 0);
+    if (!minimal) {
+      await panel.locator('ejs-datepicker .e-input-group-icon').click();
+      const calendar = page.locator('.e-datepicker.e-popup-open');
+      await calendar.waitFor();
+      await page.keyboard.press('Escape');
+      await calendar.waitFor({ state: 'hidden' });
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    }
+    await panel.press('End');
+    await page.getByRole('button', { name: 'Back to top' }).click();
+    assert.equal(await position(), 0);
     await scroll.click();
     assert.ok((await position()) > 0);
     const draft = 'Review notes for width ' + width;

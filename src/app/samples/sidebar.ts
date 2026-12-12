@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, Injectable, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injectable,
+  Renderer2,
+  afterRenderEffect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { type CaseView, Data2uiCasePanel, type Data2uiErrorEvent } from '@rhein/syncfusion-data2ui';
 import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
 import { observeCase } from './observe-case';
@@ -159,6 +168,20 @@ export class SidebarSample {
   });
   protected readonly atEnd = signal(false);
 
+  private readonly popupEscapes = new WeakSet<Event>();
+
+  constructor() {
+    const renderer = inject(Renderer2);
+    afterRenderEffect((cleanup) => {
+      const panel = this.fields().nativeElement;
+      // The date picker clears aria-expanded before Escape bubbles up to the sidebar.
+      const rememberPopup = (event: KeyboardEvent) => {
+        if (panel.querySelector('[role="combobox"][aria-expanded="true"]')) this.popupEscapes.add(event);
+      };
+      cleanup(renderer.listen(panel, 'keydown.escape', rememberPopup, { capture: true }));
+    });
+  }
+
   protected scrolled() {
     const panel = this.fields().nativeElement;
     this.atEnd.set(panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 2);
@@ -170,7 +193,7 @@ export class SidebarSample {
   }
 
   protected close(event: Event, toggle: HTMLButtonElement) {
-    if (!this.open() || event.defaultPrevented) return;
+    if (!this.open() || event.defaultPrevented || this.popupEscapes.has(event)) return;
     this.open.set(false);
     toggle.focus({ preventScroll: true });
   }
