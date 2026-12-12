@@ -2,11 +2,14 @@
 
 `@rhein/syncfusion-data2ui` renders live data in Angular with the Syncfusion controls your app allows. The backend requests a component by name and sends its typed data over gRPC-Web. The app can use that component, substitute a compatible one or decline the request.
 
-For example, the backend can request a **DatePicker** for a due date. The app can display an inline **Calendar** instead. When the user chooses **Send**, the backend receives the new date under the original `DatePicker` name.
+In this sidebar, selecting a stage or a star saves it immediately. Notes stay local until you choose **Send**, even if you collapse the sidebar and reopen it.
 
-<img src="docs/images/controls.png" width="880" alt="A DatePicker request rendered as a Calendar in Angular, with the incoming and outgoing Protobuf messages alongside it">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/sidebar.png">
+  <img src="docs/images/sidebar.gif" width="900" alt="Changing the project stage and rating, then collapsing and reopening the sidebar before sending a draft note">
+</picture>
 
-[See the control catalog and data shapes](projects/data2ui/guides/controls.md) · [Install the package](projects/data2ui/guides/getting-started.md) · [Start the demo](#start-the-demo)
+[Watch the sidebar demo (MP4)](docs/images/sidebar.mp4) · [Try the sidebar](#live-sidebar) · [Control catalog](projects/data2ui/guides/controls.md) · [Install the package](projects/data2ui/guides/getting-started.md) · [Start the demo](#start-the-demo)
 
 ## Choosing a branch
 
@@ -19,6 +22,10 @@ For example, the backend can request a **DatePicker** for a due date. The app ca
 Use `main` for the current partner app. Both active branches include the control and context demos and use Syncfusion 32.2 and ngx-grpc 3.1.2. Each branch tests its own package in Angular 21 and 22 applications.
 
 ## Request a control
+
+The backend can request a **DatePicker** for a due date. The app can display an inline **Calendar** instead. Choosing a date saves it under the original `DatePicker` name.
+
+<img src="docs/images/controls.png" width="880" alt="A DatePicker request rendered as a Calendar in Angular, with the incoming and outgoing Protobuf messages alongside it">
 
 Here is one section in `WatchCaseResponse.view.sections`, shown as Protobuf JSON.
 
@@ -57,6 +64,7 @@ Add `providers: [renderers]` to the page containing the panel. Map `DatePicker` 
 
 - **A live panel.** It connects to the backend, stays up to date and reconnects after an interruption.
 - **Named controls.** Choose from [53 requests and variants](projects/data2ui/guides/controls.md#control-catalog), including inputs, lists, dates, grids, charts and schedules. Register your own Angular renderers for additional widgets.
+- **Saving changes.** Ratings, switches and single choices save on selection. A slider saves on release. Text and multi-select edits wait for **Send**. The app can [require confirmation for any control](projects/data2ui/guides/controls.md#when-values-are-saved).
 - **Optional presets.** Briefing, next steps, measurements, facts, history, tickets and feedback are built-in section types. Their sample values come from the demo. A view can use controls alone or mix them with presets.
 - **Sign-in with a bearer token.** You pass the token to the component. The panel sends it to the backend with every call as `Authorization: Bearer <token>`. When the token changes, the panel reconnects with the new one at once.
 - **Optional context from the web app.** Tell the backend which item or route the operator is viewing using your own Protobuf message. See [Send context from the web app](projects/data2ui/guides/getting-started.md#send-context-from-the-web-app).
@@ -79,15 +87,15 @@ To use the package in your web app, read [Getting started](projects/data2ui/guid
 
 ## Live sidebar
 
-Open `/samples/sidebar` to see one project with eight controls in a scrollable sidebar. Choose a stage or edit the notes, then choose **Send**. The project overview reflects the value confirmed by the backend. Collapse the sidebar with the button or Escape and reopen it with **Details**. The scroll position and any unsent changes stay in place.
+Open **Samples → Collapsible sidebar** at `/samples/sidebar`. Select **Ready**, scroll down and choose a star. The project overview shows each value after the backend confirms it. Only **Project name** and **Notes** need **Send**.
 
-<img src="docs/images/sidebar.png" width="880" alt="Project overview beside a scrollable sidebar with a stage selector, due date, completion slider and team dropdown">
+Type a note, press Escape and reopen **Details**. Your draft and scroll position stay in place. Choose **Send** beside Notes to update the overview. On a small screen, collapse the sidebar to see the overview.
 
 The [example backend](backend/src/data2ui_backend/samples/sidebar.py) chooses the fields. The [Angular host](src/app/samples/sidebar.ts) provides the layout and the collapse button. The panel and the overview share one `WatchCase` stream.
 
 ## What it looks like
 
-The first page simulates the backend in the browser. Change `Switch` to `CheckBox` on the left or toggle the switch on the right and choose **Send**.
+The first page simulates the backend in the browser. Change `Switch` to `CheckBox` on the left or toggle the switch on the right to see the updated JSON.
 
 <img src="docs/images/how-it-works.png" width="820" alt="The data from the backend as JSON on the left, and the sections drawn from it on the right">
 
@@ -144,7 +152,7 @@ Then open `http://localhost:8080`.
 | `npm run start`       | start only the demo                                                                              |
 | `npm run backend`     | start only the example backend                                                                   |
 | `npm test`            | run Vitest package tests and pytest backend tests                                                |
-| `npm run build`       | build the package and pack it as `dist/rhein-syncfusion-data2ui-0.4.0.tgz`                       |
+| `npm run build`       | build the package and pack it as `dist/rhein-syncfusion-data2ui-0.5.0.tgz`                       |
 | `npm run build:demo`  | build the package, then build the demo against the built package (`dist/demo`)                   |
 | `npm run test:demo`   | exercise the current production demo in headless Chromium after `npm run build:demo`             |
 | `npm run test:compat` | pack the library, install it in clean Angular 21 and 22 apps, and check the minimal installation |
@@ -181,7 +189,7 @@ The host dependency checks in `scripts/verify-package.mjs` run outside the libra
 
 The demo sends the invented token `demo-token` (`src/app/app.config.ts`). In the sample "Pass the bearer token" you switch between several tokens.
 
-Open `/samples/controls`, select **DatePicker** and choose **Use Calendar instead**. Pick another day and choose **Send**. The page shows the exact input and checks the saved value against the live stream.
+Open `/samples/controls`, select **DatePicker** and choose **Use Calendar instead**. Choose another day to see the exact input and the confirmation from the backend. To compare the two save behaviors, select **Rating** and try **Require Send** under **Angular app**.
 
 Open `/samples/context`, choose a part and apply the context. Each part has its own checklist. Tick a step to compare the request and the backend receipt for both `WatchCase` and `SubmitInput`. Expand **Protobuf payload** for the type URL and bytes. Select **Use current route** and then **Open details** to send the new Angular path automatically.
 
@@ -202,13 +210,13 @@ Open `/samples/context`, choose a part and apply the context. Each part has its 
 
 ## The package
 
-`npm run build` builds the package into `dist/data2ui` and packs it as `dist/rhein-syncfusion-data2ui-0.4.0.tgz`. Install the file in your web app with npm.
+`npm run build` builds the package into `dist/data2ui` and packs it as `dist/rhein-syncfusion-data2ui-0.5.0.tgz`. Install the file in your web app with npm.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.4.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.5.0.tgz
 ```
 
-- The package is called `@rhein/syncfusion-data2ui` and has version 0.4.0.
+- The package is called `@rhein/syncfusion-data2ui` and has version 0.5.0.
 - The build also puts the contract (`proto/`) and the guides (`guides/`) into the package.
 - The package ships its own texts for the operator. It ships no Syncfusion theme, no Syncfusion culture and no license key. Those of the web app apply.
 - `npm run build:demo` links `dist/data2ui` to `node_modules/@rhein/syncfusion-data2ui`. The demo is then built from the built package, not from the source code.

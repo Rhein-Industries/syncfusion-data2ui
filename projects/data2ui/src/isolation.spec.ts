@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  type DebugElement,
+  getDebugNode,
   ErrorHandler,
   Injector,
   inject,
@@ -419,7 +421,17 @@ test('a size set by the web app displaces any waiting size request, even if it e
   expect(host.size()).toBe('large');
 });
 
-test('a display limit preserves the full comment when resubmitting feedback', async () => {
+function chooseStars(page: HTMLElement, value: number, isInteracted = true) {
+  const el = page.querySelector('d2-feedback input[ejs-rating]')!;
+  (getDebugNode(el) as DebugElement).triggerEventHandler('valueChanged', { value, isInteracted });
+}
+
+function typeComment(page: HTMLElement, value: string) {
+  const el = page.querySelector('d2-feedback ejs-textarea')!;
+  (getDebugNode(el) as DebugElement).triggerEventHandler('input', { value });
+}
+
+test('a display limit preserves the full saved comment when changing only the rating', async () => {
   const { host, page, settle } = await start({ limits: { characters: 5 } });
   const received: OperatorInput[] = [];
   host.onInput = async (_id, input) => void received.push(input);
@@ -431,11 +443,50 @@ test('a display limit preserves the full comment when resubmitting feedback', as
     }),
   );
   await settle();
-  const send = page.querySelector<HTMLButtonElement>('d2-feedback button')!;
-  expect(send.disabled).toBe(false);
-  send.click();
+  expect(page.querySelector('d2-feedback button')).toBeNull();
+  chooseStars(page, 5, false);
+  chooseStars(page, 4);
+  expect(received).toHaveLength(0);
+  chooseStars(page, 3);
   await settle();
-  expect(received[0]).toMatchObject({ case: 'feedback', value });
+  expect(received).toHaveLength(1);
+  expect(received[0]).toMatchObject({ case: 'feedback', value: { stars: 3, comment: value.comment } });
+});
+
+test('saving stars or retrying never leaks an unfinished comment, even when the stream echoes the rating', async () => {
+  const { host, page, settle } = await start();
+  const received: OperatorInput[] = [];
+  host.onInput = async (_id, input) => {
+    received.push(input);
+    if (received.length === 1) throw new Error('temporary failure');
+  };
+  const view = (stars: number) =>
+    create(CaseViewSchema, {
+      caseId: 'A',
+      sections: [{ id: 'rating', content: { case: 'feedback', value: { stars, comment: 'Previous' } } }],
+    });
+  host.view.set(view(3));
+  await settle();
+  typeComment(page, 'Draft');
+  chooseStars(page, 4);
+  await settle();
+  const button = () => page.querySelector<HTMLButtonElement>('d2-feedback button')!;
+  expect(button().textContent?.trim()).toBe('Try again');
+  expect(received[0]).toMatchObject({ case: 'feedback', value: { stars: 4, comment: 'Previous' } });
+  button().click();
+  await settle();
+  expect(received[1]).toEqual(received[0]);
+  host.view.set(view(4));
+  await settle();
+  expect(received).toHaveLength(2);
+  expect(button().textContent?.trim()).toBe('Send');
+  button().click();
+  await settle();
+  expect(received[2]).toMatchObject({ case: 'feedback', value: { stars: 4, comment: 'Draft' } });
+  expect(page.querySelector('d2-feedback button')).toBeNull();
+  chooseStars(page, 5);
+  await settle();
+  expect(received[3]).toMatchObject({ case: 'feedback', value: { stars: 5, comment: 'Draft' } });
 });
 
 test('all ticket and measurement values stay readable without the optional renderers', async () => {

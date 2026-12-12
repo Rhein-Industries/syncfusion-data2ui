@@ -43,7 +43,7 @@ Names are exact and case-sensitive. With no registration, the app accepts no nam
 
 ## Save a value
 
-The backend must set `editable: true` and the local renderer must support edits. The operator changes the date and chooses **Send**. Both calendar mappings above produce the same `SubmitInputRequest`.
+The backend must set `editable: true` and the local renderer must support edits. Choosing a date saves it immediately by default. Both calendar mappings above produce the same `SubmitInputRequest`.
 
 ```json
 {
@@ -59,6 +59,33 @@ The backend must set `editable: true` and the local renderer must support edits.
 The original request name identifies the field type on the server. The local substitute stays in the app. If the panel has [application context](getting-started.md#send-context-from-the-web-app), that also travels with the request. With `Data2uiCaseView` your `send` callback receives the section ID and the typed `control` input.
 
 On the server, authorize the user and match the case, section and original component against the current definition. Check edit permission, the data variant, allowed IDs and bounds before saving. Repeating a save must have the same effect. Return success after saving, then stream the whole updated view. See [Building the backend](backend.md) for errors and retries. The example uses `samples/controls.py`, `control_validation.py` and `store.py` under `backend/src/data2ui_backend`.
+
+## When values are saved
+
+The Angular registration controls when an edit becomes a request. Both modes use the same validation, rate limits and `SubmitInput` message. Read-only fields never submit. Loading data, rendering a substitute or receiving an update from the server sends nothing.
+
+| Default behavior                                           | Controls                                                                                                                                                             |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Save a completed selection or toggle                       | `Rating`, `CheckBox`, `Switch`, `Button`, `Fab`, `SpeedDial`, `RadioButton`, `ChipList`, `DropDownList`, `ComboBox`, `DropDownTree`, `DropDownButton`, `SplitButton` |
+| Save a committed date, time, range or color                | `DatePicker`, `Calendar`, `TimePicker`, `DateTimePicker`, `DateRangePicker`, `ColorPicker`                                                                           |
+| Preview as you drag and save on release or keyboard commit | `Slider`                                                                                                                                                             |
+| Keep a draft until **Send**                                | `TextBox`, `TextArea`, `MaskedTextBox`, `NumericTextBox`, `AutoComplete`, `Mention`, `MultiSelect`, `ListBox`                                                        |
+
+To require confirmation for a rating, change only the local registration. The same setting works on a substitute. For example, `DatePicker: { ...calendarControls.Calendar, autoSave: false }` uses a calendar with a **Send** button.
+
+```ts
+import { basicControls } from '@rhein/syncfusion-data2ui/controls';
+import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
+
+export const renderers = provideData2ui({
+  controls: {
+    Rating: { ...basicControls.Rating, autoSave: false },
+    Switch: basicControls.Switch,
+  },
+});
+```
+
+A failed automatic save keeps the edit and offers **Try again**. The panel never retries on its own. In the separate feedback preset, choosing stars submits only the new rating and the previously saved comment. Send a draft comment explicitly after choosing a rating.
 
 ## Control catalog
 
@@ -177,16 +204,16 @@ const local = controlGroup({ LocalDate: 'date' }, () => import('./local-date').t
 export const renderers = provideData2ui({ controls: { DatePicker: local.LocalDate } });
 ```
 
-For an editable renderer, pass `true` as the third argument to `controlGroup`. Respect `disabled()` and call `this.edit()({ case: 'date', value: '2026-12-21' })` on a change or `this.edit()(null)` for an incomplete value. The panel owns validation, the Send button and error handling. Use [Adding a data type](data-types.md) when a new shape needs its own Protobuf definition.
+For a local renderer that needs **Send**, pass `true` as the third argument to `controlGroup`. For automatic saving, pass `{ autoSave: true }` or list specific names such as `{ autoSave: ['LocalDate'] }`. The other names in that group use **Send**. Respect `disabled()` and call `this.edit()({ case: 'date', value: '2026-12-21' })` for a user edit or `this.edit()(null)` for an incomplete value. Each valid, changed value in automatic mode triggers a save, so call `edit()` only when the user completes the choice. The panel handles validation and errors. Use [Adding a data type](data-types.md) when a new shape needs its own Protobuf definition.
 
 ## Combine controls in a sidebar
 
 In `/samples/sidebar` the backend sends one case with eight sections for stage, due date, completion, team, priority, reminders, project name and notes. The same `Section.control` shape works for each field. The demo app puts one `<data2ui-case-panel>` in a collapsible `<aside>`. Its project summary reads the same stream through an ngx-grpc interceptor, so unsent edits stay in the sidebar.
 
-Use **More fields** or scroll inside the panel. Type a note, press Escape and reopen **Details**. The sidebar keeps the unsent text and scroll position. Choose **Send** beside Notes to update the overview. On small screens, collapse the sidebar to see the saved state.
+Use **More fields** or scroll inside the panel. Choose a star to save the priority immediately. Only the project name and notes wait for **Send**. Type a note, press Escape and reopen **Details**. The sidebar keeps the unsent text and scroll position. Choose **Send** beside Notes to update the overview. On small screens, collapse the sidebar to see the saved state.
 
 The backend definition is in `backend/src/data2ui_backend/samples/sidebar.py`. The Angular example is in `src/app/samples/sidebar.ts` and `sidebar.css`. For sizing and focus behavior, see [Collapsible sidebar](size.md#collapsible-sidebar).
 
 ## Try the live example
 
-Run `npm run dev` and open `/samples/controls`. Choose **DatePicker** under **Backend request**, then **Use Calendar instead** under **Angular app**. Pick another day and choose **Send**. Compare the incoming `WatchCase` data and outgoing `SubmitInput` message. **Confirmed by the backend** appears when the stream contains the submitted value. Choose **Block this component** to see the fallback.
+Run `npm run dev` and open `/samples/controls`. Choose **DatePicker** under **Backend request**, then **Use Calendar instead** under **Angular app**. Pick another day to save it. Choose **Require Send** to see what happens when the host requires confirmation. Compare the incoming `WatchCase` data and outgoing `SubmitInput` message. **Confirmed by the backend** appears when the stream contains the submitted value. Choose **Block this component** to see the fallback.

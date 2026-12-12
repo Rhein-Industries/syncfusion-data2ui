@@ -241,8 +241,15 @@ pre code {
 .sidebar-stage .d2-actions button:disabled {
   background: transparent;
 }
-.sidebar-stage .d2-actions:has([role='status']:empty) {
+.sidebar-stage .d2-actions:has([role='status']:empty),
+.sidebar-stage .d2-auto-save:has(.d2-note) {
   margin: 0;
+}
+.sidebar-stage .d2-auto-save .d2-note {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  color: #126043;
 }
 .stage > * > p:first-child {
   margin-top: 0;

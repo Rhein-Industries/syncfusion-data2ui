@@ -14,6 +14,8 @@ export interface ControlRenderer {
   readonly name: string;
   readonly kind: ControlKind;
   readonly editable: boolean;
+  /** Save each completed edit immediately. Omit or set to false to require Send. */
+  readonly autoSave?: boolean;
   readonly load: () => Promise<Type<Pick<ControlComponent, 'control' | 'variant' | 'disabled' | 'edit'>>>;
 }
 
@@ -23,9 +25,19 @@ export type ControlRegistry = Readonly<Record<string, ControlRenderer>>;
 export function controlGroup<K extends string>(
   kinds: Record<K, ControlKind>,
   load: ControlRenderer['load'],
-  editable = false,
+  editing: boolean | { autoSave: true | readonly NoInfer<K>[] } = false,
 ): Readonly<Record<K, ControlRenderer>> {
-  const entries = (Object.keys(kinds) as K[]).map((name) => [name, { name, kind: kinds[name], load, editable }]);
+  const automatic = typeof editing === 'object' ? editing.autoSave : [];
+  const entries = (Object.keys(kinds) as K[]).map((name) => [
+    name,
+    {
+      name,
+      kind: kinds[name],
+      load,
+      editable: editing !== false,
+      autoSave: automatic === true || automatic.includes(name),
+    },
+  ]);
   return Object.fromEntries(entries);
 }
 

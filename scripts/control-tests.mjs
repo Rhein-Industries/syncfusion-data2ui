@@ -10,10 +10,33 @@ export async function checkControls(page, minimal) {
   const observe = (message) => {
     if (message.type() === 'error') errors.push(message.text());
   };
-  const save = async (component, data) => {
-    const [sent] = await Promise.all([page.waitForRequest((r) => r.url().endsWith('/SubmitInput')), send.click()]);
-    assert.ok(Buffer.from(sent.postData(), 'base64').includes(Buffer.from(component)));
+  const manual = new Set([
+    'TextBox',
+    'TextArea',
+    'MaskedTextBox',
+    'NumericTextBox',
+    'Mention',
+    'AutoComplete',
+    'ListBox',
+    'MultiSelect',
+  ]);
+  const inputs = [];
+  const collect = (request) => {
+    if (request.url().endsWith('/SubmitInput')) inputs.push(Buffer.from(request.postData(), 'base64'));
+  };
+  page.on('request', collect);
+  const save = async (component, data, requireSend = manual.has(component)) => {
+    if (requireSend) {
+      assert.equal(inputs.length, 0, 'No request while editing ' + component);
+      await send.click();
+    } else {
+      assert.equal(await send.count(), 0, 'Unexpected Send button on ' + component);
+    }
     await page.getByText('Confirmed by the backend', { exact: true }).waitFor();
+    // The WatchCase update and the SubmitInput response can arrive in either order.
+    await page.locator('d2-control .d2-actions').getByText('Saved', { exact: true }).waitFor();
+    assert.equal(inputs.length, 1, 'One input per committed edit of ' + component);
+    assert.ok(inputs.shift().includes(Buffer.from(component)));
     assert.deepEqual(JSON.parse(await page.getByLabel('Control input').innerText()), {
       caseId: 'CONTROL-' + component,
       sectionId: 'field',
@@ -48,6 +71,12 @@ export async function checkControls(page, minimal) {
   await request.selectOption('Switch');
   await rendered('Switch').locator('.e-switch-wrapper').click();
   await save('Switch', { checked: true });
+  await policy.selectOption('manual');
+  await send.waitFor();
+  await rendered('Switch').locator('.e-switch-wrapper').click();
+  await save('Switch', { checked: false }, true);
+  await policy.selectOption('allow');
+  await send.waitFor({ state: 'detached' });
   const names = await request.locator('option').allTextContents();
   assert.equal(new Set(names).size, minimal ? 19 : 53);
   for (const name of names) {
@@ -55,13 +84,17 @@ export async function checkControls(page, minimal) {
     await rendered(name).waitFor();
     const field = await incoming();
     assert.equal(field.component, name);
-    assert.equal(await send.count(), field.editable ? 1 : 0, name);
+    assert.equal(await send.count(), field.editable && manual.has(name) ? 1 : 0, name);
     if (name === 'Accordion') await rendered(name).getByText('Check the proposal with the team.').waitFor();
     if (name === 'Grid') await rendered(name).getByText('Support').waitFor();
     if (name.endsWith('Chart')) await rendered(name).locator('svg').first().waitFor();
   }
+  assert.equal(inputs.length, 0, 'Rendering controls must never send an edit');
   await checkEdits(page, names, save);
+  assert.equal(inputs.length, 0, 'No extra submissions on server updates');
+  page.off('request', collect);
   await checkEditor(page);
+  await checkFeedback(page);
   await checkSidebar(page, minimal);
   page.off('console', observe);
   assert.deepEqual(errors, [], 'Errors rendering controls');
@@ -91,6 +124,12 @@ async function checkSidebar(page, minimal) {
       await panel.locator('ejs-dropdownlist').waitFor();
     }
     assert.equal(await panel.locator('d2-control').count(), 8);
+    assert.deepEqual(
+      await panel
+        .locator('.d2-actions button')
+        .evaluateAll((buttons) => buttons.map((el) => el.getAttribute('aria-label'))),
+      ['Send Project name', 'Send Notes'],
+    );
     assert.equal(await panel.locator('d2-control [data-component]').count(), minimal ? 6 : 8);
     assert.ok(await panel.evaluate((el) => el.scrollHeight > el.clientHeight && el.scrollWidth <= el.clientWidth));
     assert.equal(await position(), 0);
@@ -114,6 +153,24 @@ async function checkSidebar(page, minimal) {
         await panel.waitFor();
       }
     }
+    if (width === 1280) {
+      const handle = panel.locator('ejs-slider').getByRole('slider');
+      await handle.scrollIntoViewIfNeeded();
+      const { x, y, width: w, height: h } = await handle.boundingBox();
+      const saved = Number.parseInt(await summary.locator('.completion strong').innerText());
+      await page.mouse.move(x + w / 2, y + h / 2);
+      await page.mouse.down();
+      await page.mouse.move(x + w / 2 + (saved > 70 ? -60 : 60), y + h / 2, { steps: 12 });
+      await page.waitForFunction(
+        (value) => Number(document.querySelector('sample-sidebar output').textContent) !== value,
+        saved,
+      );
+      assert.deepEqual(calls, ['WatchCase'], 'Dragging only previews the value');
+      await page.mouse.up();
+      const released = await panel.locator('output').innerText();
+      await summary.getByText(released + '%', { exact: true }).waitFor();
+      assert.deepEqual(calls, ['WatchCase', 'SubmitInput']);
+    }
     await panel.press('End');
     await page.getByRole('button', { name: 'Back to top' }).click();
     assert.equal(await position(), 0);
@@ -121,6 +178,18 @@ async function checkSidebar(page, minimal) {
     assert.ok((await position()) > 0);
     const draft = 'Review notes for width ' + width;
     await notes.fill(draft);
+    const stars = width === 1280 ? 4 : 2;
+    await panel
+      .locator('.e-rating-item-container')
+      .nth(stars - 1)
+      .click();
+    await page
+      .locator('sample-sidebar .overview')
+      .getByText(stars + ' of 5', { exact: true })
+      .waitFor({ state: 'attached' });
+    await panel.locator('[data-component="Rating"]').locator('..').getByText('Saved', { exact: true }).waitFor();
+    assert.equal(await notes.inputValue(), draft);
+    await notes.focus();
     const before = await position();
     assert.ok(before > 0);
     await notes.press('Escape');
@@ -146,9 +215,40 @@ async function checkSidebar(page, minimal) {
     assert.ok(await page.locator('body').evaluate((el) => el.scrollWidth <= el.clientWidth));
   }
   page.off('request', observe);
-  assert.deepEqual(calls, ['WatchCase', 'SubmitInput', 'WatchCase', 'SubmitInput']);
+  assert.deepEqual(calls, [
+    'WatchCase',
+    'SubmitInput',
+    'SubmitInput',
+    'SubmitInput', // desktop: slider, rating, notes
+    'WatchCase',
+    'SubmitInput',
+    'SubmitInput', // mobile: rating, notes
+  ]);
   await page.setViewportSize(original);
   console.log('Sidebar retained scroll position and unsent edits on desktop and mobile');
+}
+
+async function checkFeedback(page) {
+  await page.goto('/samples/panel');
+  const feedback = page.locator('d2-feedback');
+  const comment = feedback.locator('textarea');
+  await comment.waitFor();
+  assert.equal(await feedback.locator('button').count(), 0);
+  const draft = 'Later comment';
+  await comment.fill(draft);
+  const [rating] = await Promise.all([
+    page.waitForRequest((req) => req.url().endsWith('/SubmitInput')),
+    feedback.locator('.e-rating-item-container').nth(3).click(),
+  ]);
+  assert.ok(!Buffer.from(rating.postData(), 'base64').includes(Buffer.from(draft)));
+  const submit = feedback.getByRole('button', { name: 'Send Comment' });
+  const [saved] = await Promise.all([page.waitForRequest((req) => req.url().endsWith('/SubmitInput')), submit.click()]);
+  assert.ok(Buffer.from(saved.postData(), 'base64').includes(Buffer.from(draft)));
+  await feedback.getByText('Saved', { exact: true }).waitFor();
+  await page.reload();
+  await comment.waitFor();
+  assert.equal(await comment.inputValue(), draft);
+  assert.equal(await feedback.locator('[role=slider]').getAttribute('aria-valuenow'), '4');
 }
 
 async function checkEditor(page) {
@@ -179,7 +279,7 @@ async function checkEditor(page) {
   await page.locator('.drawing').getByText(label, { exact: true }).waitFor();
   await page.getByText('This control is unavailable in this app.', { exact: true }).waitFor();
   await page.locator('.drawing ejs-checkbox .e-frame').click();
-  await page.getByRole('button', { name: 'Send Approved' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Send Approved' }).count(), 0);
   await page.getByText('The simulated backend updated the data on the left.').waitFor();
   assert.deepEqual(JSON.parse(await editor.inputValue()).sections[2].control.data, { checked: true });
 }

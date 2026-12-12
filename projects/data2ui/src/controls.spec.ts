@@ -1,7 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, afterNextRender, signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
 import { expect, test, vi } from 'vitest';
+import { CaseContent } from './case-content';
 import { Data2uiCaseView } from './case-view';
 import { DEFAULT_LIMITS, provideData2ui } from './config';
 import { ControlComponent, type ControlRegistry, controlGroup } from './control-component';
@@ -63,6 +65,7 @@ async function start(editable = true) {
   return {
     allowed,
     Calendar,
+    fixture,
     loader,
     send,
     page,
@@ -117,6 +120,86 @@ test('a local substitution returns the original request name and the next draft 
   save().click();
   await settle();
   expect(send.mock.calls[1][1]).toMatchObject({ value: { data: { value: { case: 'date', value: '2026-12-22' } } } });
+});
+
+test('automatic edits submit once, keep the requested name and ignore invalid or echoed data', async () => {
+  const { allowed, Calendar, send, page, button, settle, setView } = await start();
+  allowed.set({ DatePicker: { ...Calendar, autoSave: true } });
+  await settle();
+  expect(page.querySelector('.d2-actions button')).toBeNull();
+  expect(send).not.toHaveBeenCalled();
+  button('.wrong').click();
+  await settle();
+  expect(page.textContent).toContain('valid value');
+  expect(send).not.toHaveBeenCalled();
+  button('.edit').click();
+  button('.edit').click();
+  await settle();
+  expect(send).toHaveBeenCalledOnce();
+  expect(send.mock.calls[0]).toMatchObject([
+    'due',
+    {
+      case: 'control',
+      value: { component: 'DatePicker', data: { value: { case: 'date', value: '2026-12-21' } } },
+    },
+  ]);
+  setView('2026-12-21');
+  await settle();
+  button('.edit').click();
+  await settle();
+  expect(send).toHaveBeenCalledOnce();
+  expect(page.textContent).toContain('Saved');
+  expect(page.querySelector('.d2-actions button')).toBeNull();
+});
+
+test('blocking a control immediately after a late view check hides it on the next render', async () => {
+  const { allowed, Calendar, fixture, page, settle } = await start();
+  allowed.set({ DatePicker: Calendar });
+  await settle();
+  expect(page.querySelector('test-date')).not.toBeNull();
+
+  // A live update can check the parent after the section's own render hook already ran.
+  const parent = fixture.debugElement.query(By.directive(CaseContent)).injector.get(ChangeDetectorRef);
+  TestBed.runInInjectionContext(() => afterNextRender({ mixedReadWrite: () => parent.detectChanges() }));
+  await fixture.whenStable();
+  allowed.set({});
+  await fixture.whenStable();
+  expect(page.querySelector('test-date')).toBeNull();
+  expect(page.textContent).toContain('unavailable');
+});
+
+test('a failed automatic edit needs an explicit retry and never resends on its own', async () => {
+  const { allowed, Calendar, send, page, button, settle } = await start();
+  allowed.set({ DatePicker: { ...Calendar, autoSave: true } });
+  await settle();
+  send.mockRejectedValueOnce(new Error('offline'));
+  button('.edit').click();
+  await settle();
+  expect(page.textContent).toContain('Not saved');
+  const retry = button('.d2-actions button');
+  expect(retry.textContent?.trim()).toBe('Try again');
+  button('.edit').click();
+  await settle();
+  expect(send).toHaveBeenCalledOnce();
+  retry.click();
+  await settle();
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.calls[1]).toEqual(send.mock.calls[0]);
+  expect(page.querySelector('.d2-actions button')).toBeNull();
+  expect(page.textContent).toContain('Saved');
+});
+
+test('automatic saving is an app choice and never grants edit permission', async () => {
+  const { allowed, loader, send, page, button, settle } = await start(false);
+  const group = controlGroup({ Calendar: 'date', Draft: 'date' }, loader, { autoSave: ['Calendar'] });
+  expect(group.Calendar.autoSave).toBe(true);
+  expect(group.Draft.autoSave).toBe(false);
+  allowed.set({ DatePicker: group.Calendar });
+  await settle();
+  button('.edit').click();
+  await settle();
+  expect(page.querySelector('.d2-actions')).toBeNull();
+  expect(send).not.toHaveBeenCalled();
 });
 
 test('a rejected save keeps the edit available for explicit retry', async () => {

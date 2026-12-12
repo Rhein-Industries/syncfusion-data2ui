@@ -30,7 +30,7 @@ import {
           [value]="selected()"
           [enabled]="!disabled()"
           [htmlAttributes]="label()"
-          (change)="choose($event.value)"
+          (change)="$event.isInteracted && choose($event.value)"
         />
       }
       @case ('ComboBox') {
@@ -41,7 +41,7 @@ import {
           [value]="selected()"
           [enabled]="!disabled()"
           [htmlAttributes]="label()"
-          (change)="choose($event.value)"
+          (change)="$event.isInteracted && choose($event.value)"
         />
       }
       @case ('AutoComplete') {
@@ -100,7 +100,7 @@ import {
           [changeOnBlur]="false"
           [enabled]="!disabled()"
           [htmlAttributes]="label()"
-          (change)="choose($event.value?.[0] ?? null)"
+          (change)="$event.isInteracted && choose($event.value?.[0] ?? null)"
         />
       }
     }

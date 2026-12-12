@@ -9,5 +9,5 @@ export const calendarControls = controlGroup(
     DateRangePicker: 'dateRange',
   },
   () => import('./calendar-control').then((m) => m.CalendarControl),
-  true,
+  { autoSave: true },
 );

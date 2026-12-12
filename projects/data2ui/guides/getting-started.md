@@ -19,10 +19,10 @@ The compatibility tests install the tarball in Angular 21.2.5 and 22.3.3 applica
 
 ## Install
 
-The package is the file `rhein-syncfusion-data2ui-0.4.0.tgz`. In the repository, `npm run build` creates it in the folder `dist`.
+The package is the file `rhein-syncfusion-data2ui-0.5.0.tgz`. In the repository, `npm run build` creates it in the folder `dist`.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.4.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.5.0.tgz
 ```
 
 - If your web app lacks a package from the table above, install it as well.
@@ -101,7 +101,7 @@ Add `providers: [renderers]` to the page component. If it already has a `provide
 }
 ```
 
-See [Requesting controls](controls.md) for the calendar example, compatible substitutions, optional dependencies, and how to handle edits. The existing section presets also work on their own.
+In this example a switch saves immediately and a text box waits for **Send**. You can [change when the app saves](controls.md#when-values-are-saved) for each registration. See [Requesting controls](controls.md) for the calendar example, compatible substitutions and optional dependencies. The existing section presets also work on their own.
 
 ## Optional chart and grid
 

@@ -87,8 +87,8 @@ let group = 0;
           [step]="control().step ?? 1"
           [enabled]="!disabled()"
           [attr.aria-label]="control().label"
-          (change)="number($event.value)"
-          (changed)="number($event.value)"
+          (change)="preview($event.value)"
+          (changed)="$event.isInteracted && number($event.value)"
         />
         <output>{{ currentNumber() }}</output>
       }
@@ -246,6 +246,11 @@ export class BasicControl extends ControlComponent {
     if (value === undefined) return;
     this.pressed.set(value);
     this.edit()({ case: 'checked', value });
+  }
+
+  /** While dragging, only update the display. Syncfusion emits changed on release or keyboard commit. */
+  protected preview(value: number | number[] | undefined) {
+    if (typeof value === 'number') this.currentNumber.set(value);
   }
 
   protected number(value: number | null | undefined) {

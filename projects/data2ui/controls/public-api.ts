@@ -18,7 +18,20 @@ export const basicControls = controlGroup(
     ChipList: 'selectedId',
   },
   () => import('./basic-control').then((m) => m.BasicControl),
-  true,
+  {
+    autoSave: [
+      'Rating',
+      'Slider',
+      'ColorPicker',
+      'CheckBox',
+      'Switch',
+      'Button',
+      'Fab',
+      'SpeedDial',
+      'RadioButton',
+      'ChipList',
+    ],
+  },
 );
 
 export const displayControls = controlGroup(

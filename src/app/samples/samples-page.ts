@@ -57,7 +57,7 @@ const SAMPLES: Sample[] = [
   {
     id: 'sidebar',
     title: 'Collapsible sidebar',
-    text: 'Scroll through eight controls in one live panel. Choose Send on any field to update the project overview. Collapse and reopen the sidebar to return to your draft.',
+    text: 'Pick a star or change the stage to save it immediately. The project name and notes wait for Send. Fold the sidebar and reopen Details to return to your draft.',
     component: SidebarSample,
     files: [
       frontend('sidebar.ts'),
