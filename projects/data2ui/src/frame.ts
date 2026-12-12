@@ -88,6 +88,11 @@ export class Data2uiFrame {
     else this.requests.cancel();
   }
 
+  /** An old assessment must not resize a new one. Preserve the operator's choice. */
+  cancelPendingSize(): void {
+    this.requests.cancel();
+  }
+
   /** The operator's choice. Applies until another case appears or the web app sets a size. */
   choose(request: SizeRequest): void {
     const size = permit(request, this.sizes(), this.locked());

@@ -122,9 +122,11 @@ export class CaseContent {
     const request = computed(() => this.shown()?.size, {
       equal: (a, b) => a?.name === b?.name && a?.width === b?.width && a?.height === b?.height,
     });
-    effect(() => {
+    effect((onCleanup) => {
       const size = request();
-      if (size) untracked(() => this.frame.request(size));
+      if (!size) return;
+      untracked(() => this.frame.request(size));
+      onCleanup(() => this.frame.cancelPendingSize());
     });
   }
 

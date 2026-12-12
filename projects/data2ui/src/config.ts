@@ -1,5 +1,6 @@
 // A separate entry point without Syncfusion, so that even the start page can load it.
 import { InjectionToken, type Provider, type Type, inject } from '@angular/core';
+import type { Registry } from '@bufbuild/protobuf';
 import type { GrpcInterceptor } from '@ngx-grpc/core';
 import type { ChartTheme } from '@syncfusion/ej2-angular-charts';
 import type { DataOf, Kind } from './kinds';
@@ -66,6 +67,8 @@ export interface Data2uiConfig {
   accessToken?: () => string | null | Promise<string | null>;
   /** Extra ngx-grpc interceptors for this panel, after the app's GRPC_INTERCEPTORS. */
   interceptors?: GrpcInterceptor[];
+  /** Schemas an interceptor may use to expand the application context as Protobuf JSON. */
+  contextRegistry?: Registry;
   /** Include credentials such as cookies on requests to another origin. */
   withCredentials?: boolean;
   /** Limits that you leave out come from `DEFAULT_LIMITS`. */

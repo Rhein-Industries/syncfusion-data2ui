@@ -14,7 +14,8 @@ import {
 import { MessageModule, SkeletonModule } from '@syncfusion/ej2-angular-notifications';
 import { Broken } from './broken';
 import { CaseContent } from './case-content';
-import { Data2uiClient, type Problem, problemOf } from './client';
+import { Data2uiClient } from './client';
+import { type Problem, problemOf } from './rpc-errors';
 import { type Data2uiTexts, injectTexts } from './config';
 import type { Data2uiContext } from './context';
 import { Data2uiErrorBoundary } from './error-boundary';

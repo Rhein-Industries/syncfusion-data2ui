@@ -377,3 +377,22 @@ test('a size set by the web app displaces any waiting size request, even if it e
   await pause(700);
   expect(host.size()).toBe('large');
 });
+
+test('a display limit preserves the full comment when resubmitting feedback', async () => {
+  const { host, page, settle } = await start({ limits: { characters: 5 } });
+  const received: OperatorInput[] = [];
+  host.onInput = async (_id, input) => void received.push(input);
+  const value = { stars: 4, comment: 'Keep this full comment' };
+  host.view.set(
+    create(CaseViewSchema, {
+      caseId: 'A',
+      sections: [{ id: 'rating', content: { case: 'feedback', value } }],
+    }),
+  );
+  await settle();
+  const send = page.querySelector<HTMLButtonElement>('d2-feedback button')!;
+  expect(send.disabled).toBe(false);
+  send.click();
+  await settle();
+  expect(received[0]).toMatchObject({ case: 'feedback', value });
+});

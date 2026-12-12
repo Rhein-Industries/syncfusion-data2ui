@@ -5,22 +5,10 @@ import {
   type MessageInitShape,
   type MessageShape,
   create,
-  fromBinary,
-  toBinary,
-  toJson,
 } from '@bufbuild/protobuf';
-import { base64Decode } from '@bufbuild/protobuf/wire';
-import {
-  GrpcCallType,
-  type GrpcClientFactory,
-  GrpcDataEvent,
-  type GrpcMessage,
-  type GrpcMessageClass,
-  GrpcMetadata,
-} from '@ngx-grpc/common';
+import { GrpcCallType, type GrpcClientFactory, GrpcDataEvent, GrpcMetadata } from '@ngx-grpc/common';
 import { GRPC_CLIENT_FACTORY, GRPC_INTERCEPTORS, GrpcHandler, type GrpcInterceptor } from '@ngx-grpc/core';
 import { GRPC_WEB_CLIENT_DEFAULT_SETTINGS, GrpcWebClient, type GrpcWebClientSettings } from '@ngx-grpc/grpc-web-client';
-import type { BinaryReader, BinaryWriter, ByteSource } from 'google-protobuf';
 import { RpcError, StatusCode } from 'grpc-web';
 import {
   EMPTY,
@@ -37,31 +25,10 @@ import {
 import { DATA2UI_CONFIG } from './config';
 import type { Data2uiContext } from './context';
 import { type CaseView, Data2UiService } from './gen/rhein/data2ui/v1/data2ui_pb';
+import { grpcMessage } from './grpc-message';
+import { MessageTooLargeError } from './rpc-errors';
 import { injectLimits } from './limits';
 import { type OperatorInput, TooManyInputsError } from './section';
-
-/** Why no data is coming at the moment. */
-export type Problem = 'offline' | 'busy' | 'too-large' | 'signed-out' | 'denied' | 'rejected';
-
-class MessageTooLargeError extends Error {}
-
-export function problemOf(error: unknown): Problem {
-  if (error instanceof MessageTooLargeError) return 'too-large';
-  switch (error instanceof RpcError ? error.code : undefined) {
-    case StatusCode.RESOURCE_EXHAUSTED:
-      return 'busy';
-    case StatusCode.UNAUTHENTICATED:
-      return 'signed-out';
-    case StatusCode.PERMISSION_DENIED:
-      return 'denied';
-    case StatusCode.INVALID_ARGUMENT:
-    case StatusCode.NOT_FOUND:
-    case StatusCode.UNIMPLEMENTED:
-      return 'rejected';
-    default:
-      return 'offline';
-  }
-}
 
 const INPUT_DEADLINE_MS = 10_000;
 type WatchEvent = { view: CaseView | null } | { error: unknown };
@@ -156,12 +123,14 @@ export class Data2uiClient {
       return metadata;
     }).pipe(
       mergeMap((requestMetadata) => {
-        const requestClass = grpcMessage(method.input);
+        const requestClass = grpcMessage(method.input, { registry: this.config.contextRegistry });
         let tooLarge: MessageTooLargeError | undefined;
-        const responseClass = grpcMessage(method.output, (bytes) => {
-          if (bytes <= this.limits.bytesPerMessage) return;
-          tooLarge = new MessageTooLargeError(`${bytes} bytes received, ${this.limits.bytesPerMessage} allowed`);
-          throw tooLarge;
+        const responseClass = grpcMessage(method.output, {
+          validateSize: (bytes) => {
+            if (bytes <= this.limits.bytesPerMessage) return;
+            tooLarge = new MessageTooLargeError(`${bytes} bytes received, ${this.limits.bytesPerMessage} allowed`);
+            throw tooLarge;
+          },
         });
         return this.handler
           .handle({
@@ -183,48 +152,4 @@ export class Data2uiClient {
       }),
     );
   }
-}
-
-/** Gives ngx-grpc its message-class interface while keeping the library's Buf message types. */
-function grpcMessage<S extends DescMessage>(schema: S, validateSize: (bytes: number) => void = () => {}) {
-  class Payload implements GrpcMessage {
-    static readonly id = schema.typeName;
-
-    constructor(public value: MessageShape<S> = create(schema)) {}
-
-    static deserializeBinary(data: ByteSource): Payload {
-      const bytes =
-        typeof data === 'string' ? base64Decode(data) : data instanceof Uint8Array ? data : new Uint8Array(data);
-      validateSize(bytes.length);
-      return new Payload(fromBinary(schema, bytes));
-    }
-
-    static deserializeBinaryFromReader(message: Payload, reader: BinaryReader): void {
-      const start = reader.getCursor();
-      while (reader.nextField() && !reader.isEndGroup()) reader.skipField();
-      message.value = Payload.deserializeBinary(reader.getBuffer().subarray(start, reader.getCursor())).value;
-    }
-
-    static serializeBinaryToWriter(message: Payload, writer: BinaryWriter): void {
-      const bytes = message.serializeBinary();
-      writer.writeSerializedMessage(bytes, 0, bytes.length);
-    }
-
-    serializeBinary(): Uint8Array {
-      return toBinary(schema, this.value);
-    }
-
-    toObject(): MessageShape<S> {
-      return this.value;
-    }
-
-    toJSON() {
-      return toJson(schema, this.value);
-    }
-
-    toProtobufJSON() {
-      return this.toJSON();
-    }
-  }
-  return Payload satisfies GrpcMessageClass<Payload>;
 }

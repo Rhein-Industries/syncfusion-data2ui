@@ -299,3 +299,40 @@ test('a flood of states does not make Angular check the page for every state', a
   // 200 states in a little over half a second, with ten redraws per second allowed.
   expect(checked.mock.calls.length).toBeLessThan(40);
 });
+
+@Component({
+  imports: [Data2uiCasePanel],
+  providers: [provideData2ui({ limits: { sizeChangesPerMinute: 120 } })],
+  template: `<data2ui-case-panel caseId="A" [context]="context()" [sizes]="sizes" />`,
+})
+class ContextSizeHost {
+  readonly context = signal(createData2uiContext(StringValueSchema, { value: 'part-a' }));
+  readonly sizes = { small: { width: 320 }, large: { width: 650 } };
+}
+
+test('switching parts cancels pending resize requests from the previous part', async () => {
+  const { client, host, page, settle } = await start(ContextSizeHost);
+  const frame = page.querySelector<HTMLElement>('data2ui-case-panel')!;
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const requestSize = (name: string) =>
+    client.streams[0].push(
+      create(CaseViewSchema, {
+        caseId: 'A',
+        sections: briefing('A').sections,
+        size: { name },
+      }),
+    );
+  requestSize('small');
+  await settle();
+  expect(frame.style.width).toBe('320px');
+
+  // At 120 changes per minute, the second size waits for 500 ms.
+  requestSize('large');
+  await pause(60);
+  expect(frame.style.width).toBe('320px');
+  host.context.set(createData2uiContext(StringValueSchema, { value: 'part-b' }));
+  await vi.waitFor(() => expect(client.streams).toHaveLength(2));
+  client.streams[1].push(briefing('A'));
+  await pause(600);
+  expect(frame.style.width).toBe('320px');
+});

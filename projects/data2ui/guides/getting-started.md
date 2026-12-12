@@ -206,6 +206,20 @@ The bound `Data2uiContext` is a Protobuf `Any`. The panel sends it in the reques
 
 Changing the context starts a fresh stream for the same case and clears the previous assessment. The panel keeps its size. A value with the same type URL and bytes keeps the current stream. Pass `null` or `undefined` to clear context, or omit the binding when context is unnecessary.
 
+### JSON in interceptors
+
+Both calls send binary Protobuf. When an interceptor calls `JSON.stringify(request.requestData)`, an unregistered or unreadable context appears as `{ typeUrl, byteLength }`. This keeps the call running without exposing the context payload in JSON. To let an interceptor read the decoded fields, register the schema in the relevant component.
+
+```ts
+import { createRegistry } from '@bufbuild/protobuf';
+import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
+import { ReviewContextSchema } from './gen/example/review/v1/review_context_pb';
+
+const settings = provideData2ui({ contextRegistry: createRegistry(ReviewContextSchema) });
+```
+
+A registered context uses Protobuf JSON with `@type`. The original bytes sent to the backend stay the same. Only enable decoded logging for data that can appear in logs. Other request fields and `toObject()` remain unchanged.
+
 ## Language
 
 The package speaks English to the operator. It also contains the same texts in German, with Swiss spelling:
