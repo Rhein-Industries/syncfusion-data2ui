@@ -71,6 +71,8 @@ The Angular registration controls when an edit becomes a request. Both modes use
 | Preview as you drag and save on release or keyboard commit | `Slider`                                                                                                                                                             |
 | Keep a draft until **Send**                                | `TextBox`, `TextArea`, `MaskedTextBox`, `NumericTextBox`, `AutoComplete`, `Mention`, `MultiSelect`, `ListBox`                                                        |
 
+Tap a star to choose a rating. On a touchscreen, sliding across the stars previews a value until you lift your finger. Scrolling vertically or cancelling the swipe leaves the rating unchanged. This also applies to the feedback preset.
+
 To require confirmation for a rating, change only the local registration. The same setting works on a substitute. For example, `DatePicker: { ...calendarControls.Calendar, autoSave: false }` uses a calendar with a **Send** button.
 
 ```ts

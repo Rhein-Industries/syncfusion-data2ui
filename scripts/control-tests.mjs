@@ -96,6 +96,7 @@ export async function checkControls(page, minimal) {
   await checkEditor(page);
   await checkFeedback(page);
   await checkSidebar(page, minimal);
+  await checkTouchRating(page);
   page.off('console', observe);
   assert.deepEqual(errors, [], 'Errors rendering controls');
   console.log('Checked ' + names.length + ' backend control requests');
@@ -226,6 +227,79 @@ async function checkSidebar(page, minimal) {
   ]);
   await page.setViewportSize(original);
   console.log('Sidebar retained scroll position and unsent edits on desktop and mobile');
+}
+
+async function checkTouchRating(sample) {
+  const page = await sample
+    .context()
+    .browser()
+    .newPage({
+      baseURL: sample.url(),
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 390, height: 840 },
+    });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const requests = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/SubmitInput')) requests.push(request);
+  });
+  try {
+    await page.goto('/samples/sidebar');
+    const panel = page.getByRole('region', { name: 'Project fields' });
+    const rating = panel.getByRole('slider', { name: 'Priority' });
+    const saved = async (value) => {
+      await page
+        .locator('sample-sidebar .overview')
+        .getByText(value + ' of 5')
+        .waitFor({ state: 'attached' });
+      await panel.locator('[data-component="Rating"]').locator('..').getByText('Saved', { exact: true }).waitFor();
+    };
+    const shown = (value) => panel.locator(`d2-rating [aria-valuenow="${value}"]`).waitFor();
+    await panel.locator('textarea').waitFor();
+    await rating.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await panel.locator('.e-rating-item-container').first().tap();
+    await saved(1);
+    assert.equal(requests.length, 1, 'Tapping a star should save once');
+
+    // A real touch sequence exercises both the widget and browser scrolling.
+    const touch = await page.context().newCDPSession(page);
+    const { x, y, width, height } = await rating.boundingBox();
+    const move = (type, fraction, dy = 0) =>
+      touch.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: fraction === undefined ? [] : [{ x: x + width * fraction, y: y + height / 2 + dy }],
+      });
+    await move('touchStart', 0.1);
+    for (const fraction of [0.3, 0.5, 0.7, 0.9]) await move('touchMove', fraction);
+    await shown(5);
+    assert.equal(requests.length, 1, 'Swiping over stars only previews the rating');
+    await move('touchEnd');
+    await saved(5);
+    assert.equal(requests.length, 2, 'Releasing a swipe should save once');
+
+    await move('touchStart', 0.9);
+    await move('touchMove', 0.3);
+    await shown(2);
+    await move('touchCancel');
+    await shown(5);
+    assert.equal(requests.length, 2, 'A cancelled swipe should restore the saved rating');
+
+    const before = await panel.evaluate((el) => el.scrollTop);
+    await move('touchStart', 0.3);
+    for (const dy of [-25, -45, -75, -95]) await move('touchMove', 0.3, dy);
+    await move('touchEnd');
+    await page.waitForFunction(
+      (top) => document.querySelector('sample-sidebar data2ui-case-panel').scrollTop > top,
+      before,
+    );
+    await shown(5);
+    assert.equal(requests.length, 2, 'Scrolling through the rating must not change it');
+    assert.deepEqual(errors, [], 'Uncaught errors on touch input');
+  } finally {
+    await page.close();
+  }
 }
 
 async function checkFeedback(page) {
