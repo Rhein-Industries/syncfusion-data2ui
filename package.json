@@ -11,7 +11,9 @@
     "test": "npm run test:web && npm run test:backend",
     "test:web": "ng test @rhein/syncfusion-data2ui",
     "test:backend": "uv run --directory backend pytest -q",
-    "docker": "docker compose up --build"
+    "docker": "docker compose up --build",
+    "test:compat": "npm run build && node scripts/verify-package.mjs",
+    "test:demo": "node scripts/demo-tests.mjs"
   },
   "private": true,
   "packageManager": "npm@12.0.2",

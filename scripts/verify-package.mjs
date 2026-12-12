@@ -1,0 +1,117 @@
+// Exercise the delivered tarball in a clean consumer, outside the workspace and its node_modules.
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import assert from 'node:assert/strict';
+import { runDemoTests } from './demo-tests.mjs';
+
+const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const library = readJson('dist/data2ui/package.json');
+const tarball = resolve('dist', `rhein-syncfusion-data2ui-${library.version}.tgz`);
+const optional = Object.keys(library.peerDependenciesMeta).filter(
+  (name) => library.peerDependenciesMeta[name].optional,
+);
+const targets = process.argv.slice(2);
+if (!targets.length) targets.push('21', '22', 'minimal');
+
+// Additional packages in the consuming application. None are new Data2UI dependencies.
+function addHostDependencies(deps, target) {
+  for (const name of ['animations', 'localize', 'platform-browser-dynamic']) {
+    deps[`@angular/${name}`] = deps['@angular/core'];
+  }
+  for (const name of ['effects', 'entity', 'operators', 'router-store', 'store', 'store-devtools']) {
+    deps[`@ngrx/${name}`] = target === '21' ? '21.0.1' : '22.0.1';
+  }
+  for (const name of ['calendars', 'dropdowns', 'navigations', 'popups', 'splitbuttons']) {
+    deps[`@syncfusion/ej2-angular-${name}`] = '32.2.7';
+  }
+  deps['@syncfusion/ej2-angular-schedule'] = '32.2.3';
+  deps['@ngx-grpc/well-known-types'] = '3.1.2';
+  deps.rrule = '2.8.1';
+  deps.tslib = '2.4.1';
+  // ngx-toastr 20.0.5 only accepts Angular 21. Keep strict peer resolution on both versions.
+  if (target === '21') deps['ngx-toastr'] = '20.0.5';
+}
+
+for (const target of targets) {
+  assert.ok(['21', '22', 'minimal'].includes(target), 'Expected 21, 22 or minimal');
+  const dir = mkdtempSync(join(tmpdir(), 'data2ui-consumer-'));
+  const file = (path) => join(dir, path);
+  const run = (...args) => execFileSync(process.execPath, args, { cwd: dir, stdio: 'inherit' });
+  const minimal = target === 'minimal';
+  try {
+    const { dependencies, devDependencies } = readJson('package.json');
+    if (target === '21') {
+      for (const name of Object.keys(dependencies)) {
+        if (name.startsWith('@angular/')) dependencies[name] = '21.2.5';
+      }
+      dependencies['zone.js'] = '0.15.1';
+      Object.assign(devDependencies, {
+        '@angular/build': '21.2.5',
+        '@angular/cli': '21.2.5',
+        '@angular/compiler-cli': '21.2.5',
+        typescript: '5.9.3',
+        vitest: '4.1.0',
+      });
+    }
+    console.log(`Testing ${library.name} ${library.version} on Angular ${dependencies['@angular/core']} (${target})`);
+    for (const path of [
+      'angular.json',
+      'tsconfig.json',
+      'tsconfig.app.json',
+      'tsconfig.package.json',
+      'src',
+      'demo/proto',
+      'public',
+      'proto',
+      'projects/data2ui',
+      'backend/src/data2ui_backend',
+    ])
+      cpSync(path, file(path), { recursive: true });
+
+    if (target === '21') {
+      // Use the application's build settings. Angular 21 does not support the library builder or the test polyfills option.
+      const workspace = readJson(file('angular.json'));
+      const test = workspace.projects[library.name].architect.test.options;
+      delete test.polyfills;
+      test.buildTarget = 'demo:build:development';
+      writeFileSync(file('angular.json'), JSON.stringify(workspace));
+    }
+    if (minimal) {
+      for (const name of optional) delete dependencies[name];
+      writeFileSync(
+        file('src/app/shared/renderers.ts'),
+        `import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
+export const demoRenderers = provideData2ui({});
+`,
+      );
+      const css = file('src/syncfusion.css');
+      writeFileSync(css, readFileSync(css, 'utf8').replace(/^.*ej2-grids.*$/m, ''));
+    } else {
+      addHostDependencies(dependencies, target);
+      cpSync('scripts/compat/ngrx.ts', file('src/ngrx.ts'));
+    }
+    if (target !== '21') cpSync('package-lock.json', file('package-lock.json'));
+    dependencies[library.name] = 'file:./library.tgz';
+    cpSync(tarball, file('library.tgz'));
+    writeFileSync(file('package.json'), JSON.stringify({ private: true, dependencies, devDependencies }));
+    run(process.env.npm_execpath, 'install', '--strict-peer-deps', '--no-fund', '--no-audit', '--prefer-offline');
+    execFileSync(process.execPath, [process.env.npm_execpath, 'ls', '--all'], {
+      cwd: dir,
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    for (const name of optional) assert.equal(existsSync(file('node_modules/' + name)), !minimal, name);
+    assert.equal(readJson(file('node_modules/@angular/core/package.json')).version, dependencies['@angular/core']);
+    const ng = 'node_modules/@angular/cli/bin/ng.js';
+    if (!minimal) run(ng, 'test', library.name, '--watch=false');
+    // Check the installed declarations too. Production has no TypeScript paths to the library source.
+    const compiler = 'node_modules/@angular/compiler-cli';
+    run(join(compiler, readJson(file(compiler + '/package.json')).bin.ngc), '--noEmit', '-p', 'tsconfig.package.json');
+    if (!minimal) rmSync(file('src/ngrx.ts'));
+    run(ng, 'build', 'demo', '--configuration=production');
+    await runDemoTests(file('dist/demo/browser'), minimal);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
