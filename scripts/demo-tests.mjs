@@ -95,6 +95,10 @@ export async function runDemoTests(webRoot, minimal = false) {
     await text('This section stays.').waitFor();
     await press('Send valid data');
     await text('Reference: Item 5').waitFor();
+    await page.goto('/guides/design');
+    await followGuide(page, 'optional chart or grid', 'getting-started', 'Optional chart and grid');
+    await followGuide(page, 'Reading context', 'backend', 'Reading context');
+    await followGuide(page, 'context example', 'getting-started', 'Send context from the web app');
     assert.deepEqual(errors, [], 'Uncaught browser errors');
     console.log('Demo checks passed');
   } finally {
@@ -102,6 +106,18 @@ export async function runDemoTests(webRoot, minimal = false) {
     server.kill();
     await stopped;
   }
+}
+
+async function followGuide(page, link, guide, title) {
+  await page.getByRole('link', { name: link, exact: true }).click();
+  await page.waitForURL(`**/guides/${guide}#${title.toLowerCase().replaceAll(' ', '-')}`);
+  await page.waitForFunction(
+    (text) =>
+      Array.from(document.querySelectorAll('article h2')).some(
+        (heading) => heading.textContent === text && Math.abs(heading.getBoundingClientRect().top) < 4,
+      ),
+    title,
+  );
 }
 
 async function checkContext(page) {
