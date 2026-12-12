@@ -77,7 +77,10 @@ def test_without_a_known_token_nobody_is_signed_in(headers):
 
 @pytest.mark.parametrize(
     "app_context",
-    [None, Any(type_url="type.googleapis.com/example.Context", value=b"untrusted application data")],
+    [
+        None,
+        Any(type_url="type.googleapis.com/example.Context", value=b"untrusted application data"),
+    ],
 )
 def test_guest_has_no_permission(app_context):
     # Without the fixture, so with the real `current_person` and the real `may_see`.

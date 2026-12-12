@@ -1,0 +1,98 @@
+.selection,
+.options,
+.example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.selection {
+  align-items: end;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.path-field {
+  flex: 1 1 220px;
+}
+.selection :is(input, select) {
+  font: inherit;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid #93979b;
+  min-width: 0;
+}
+.selection .e-btn {
+  margin: 0;
+  min-height: 36px;
+}
+.options {
+  margin: 12px 0 4px;
+  align-items: baseline;
+  gap: 4px 20px;
+}
+.options input {
+  margin-left: 0;
+  accent-color: var(--accent);
+}
+#sample-context-route-note,
+.observed p {
+  margin: 0 0 20px;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.example {
+  gap: 24px;
+}
+.place {
+  flex: 1 1 340px;
+  min-width: 0;
+  height: 412px;
+}
+.observed {
+  flex: 1 1 300px;
+  min-width: 0;
+  font-size: 14px;
+}
+.observed h3 {
+  margin: 0;
+}
+.observed h4 {
+  margin: 0 0 6px;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.observed section {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.observed dl {
+  margin: 6px 0;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 6px 8px;
+}
+.observed dt {
+  color: var(--quiet);
+}
+.observed dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.observed code + code {
+  margin-left: 6px;
+}
+.verified,
+.failure {
+  display: block;
+  color: #126043;
+  font-weight: 500;
+}
+.failure {
+  color: #a22821;
+}
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}

@@ -28,7 +28,13 @@ Both calls are under the path `/rhein.data2ui.v1.Data2UiService/`.
 
 Both request messages can carry an optional `google.protobuf.Any` in `context`. It is field 2 in `WatchCaseRequest` and field 5 in `SubmitInputRequest`. The web app and backend share the schema for the message inside the `Any`. For the [context example](getting-started.md#send-context-from-the-web-app), `type_url` is `type.googleapis.com/example.review.v1.ReviewContext` and `value` contains the binary Protobuf encoding of `ReviewContext`.
 
-Check the type URL against the message types your app supports, then decode and validate the value using the corresponding generated message class. Treat context as input from the browser. Authenticate the person through the bearer token, and check their permission for the case and any item named in the context. Backends that serve the same case view regardless of context can ignore the field, as the example backend does.
+Check the type URL against the message types your app supports, then decode and validate the value using the corresponding generated message class. Treat context as input from the browser. Authenticate the person through the bearer token, and check their permission for the case and any item named in the context. A backend that serves the same view for every context can ignore the field.
+
+### Demo validation and receipts
+
+In `backend/src/data2ui_backend/samples/context.py`, both RPCs accept the example schema for `DEMO-2001`. The decoder checks the type URL, a 1 KiB payload limit, the selected ID (`part-a` or `part-b`) and a local path of at most 200 characters. It rejects unknown types, invalid bytes, unknown parts and invalid paths with `INVALID_ARGUMENT`. Requests without context still use the original case store.
+
+Each part has separate section IDs and saved steps. The route belongs to the current request. `WatchCase` adds the decoded fields to a copy of the view for that stream. A successful `SubmitInput` returns the re-encoded fields in the `demo-review-context` trailer. The example interceptor reads these receipts for comparison. Both are demo diagnostics. Other backends can omit them and keep the same service contract.
 
 ## Checklist of rules
 

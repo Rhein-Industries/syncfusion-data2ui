@@ -9,18 +9,20 @@ Your web app needs these packages. The package lists them as peer dependencies.
 | Package                                                           | Version                       |
 | ----------------------------------------------------------------- | ----------------------------- |
 | `@angular/core`, `@angular/common`                                | `~21.2.5 \|\| ^22.0.0`        |
-| `@syncfusion/ej2-angular-buttons`, `-charts`, `-grids`, `-inputs` | `~32.2.7`                     |
+| `@syncfusion/ej2-angular-buttons`, `-inputs`                      | `~32.2.7`                     |
 | `@syncfusion/ej2-angular-notifications`                           | `~32.2.3`                     |
 | `@bufbuild/protobuf`                                              | `^2.17.0`                     |
 | `@ngx-grpc/common`, `@ngx-grpc/core`, `@ngx-grpc/grpc-web-client` | `3.1.2`                       |
 | `grpc-web`, `google-protobuf`, `rxjs`                             | `^1.5.0`, `^3.21.4`, `^7.8.0` |
 
+The compatibility tests install the tarball in Angular 21.2.5 and 22.3.3 applications with Syncfusion 32.2.7 and ngx-grpc 3.1.2. When upgrading a host that uses NgRx, match its major version to Angular. The 21.2.5 fixture uses NgRx 21.0.1 and `ngx-toastr` 20.0.5. The 22.3.3 fixture uses NgRx 22.0.1 and omits `ngx-toastr` because 20.0.5 requires Angular 21. Data2UI requires neither package.
+
 ## Install
 
-The package is the file `rhein-syncfusion-data2ui-0.2.0.tgz`. In the repository, `npm run build` creates it in the folder `dist`.
+The package is the file `rhein-syncfusion-data2ui-0.3.0.tgz`. In the repository, `npm run build` creates it in the folder `dist`.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.2.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.3.0.tgz
 ```
 
 - If your web app lacks a package from the table above, install it as well.
@@ -75,7 +77,31 @@ Load the page with the panel only when someone opens it:
 2. Add it to the routes with `loadComponent`: `{ path: 'case/:caseId', loadComponent: () => import('./case-page').then((m) => m.CasePage) }`.
 3. If the case ID comes from the route, as it does here, set up the router with `withComponentInputBinding()`. The router then fills `caseId`.
 
-Keep the panel component import in the route component to let the build defer its code. The package loads the chart when a case has measurements.
+Keep the panel component import in the route component to let the build defer its code.
+
+## Optional chart and grid
+
+From version 0.3, the default measurement and ticket sections use HTML tables. To keep the earlier controls when upgrading from 0.2, install the modules you use. If your app already has the matching versions, keep them.
+
+```bash
+npm install --save-exact @syncfusion/ej2-angular-charts@32.2.7 @syncfusion/ej2-angular-grids@32.2.7
+```
+
+Register the renderers on the page that contains your panel. Either entry works on its own. Remove the other import and mapping if you only need one.
+
+```ts
+import { MeasurementsChartSection } from '@rhein/syncfusion-data2ui/charts';
+import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
+import { TicketsGridSection } from '@rhein/syncfusion-data2ui/grids';
+
+export const renderers = provideData2ui({
+  design: {
+    components: { measurements: MeasurementsChartSection, tickets: TicketsGridSection },
+  },
+});
+```
+
+Add `providers: [renderers]` to the page component. If the page already calls `provideData2ui`, merge the mappings into that call. Settings from an outer provider are inherited. The chart and grid modules load when the relevant section appears. Include the Syncfusion Grid styles only when you use the grid. Both optional peers support `~32.2.7`.
 
 ## Pass the token
 
@@ -163,9 +189,22 @@ export class Queue {
 
 The plain object includes `caseId`, `operation`, `problem`, `willRetry` and the numeric gRPC `statusCode` when available, otherwise `null`. A `SubmitInput` failure also includes `sectionId`. A save is never retried automatically. The event excludes the token, metadata, context, user input and raw exception. Rendering failures still go to Angular's `ErrorHandler`.
 
+Open `/samples/token` and select **Guest without permission** or **Expired token** to see the event. With NgRx, wrap the event in a typed action and dispatch it from your event handler.
+
+```ts
+import { createAction, props } from '@ngrx/store';
+import type { Data2uiErrorEvent } from '@rhein/syncfusion-data2ui';
+
+export const rpcFailed = createAction('[Data2UI] RPC failed', props<{ error: Data2uiErrorEvent }>());
+// In the host component, with an injected Store
+// this.store.dispatch(rpcFailed({ error: event }));
+```
+
 ## Send context from the web app
 
-In the demo, open `/samples/context` to change the selected part and route and inspect the context sent in each gRPC-Web call.
+Open `/samples/context` in the demo. Select a part, enter a path and choose **Apply context**. Tick a step to see the input request. The request log compares the outgoing fields with what the backend decoded for each call. Expand **Protobuf payload** for the type URL and base64 bytes.
+
+Choose **Use current route** and follow **Open details** to use the Angular Router. The sample reads `Router.lastSuccessfulNavigation()` in a computed signal and takes only the primary path segments. It excludes query strings, matrix parameters and fragments. Use an explicit allowlist if paths in your app can contain personal data. The library itself has no router dependency.
 
 The web app can tell the backend what the operator is viewing, such as the selected item or current route. Define a Protobuf message for the app and backend to share:
 
@@ -267,7 +306,7 @@ The package brings no Syncfusion theme, no Syncfusion language setting and no li
 
 | Topic                  | What the package uses                                                                       | What you do                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Theme                  | the styles of Button, CheckBox, TextArea, Rating, Card, Badge, Message, Skeleton and Grid   | nothing, if your web app loads the whole theme |
+| Theme                  | the styles of Button, CheckBox, TextArea, Rating, Card, Badge, Message, Skeleton and optionally Grid   | nothing, if your web app loads the whole theme |
 | Language of Syncfusion | the culture and the texts that your web app sets for Syncfusion (`setCulture`, `L10n.load`) | nothing                                        |
 | License                | the key that your web app has registered. Without a key, Syncfusion shows a trial banner.   | nothing                                        |
 
@@ -282,16 +321,18 @@ Every visible panel keeps one connection to the backend open. Over HTTP/1.1, a b
 
 If a proxy forwards the calls, it routes the path `/rhein.data2ui.v1.Data2UiService` to the backend. A tab in the background gives up its connection after 30 seconds. It reconnects as soon as it is visible again.
 
-## The four entry points
+## Package entry points
 
-The package provides four import paths. This table shows the usual imports for each path.
+The package provides six import paths. This table shows the usual imports for each path.
 
-| Import from                          | Contains                                                                                                                                                                                                                                                                                                             | For                                                     |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel`, `Data2uiCaseView`, `Data2uiFrame`, `createData2uiContext`; the types `Data2uiContext`, `Data2uiSize`, `Data2uiSizes`, `Dimensions`, `Kind`, `OperatorInput`, `SendInput`; from the contract `CaseView`, `CaseViewSchema`, `Section`, `SectionSchema`, `SubmitInputRequest`, `SubmitInputRequestSchema`, `Data2UiService`, `Tickets_Status` | the page with the panel                                 |
-| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `ENGLISH`, `GERMAN`, `DATA2UI_CONFIG`, `DEFAULT_LIMITS`, `resolveLimits`, `injectTexts`; the types `Data2uiConfig`, `Data2uiLimits`, `Data2uiDesign`, `Data2uiTexts`                                                                                                                               | settings, also on the start page                        |
-| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, `TimePipe`, `asHtml`, `failureText`, `InputFailedError`, `TooManyInputsError`; the types `SectionInput`, `OperatorInput`, `SendInput`, `DataOf`, `Kind`                                                                                                                            | your own sections, see [Changing the design](design.md) |
-| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                                                                                                                                                                            | example data for each data type, for tests              |
+| Import from                          | Contains                                                                                                                                                                                                                                                                                                                                                                            | For                                                     |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel`, `Data2uiCaseView`, `Data2uiFrame`, `createData2uiContext`; the types `Data2uiErrorEvent`, `Data2uiContext`, `Data2uiSize`, `Data2uiSizes`, `Dimensions`, `Kind`, `OperatorInput`, `SendInput`; from the contract `CaseView`, `CaseViewSchema`, `Section`, `SectionSchema`, `SubmitInputRequest`, `SubmitInputRequestSchema`, `Data2UiService`, `Tickets_Status` | the page with the panel                                 |
+| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `ENGLISH`, `GERMAN`, `DATA2UI_CONFIG`, `DEFAULT_LIMITS`, `resolveLimits`, `injectTexts`; the types `Data2uiConfig`, `Data2uiLimits`, `Data2uiDesign`, `Data2uiTexts`                                                                                                                                                                                              | settings, also on the start page                        |
+| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, `TimePipe`, `asHtml`, `failureText`, `InputFailedError`, `TooManyInputsError`; the types `SectionInput`, `OperatorInput`, `SendInput`, `DataOf`, `Kind`                                                                                                                                                                                           | your own sections, see [Changing the design](design.md) |
+| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                                                                                                                                                                                                                                           | example data for each data type, for tests              |
+| `@rhein/syncfusion-data2ui/charts`   | `MeasurementsChartSection`                                                                                                                                                                                                                                                                                                                                                          | optional Syncfusion measurement chart                   |
+| `@rhein/syncfusion-data2ui/grids`    | `TicketsGridSection`                                                                                                                                                                                                                                                                                                                                                                | optional sortable Syncfusion ticket grid                |
 
 ## Without gRPC-Web
 

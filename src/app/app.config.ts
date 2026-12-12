@@ -18,6 +18,8 @@ export const appConfig: ApplicationConfig = {
         { path: 'samples', pathMatch: 'full', redirectTo: 'samples/panel' },
         {
           path: 'samples/:id',
+          // Keep the sample and its current selection alive when demonstrating router updates.
+          children: [{ path: 'details', children: [] }],
           title: 'Data2UI: Samples',
           loadComponent: () => import('./samples/samples-page').then((m) => m.SamplesPage),
         },
