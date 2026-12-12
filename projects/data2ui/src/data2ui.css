@@ -116,6 +116,9 @@
   gap: 12px;
   margin-top: 12px;
 }
+:where(.d2-actions:has([role='status']:only-child:empty)) {
+  margin-top: 0;
+}
 /* The table gets no narrower than this. The rest scrolls sideways, so the subject does not disappear. */
 :where(.d2-section[data-kind='tickets']) .e-grid .e-table {
   min-width: 440px;

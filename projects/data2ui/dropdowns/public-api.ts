@@ -11,5 +11,5 @@ export const dropdownControls = controlGroup(
     DropDownTree: 'selectedId',
   },
   () => import('./dropdown-control').then((m) => m.DropdownControl),
-  true,
+  { autoSave: ['DropDownList', 'ComboBox', 'DropDownTree'] },
 );

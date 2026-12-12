@@ -33,6 +33,9 @@ import { ControlLog, groups } from './control-log';
         Angular app
         <select #policy [value]="log.mode()" (change)="log.changeMode(policy.value)">
           <option value="allow">Use requested component</option>
+          @if (log.requested().autoSave) {
+            <option value="manual">Require Send</option>
+          }
           @for (option of log.alternatives(); track option.name) {
             <option [value]="option.name">Use {{ option.name }} instead</option>
           }
@@ -62,6 +65,8 @@ import { ControlLog, groups } from './control-log';
           }
         } @else if (log.mode() === 'block') {
           <p>The app has declined this request. No value will be sent.</p>
+        } @else if (log.registry()[log.selection()]?.autoSave) {
+          <p>Change the value to see the request. This control saves automatically.</p>
         } @else if (log.registry()[log.selection()]?.editable) {
           <p>Change the value and choose Send to see the request.</p>
         } @else {

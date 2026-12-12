@@ -43,7 +43,7 @@ You style everything else with ordinary CSS on the classes of the package. Almos
 | `.d2-title`                                              | title of a section                                                                                                                  |
 | `.d2-note`, `.d2-error`                                  | secondary text, error text                                                                                                          |
 | `.d2-checklist`, `.d2-facts`, `.d2-history`, `.d2-chart` | checklist of the next steps, list of facts, list in the history, chart of the measurements                                          |
-| `.d2-actions`                                            | row with the button and response for feedback and editable controls                                                                 |
+| `.d2-actions`                                            | save status, optional Send button and retry action for editable controls and feedback                                               |
 | `.d2-sizes`, `.d2-broken`                                | buttons for the size, replacement for a crashed part                                                                                |
 
 ```css

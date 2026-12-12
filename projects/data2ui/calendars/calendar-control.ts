@@ -27,7 +27,7 @@ const usable = (d: unknown): d is Date => d instanceof Date && Number.isFinite(d
           [enabled]="!disabled()"
           [htmlAttributes]="label()"
           format="yyyy-MM-dd"
-          (change)="update($event.value)"
+          (change)="$event.isInteracted && update($event.value)"
         />
       }
       @case ('Calendar') {
@@ -35,7 +35,7 @@ const usable = (d: unknown): d is Date => d instanceof Date && Number.isFinite(d
           [value]="day()"
           [enabled]="!disabled()"
           [attr.aria-label]="control().label"
-          (change)="update($event.value)"
+          (change)="$event.isInteracted && update($event.value)"
         />
       }
       @case ('TimePicker') {
@@ -44,7 +44,7 @@ const usable = (d: unknown): d is Date => d instanceof Date && Number.isFinite(d
           [enabled]="!disabled()"
           [htmlAttributes]="label()"
           format="HH:mm"
-          (change)="update($event.value)"
+          (change)="$event.isInteracted && update($event.value)"
         />
       }
       @case ('DateTimePicker') {
@@ -53,7 +53,7 @@ const usable = (d: unknown): d is Date => d instanceof Date && Number.isFinite(d
           [enabled]="!disabled()"
           [htmlAttributes]="label()"
           format="yyyy-MM-dd HH:mm"
-          (change)="update($event.value)"
+          (change)="$event.isInteracted && update($event.value)"
         />
       }
       @case ('DateRangePicker') {
@@ -63,7 +63,7 @@ const usable = (d: unknown): d is Date => d instanceof Date && Number.isFinite(d
           format="yyyy-MM-dd"
           [htmlAttributes]="label()"
           [enabled]="!disabled()"
-          (change)="updateRange($event.startDate, $event.endDate)"
+          (change)="$event.isInteracted && updateRange($event.startDate, $event.endDate)"
         />
       }
     }

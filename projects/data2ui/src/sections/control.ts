@@ -27,17 +27,19 @@ type Status = 'idle' | 'sending' | 'saved' | { failure: string };
         <ng-container *ngComponentOutlet="type; inputs: inputs()" />
       </div>
       @if (editable()) {
-        <div class="d2-actions">
-          <button
-            ejs-button
-            type="button"
-            [isPrimary]="true"
-            [attr.aria-label]="texts.send + ' ' + data().label"
-            [attr.disabled]="canSend() ? null : ''"
-            (click)="submit()"
-          >
-            {{ texts.send }}
-          </button>
+        <div class="d2-actions" [class.d2-auto-save]="autoSave()" [attr.aria-busy]="status() === 'sending'">
+          @if (!autoSave() || failure()) {
+            <button
+              ejs-button
+              type="button"
+              [isPrimary]="true"
+              [attr.aria-label]="(autoSave() ? texts.retry : texts.send) + ' ' + data().label"
+              [attr.disabled]="canSend() ? null : ''"
+              (click)="submit()"
+            >
+              {{ autoSave() ? texts.retry : texts.send }}
+            </button>
+          }
           <span role="status">
             @if (invalid()) {
               <span class="d2-error">{{ texts.invalidValue }}</span>
@@ -78,6 +80,7 @@ export class ControlSection extends SectionComponent<Control> {
     loader: ({ params }) => params.load(),
   });
   protected readonly editable = computed(() => !!this.renderer()?.editable && this.field().editable);
+  protected readonly autoSave = computed(() => this.renderer()?.autoSave === true);
   // Changing the section, its data or the allowed renderer invalidates an earlier edit.
   private readonly source = computed(() => ({ field: this.field(), renderer: this.renderer() }));
   private readonly draft = linkedSignal<ControlData | null | undefined>(() => {
@@ -116,9 +119,11 @@ export class ControlSection extends SectionComponent<Control> {
       edit: (value: ControlEdit | null) => {
         if (source !== this.source() || !this.editable() || this.status() === 'sending') return;
         const draft = value ? create(ControlDataSchema, { value }) : null;
-        if (draft && equals(ControlDataSchema, source.field.data!, draft) && this.draft() === undefined) return;
+        const previous = this.draft() === undefined ? source.field.data : this.draft();
+        if (draft && previous && equals(ControlDataSchema, previous, draft)) return;
         this.draft.set(draft);
         this.status.set('idle');
+        if (this.autoSave()) void this.submit();
       },
     };
   });

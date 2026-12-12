@@ -33,6 +33,7 @@ const alternatives = [
 export class ControlLog {
   readonly selection = signal(allowed['DatePicker'] ? 'DatePicker' : 'Switch');
   readonly mode = signal('allow');
+  readonly requested = computed(() => allowed[this.selection()]);
   readonly caseId = computed(() => 'CONTROL-' + this.selection());
   readonly alternatives = computed(() => {
     const name = this.selection();
@@ -42,7 +43,10 @@ export class ControlLog {
   readonly registry = computed<ControlRegistry>(() => {
     if (this.mode() === 'block') return {};
     const key = this.selection();
-    const renderer = this.mode() === 'allow' ? allowed[key] : this.alternatives().find((r) => r.name === this.mode());
+    if (this.mode() === 'manual' && this.requested().autoSave)
+      return { [key]: { ...this.requested(), autoSave: false } };
+    const renderer =
+      this.mode() === 'allow' ? this.requested() : this.alternatives().find((r) => r.name === this.mode());
     return renderer ? { [key]: renderer } : {};
   });
 

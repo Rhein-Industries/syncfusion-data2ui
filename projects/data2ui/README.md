@@ -6,14 +6,20 @@ The backend can request a Syncfusion control by name and send typed data with it
 
 ## Install
 
-The package comes as the file `rhein-syncfusion-data2ui-0.4.0.tgz`.
+The package comes as the file `rhein-syncfusion-data2ui-0.5.0.tgz`.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.4.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.5.0.tgz
 ```
 
 - If your web app lacks a package listed under "Requirements", install it too.
 - The package includes its component CSS. Load your app’s Syncfusion theme for the widgets you use.
+
+## Upgrading from 0.4
+
+The default save behavior has changed. Ratings, switches, dates and other single choices save when the user commits a value. Text and multi-select edits still wait for **Send**. In the feedback preset, changing the rating keeps unsubmitted comments private.
+
+Set `autoSave: false` on a local registration to require confirmation, for example `Rating: { ...basicControls.Rating, autoSave: false }`. See [When values are saved](guides/controls.md#when-values-are-saved) for the defaults. The Protobuf contract and peer requirements are unchanged.
 
 ## Upgrading from 0.3
 

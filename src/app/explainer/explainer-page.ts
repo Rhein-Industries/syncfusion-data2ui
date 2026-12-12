@@ -45,7 +45,7 @@ const parse = (json: string) => fromJsonString(CaseViewSchema, json, { ignoreUnk
     <h1>The backend requests a control and sends its data</h1>
     <p class="lead">
       This page simulates the backend in your browser and allows every control in the demo catalog. Change
-      <code>Switch</code> to <code>CheckBox</code> in the JSON or toggle the value and choose Send.
+      <code>Switch</code> to <code>CheckBox</code> in the JSON or toggle the switch to see the updated value.
       <a routerLink="/samples/controls">Try the live backend and override a control</a>.
     </p>
 

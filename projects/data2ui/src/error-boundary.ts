@@ -38,6 +38,10 @@ export class Data2uiErrorBoundary implements OnChanges, DoCheck {
     afterEveryRender({
       mixedReadWrite: () => {
         if (!this.checked) this.checkView();
+      },
+      // A parent boundary can check this view later in the same mixedReadWrite phase.
+      // Clear the flag only after every boundary has finished that phase.
+      read: () => {
         this.checked = false;
       },
     });
