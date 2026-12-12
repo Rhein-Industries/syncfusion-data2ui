@@ -120,3 +120,18 @@
 :where(.d2-section[data-kind='tickets']) .e-grid .e-table {
   min-width: 440px;
 }
+
+:where(.d2-table) {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+:where(.d2-table) :is(caption, th, td) {
+  padding: 4px;
+  text-align: start;
+  vertical-align: top;
+}
+:where(.d2-table) :is(th, td) {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}

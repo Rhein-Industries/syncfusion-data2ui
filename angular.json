@@ -96,6 +96,11 @@
                 "output": "code"
               },
               {
+                "glob": "review_context.proto",
+                "input": "demo/proto/example/review/v1",
+                "output": "code"
+              },
+              {
                 "glob": "*.md",
                 "input": "projects/data2ui/guides",
                 "output": "guides"

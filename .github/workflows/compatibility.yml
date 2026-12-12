@@ -1,0 +1,39 @@
+name: Package compatibility
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.13.9'
+          python-version: '3.13'
+      - run: npm ci --strict-peer-deps
+      - run: uv sync --locked --directory backend
+      - name: Regenerate and compare both contracts
+        run: |
+          npm run proto
+          git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard -- projects/data2ui/src/gen src/app/samples/gen backend/src/rhein backend/src/example)"
+      - run: npm run test:backend
+      - run: npx playwright install --with-deps chromium
+      - name: Test the same tarball on Angular 21, Angular 22 and without chart or grid peers
+        run: npm run test:compat

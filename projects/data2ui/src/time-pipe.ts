@@ -1,6 +1,6 @@
 import { Pipe, type PipeTransform, inject } from '@angular/core';
 import { type Timestamp, timestampDate } from '@bufbuild/protobuf/wkt';
-import { DATA2UI_CONFIG } from './config';
+import { DATA2UI_CONFIG } from '@rhein/syncfusion-data2ui/config';
 
 /** Day, month and time of a protobuf timestamp, for example "10/12, 12:40", in the configured locale. */
 @Pipe({ name: 'd2Time' })
@@ -12,7 +12,7 @@ export class TimePipe implements PipeTransform {
     minute: '2-digit',
   });
 
-  transform(timestamp: Timestamp | undefined): string {
-    return timestamp ? this.format.format(timestampDate(timestamp)) : '';
+  transform(timestamp: Timestamp | Date | null | undefined): string {
+    return timestamp ? this.format.format(timestamp instanceof Date ? timestamp : timestampDate(timestamp)) : '';
   }
 }

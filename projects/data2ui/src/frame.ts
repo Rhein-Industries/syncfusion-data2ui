@@ -11,11 +11,13 @@ import {
   inject,
   input,
   model,
+  output,
   isDevMode,
   untracked,
 } from '@angular/core';
-import { injectTexts } from './config';
+import { injectTexts } from '@rhein/syncfusion-data2ui/config';
 import { PerMinute, injectLimits, latest } from './limits';
+import type { Data2uiErrorEvent } from './rpc-errors';
 import { type Data2uiSize, type Data2uiSizes, type SizeRequest, dimensions, known, permit, sameSize } from './size';
 
 /**
@@ -24,6 +26,9 @@ import { type Data2uiSize, type Data2uiSizes, type SizeRequest, dimensions, know
  */
 @Directive({ host: { class: 'd2-frame', '[class.d2-free]': 'resizable()' } })
 export class Data2uiFrame {
+  /** A new visible connection problem or a failed save. */
+  readonly data2uiError = output<Data2uiErrorEvent>();
+
   /**
    * Sizes that the assistant and the operator may choose. The default is none. The operator chooses
    * named sizes with buttons. With `'free'`, the operator drags the corner with the mouse; keyboard and
@@ -86,6 +91,11 @@ export class Data2uiFrame {
     // still waiting.
     if (this.wanted(request)) this.requests.push(request);
     else this.requests.cancel();
+  }
+
+  /** An old assessment must not resize a new one. Preserve the operator's choice. */
+  cancelPendingSize(): void {
+    this.requests.cancel();
   }
 
   /** The operator's choice. Applies until another case appears or the web app sets a size. */

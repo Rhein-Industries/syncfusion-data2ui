@@ -1,9 +1,8 @@
 // A separate entry point without Syncfusion, so that even the start page can load it.
 import { InjectionToken, type Provider, type Type, inject } from '@angular/core';
+import type { Registry } from '@bufbuild/protobuf';
 import type { GrpcInterceptor } from '@ngx-grpc/core';
-import type { ChartTheme } from '@syncfusion/ej2-angular-charts';
-import type { DataOf, Kind } from './kinds';
-import type { SectionComponent } from './section';
+import type { DataOf, Kind, SectionComponent } from './section-component';
 import { type Data2uiTexts, ENGLISH } from './texts';
 
 export { type Data2uiTexts, ENGLISH, GERMAN } from './texts';
@@ -39,6 +38,31 @@ export const DEFAULT_LIMITS: Readonly<Data2uiLimits> = {
   bytesPerMessage: 4 * 1024 * 1024,
 };
 
+// Keep the public types usable when the optional Syncfusion chart package is absent.
+type ChartTheme =
+  | 'Material'
+  | 'Fabric'
+  | 'Bootstrap'
+  | 'HighContrastLight'
+  | 'MaterialDark'
+  | 'FabricDark'
+  | 'HighContrast'
+  | 'BootstrapDark'
+  | 'Bootstrap4'
+  | 'Tailwind'
+  | 'TailwindDark'
+  | 'Tailwind3'
+  | 'Tailwind3Dark'
+  | 'Bootstrap5'
+  | 'Bootstrap5Dark'
+  | 'Fluent'
+  | 'FluentDark'
+  | 'Fluent2'
+  | 'Fluent2Dark'
+  | 'Fluent2HighContrast'
+  | 'Material3'
+  | 'Material3Dark';
+
 export interface Data2uiDesign {
   /** Which sections appear, and in which order. A data type that is missing here stays hidden. */
   sections?: readonly Kind[];
@@ -66,6 +90,8 @@ export interface Data2uiConfig {
   accessToken?: () => string | null | Promise<string | null>;
   /** Extra ngx-grpc interceptors for this panel, after the app's GRPC_INTERCEPTORS. */
   interceptors?: GrpcInterceptor[];
+  /** Schemas an interceptor may use to expand the application context as Protobuf JSON. */
+  contextRegistry?: Registry;
   /** Include credentials such as cookies on requests to another origin. */
   withCredentials?: boolean;
   /** Limits that you leave out come from `DEFAULT_LIMITS`. */

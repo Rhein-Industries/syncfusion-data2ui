@@ -24,6 +24,7 @@ import {
   type SendInput,
   failureText,
 } from './section';
+import type { Data2uiErrorEvent } from './rpc-errors';
 import type { Data2uiSize, Data2uiSizes } from './size';
 
 /**
@@ -40,12 +41,20 @@ class AfterPanel {
   imports: [AfterPanel, Data2uiCaseView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <data2ui-case-view [view]="view()!" [send]="send" [sizes]="sizes()" [locked]="locked()" [(size)]="size" />
+    <data2ui-case-view
+      [view]="view()!"
+      [send]="send"
+      [sizes]="sizes()"
+      [locked]="locked()"
+      [(size)]="size"
+      (data2uiError)="errors.push($event)"
+    />
     <after-panel [counter]="counter()" />
   `,
 })
 class Host {
   readonly view = signal<CaseView | null>(views('briefing', 'facts'));
+  readonly errors: Data2uiErrorEvent[] = [];
   readonly counter = signal(0);
   readonly sizes = signal<Data2uiSizes | null>(null);
   readonly locked = signal(false);
@@ -120,6 +129,28 @@ test('even completely unusable data does not affect the page', async () => {
   host.view.set(views('briefing'));
   await settle();
   expect(page.textContent).toContain('The review queue has been above its limit');
+});
+
+test('a new case starts clean even when the previous case exhausted its display retries', async () => {
+  const { host, page, settle } = await start();
+  const content = page.querySelector('d2-case-content');
+  expect(content).not.toBeNull();
+  host.view.set(views('briefing'));
+  await settle();
+  expect(page.querySelector('d2-case-content')).toBe(content);
+
+  for (let i = 0; i < 5; i++) {
+    host.view.set({ ...views('briefing'), sections: [null] } as unknown as CaseView);
+    await settle();
+  }
+  host.view.set(views('facts'));
+  await settle();
+  expect(page.textContent).toContain('The assistant cannot be shown right now.');
+
+  host.view.set({ ...views('facts'), caseId: 'B' });
+  await settle();
+  expect(page.textContent).toContain('Queue A');
+  expect(page.querySelector('d2-broken')).toBeNull();
 });
 
 test('with the German texts, a broken section shows the German text', async () => {
@@ -320,6 +351,16 @@ test('the web app gets complete inputs, and only as many as allowed', async () =
   for (let i = 0; i < 3; i++) page.querySelector<HTMLButtonElement>('d2-case-content button')!.click();
   await settle();
   expect(received).toHaveLength(2);
+  expect(host.errors).toEqual([
+    {
+      caseId: 'A',
+      operation: 'SubmitInput',
+      sectionId: 'briefing',
+      problem: 'busy',
+      statusCode: null,
+      willRetry: false,
+    },
+  ]);
   expect(received[0]).toMatchObject({ case: 'feedback', value: { stars: 3, comment: '' } });
 });
 
@@ -376,4 +417,36 @@ test('a size set by the web app displaces any waiting size request, even if it e
   host.size.set('large');
   await pause(700);
   expect(host.size()).toBe('large');
+});
+
+test('a display limit preserves the full comment when resubmitting feedback', async () => {
+  const { host, page, settle } = await start({ limits: { characters: 5 } });
+  const received: OperatorInput[] = [];
+  host.onInput = async (_id, input) => void received.push(input);
+  const value = { stars: 4, comment: 'Keep this full comment' };
+  host.view.set(
+    create(CaseViewSchema, {
+      caseId: 'A',
+      sections: [{ id: 'rating', content: { case: 'feedback', value } }],
+    }),
+  );
+  await settle();
+  const send = page.querySelector<HTMLButtonElement>('d2-feedback button')!;
+  expect(send.disabled).toBe(false);
+  send.click();
+  await settle();
+  expect(received[0]).toMatchObject({ case: 'feedback', value });
+});
+
+test('all ticket and measurement values stay readable without the optional renderers', async () => {
+  const { host, page, settle } = await start();
+  host.view.set(views('tickets', 'measurements'));
+  await settle();
+  const tables = page.querySelectorAll<HTMLTableElement>('table.d2-table');
+  expect(tables).toHaveLength(2);
+  expect(tables[0].textContent).toContain('Pending items');
+  expect(tables[0].querySelectorAll('tbody tr')).toHaveLength(6);
+  expect(tables[1].textContent).toContain('Queue review requested');
+  expect(tables[1].textContent).toContain('Open');
+  expect(handleError).not.toHaveBeenCalled();
 });

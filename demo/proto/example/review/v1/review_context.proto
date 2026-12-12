@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package example.review.v1;
+
+message ReviewContext {
+  string selected_item_id = 1;
+  string route = 2;
+}

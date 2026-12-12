@@ -2,6 +2,7 @@
 {
   "extends": "./tsconfig.app.json",
   "compilerOptions": {
-    "paths": {}
+    "paths": {},
+    "skipLibCheck": false
   }
 }

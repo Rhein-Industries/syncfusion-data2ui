@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, resource } from '@angular/core';
+import {
+  Component,
+  type ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  resource,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Marked } from 'marked';
 import { highlight, loadText } from '../shared/highlight';
@@ -19,7 +28,7 @@ const marked = new Marked({
   },
   // In the files, the guides link to each other as `name.md`. Here, the link leads to the page.
   walkTokens: (token) => {
-    if (token.type === 'link') token['href'] = token['href'].replace(/^(?:\.\/)?([\w-]+)\.md$/, '/guides/$1');
+    if (token.type === 'link') token['href'] = token['href'].replace(/^(?:\.\/)?([\w-]+)\.md(?=#|$)/, '/guides/$1');
   },
 });
 
@@ -38,7 +47,7 @@ const marked = new Marked({
       @if (html.error()) {
         <p>The guide could not be loaded.</p>
       } @else {
-        <article class="guide" [innerHTML]="html.value()" (click)="follow($event)"></article>
+        <article #guideText class="guide" [innerHTML]="html.value()" (click)="follow($event)"></article>
       }
     </div>
   `,
@@ -52,6 +61,21 @@ export class GuidesPage {
     params: () => this.guide().id,
     loader: async ({ params: id, abortSignal }) => marked.parse(await loadText(`guides/${id}.md`, abortSignal)),
   });
+
+  private readonly article = viewChild<ElementRef<HTMLElement>>('guideText');
+
+  constructor() {
+    // The Markdown arrives after navigation. Match its heading once the content has rendered.
+    afterRenderEffect(() => {
+      const fragment = this.router.lastSuccessfulNavigation()?.finalUrl?.fragment;
+      if (!fragment || !this.html.hasValue()) return;
+      const headings = this.article()?.nativeElement.querySelectorAll('h1, h2, h3, h4');
+      const target = Array.from(headings ?? []).find(
+        (heading) => heading.textContent.trim().toLowerCase().replace(/\s+/g, '-') === fragment,
+      );
+      target?.scrollIntoView();
+    });
+  }
 
   /** Links to pages of the demo change the page without a reload. */
   protected follow(event: MouseEvent): void {

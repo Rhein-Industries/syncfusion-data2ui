@@ -2,6 +2,7 @@ import { NgComponentOutlet } from '@angular/common';
 import { Component, type Type, computed, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Code, type CodeFile } from '../shared/code';
+import { ContextSample } from './context';
 import { CrashSample } from './crash';
 import { DesignSample } from './design';
 import { LimitsSample } from './limits';
@@ -9,6 +10,7 @@ import { OwnDataSample } from './own-data';
 import { PanelSample } from './panel';
 import { SizeSample } from './size';
 import { TokenSample } from './token';
+import { demoRenderers } from '../shared/renderers';
 
 interface Sample {
   id: string;
@@ -38,9 +40,24 @@ const SAMPLES: Sample[] = [
   {
     id: 'token',
     title: 'Pass the bearer token',
-    text: 'The panel sends the token with every call. Switch between Ana and Ben and tick a step: the backend knows from the token who it was. With the expired token or as a guest, you see a message in the panel. As soon as you choose Ana or Ben again, the panel reconnects.',
+    text: 'The panel sends the token with every call. Switch between Ana and Ben and tick a step: the backend knows from the token who it was. Try the expired token and the guest account to compare the error events and retry behavior. As soon as you choose Ana or Ben again, the panel reconnects.',
     component: TokenSample,
     files: [frontend('token.ts'), backend('auth.py'), backend('server.py')],
+  },
+  {
+    id: 'context',
+    title: 'Send part and route context',
+    text: 'Choose a part and apply the context to load its checklist. Tick a step to compare the outgoing Protobuf with what the backend received. Enable the current route to try navigation.',
+    component: ContextSample,
+    files: [
+      frontend('context.ts'),
+      frontend('context-log.ts'),
+      frontend('context.css'),
+      backend('samples/context.py'),
+      backend('server.py'),
+      { path: 'review_context.proto', side: 'Contract' },
+      { path: 'data2ui.proto', side: 'Contract' },
+    ],
   },
   {
     id: 'size',
@@ -88,6 +105,7 @@ const SAMPLES: Sample[] = [
 @Component({
   selector: 'app-samples-page',
   imports: [Code, NgComponentOutlet, RouterLink, RouterLinkActive],
+  providers: [demoRenderers],
   template: `
     <div class="with-menu">
       <nav class="menu" aria-label="Samples">

@@ -1,0 +1,7 @@
+version: v2
+plugins:
+  - local: protoc-gen-es
+    out: src/app/samples/gen
+    opt: target=ts
+  - local: ['uv', 'run', '--project', 'backend', 'protoc-gen-py']
+    out: backend/src

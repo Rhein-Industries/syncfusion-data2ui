@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, output } from '@angular/core';
-import { injectTexts } from './config';
+import { injectTexts } from '@rhein/syncfusion-data2ui/config';
 import { Data2uiFrame } from './frame';
 
 /** How often per minute crashed parts of a panel start again by themselves. The button always works. */

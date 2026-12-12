@@ -38,7 +38,7 @@ from .auth import current_person
 from .demo import play, seed
 from .grpc_web_text import with_grpc_web_text
 from .limit import PerMinute
-from .samples import flood, size
+from .samples import context, flood, size
 from .store import CaseStore, InputRejectedError, InvalidInputError
 
 log = logging.getLogger("uvicorn.error")
@@ -55,9 +55,9 @@ def may_see(person: str, case_id: str) -> bool:
 
 
 class Data2UiBackend(Data2UiService):
-    # The example has no application-specific request context. Authorization uses the bearer token.
     def __init__(self, store: CaseStore) -> None:
         self._store = store
+        self._reviews = context.part_stores()
         self._inputs = PerMinute(INPUTS_PER_MINUTE)
         self._streams: Counter[str] = Counter()
 
@@ -75,12 +75,16 @@ class Data2UiBackend(Data2UiService):
         self, request: WatchCaseRequest, ctx: RequestContext
     ) -> AsyncIterator[WatchCaseResponse]:
         person = self._admit(ctx, request.case_id)
+        review = context.decode(request.case_id, request.context)
+        store = self._reviews[review.selected_item_id] if review else self._store
         if self._streams[person] >= STREAMS_PER_PERSON:
             raise ConnectError(Code.RESOURCE_EXHAUSTED, "Too many open cases")
         self._streams[person] += 1
         try:
             # Without a change, `None` comes: it becomes the empty message, the heartbeat.
-            async for view in self._store.watch(request.case_id, person, KEEPALIVE_SECONDS):
+            async for view in store.watch(request.case_id, person, KEEPALIVE_SECONDS):
+                if view is not None and review is not None:
+                    view = context.with_receipt(view, review)
                 yield WatchCaseResponse(view=view)
         finally:
             self._streams[person] -= 1
@@ -92,14 +96,16 @@ class Data2UiBackend(Data2UiService):
     ) -> SubmitInputResponse:
         case_id, section_id = request.case_id, request.section_id
         person = self._admit(ctx, case_id, section_id)
+        review = context.decode(case_id, request.context)
+        store = self._reviews[review.selected_item_id] if review else self._store
         if not self._inputs.take(person):
             raise ConnectError(Code.RESOURCE_EXHAUSTED, "Too many inputs")
         try:
             match request.input.value if request.input else None:
                 case StepInput(step_id=step_id, done=done) if 0 < len(step_id) <= MAX_ID:
-                    self._store.set_step(case_id, section_id, step_id, done, person)
+                    store.set_step(case_id, section_id, step_id, done, person)
                 case FeedbackInput(stars=stars, comment=comment):
-                    self._store.set_feedback(case_id, section_id, stars, comment, person)
+                    store.set_feedback(case_id, section_id, stars, comment, person)
                 case _:
                     raise ConnectError(Code.INVALID_ARGUMENT, "Unknown or invalid input")
         except InvalidInputError as error:
@@ -107,6 +113,8 @@ class Data2UiBackend(Data2UiService):
         except InputRejectedError as error:
             raise ConnectError(Code.FAILED_PRECONDITION, str(error)) from None
         log.info("Input from %s for %s: %s", person, case_id, request.input.field)
+        if review is not None:
+            ctx.response_trailers[context.RECEIPT_TRAILER] = context.receipt(review)
         return SubmitInputResponse()
 
 

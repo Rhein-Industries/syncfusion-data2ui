@@ -4,14 +4,18 @@
 
 ## Install
 
-The package comes as the file `rhein-syncfusion-data2ui-0.2.0.tgz`.
+The package comes as the file `rhein-syncfusion-data2ui-0.3.0.tgz`.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.2.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.3.0.tgz
 ```
 
 - If your web app lacks a package listed under "Requirements", install it too.
 - You do not include a CSS file. The CSS of the package is inside its components.
+
+## Upgrading from 0.2
+
+Version 0.3 displays measurements and tickets in HTML tables by default. To keep the earlier chart or sortable grid, install and register the corresponding [optional control](guides/getting-started.md#optional-chart-and-grid). Each loads on demand. Existing panel inputs and the gRPC-Web contract still work.
 
 ## Shortest setup
 
@@ -72,6 +76,10 @@ The panel sends the token with every call as `Authorization: Bearer <token>`. Yo
 - After "You do not have permission to see this case." or "The assistant cannot show anything for this case.", update the component's token, case ID or context to start another connection. The function in `provideData2ui` is called once the next request starts.
 - `<data2ui-case-view>` has no token, because it makes no calls.
 
+## Host notifications
+
+Bind `(data2uiError)` on the panel or view for typed, serializable save errors. The panel also reports visible connection problems. See [Handle errors in the host](guides/getting-started.md#handle-errors-in-the-host).
+
 ## Context from the web app
 
 Bind `[context]` on `<data2ui-case-panel>` to send optional application data such as the selected item or current route. `createData2uiContext` packs a message from your own Protobuf schema for both `WatchCase` and `SubmitInput`. Your web app owns the selection and navigation. See [Send context from the web app](guides/getting-started.md#send-context-from-the-web-app).
@@ -101,7 +109,7 @@ export const appConfig: ApplicationConfig = {
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Size    | The panel fills its `div`. Its content never changes its size. With `[sizes]` and `locked` you define what the assistant and the operator may change. With `[(size)]` you read and set the size yourself.             | [Controlling the size](guides/size.md)  |
 | Limits  | `limits` restricts rate and volume per panel: redraws, inputs, size changes, sections, entries, characters and bytes per message.                                                                                     | [Limits and crashes](guides/limits.md)  |
-| Crashes | If a section crashes while it is drawn, a message takes its place. The other sections and the page keep running. Data2UI reports the crash to your `ErrorHandler`.                                                   | [Limits and crashes](guides/limits.md)  |
+| Crashes | If a section crashes while it is drawn, a message takes its place. The other sections and the page keep running. Data2UI reports the crash to your `ErrorHandler`.                                                    | [Limits and crashes](guides/limits.md)  |
 | Design  | Your Syncfusion theme applies in the panel, except in the chart. With CSS variables (`--d2-…`), your own CSS and `design` you change spacing, titles, order and components. With `design.chart` you change the chart. | [Changing the design](guides/design.md) |
 
 You set `limits`, `design`, `texts` and `locale` in `provideData2ui`. In `app.config.ts` they apply to the whole app, in the `providers` of a component only to that place.
@@ -115,16 +123,18 @@ After installation, the package is in `node_modules/@rhein/syncfusion-data2ui`. 
 | `README.md`                            | this overview                                                                                                                                                                                                                                                            |
 | `guides/`                              | six guides: [Getting started](guides/getting-started.md), [Controlling the size](guides/size.md), [Limits and crashes](guides/limits.md), [Changing the design](guides/design.md), [Building the backend](guides/backend.md), [Adding a data type](guides/data-types.md) |
 | `proto/rhein/data2ui/v1/data2ui.proto` | the contract between the web UI and the backend. Whoever builds the backend generates their code from this file.                                                                                                                                                         |
-| `fesm2022/`, `types/`                  | code and types of the four entry points                                                                                                                                                                                                                                  |
+| `fesm2022/`, `types/`                  | code and types of the six entry points                                                                                                                                                                                                                                   |
 
-The package provides four import paths. [Getting started](guides/getting-started.md) lists the usual imports for each path.
+The package provides six import paths. [Getting started](guides/getting-started.md) lists the usual imports for each path.
 
-| Import from                          | Contains                                                                                                                                                      | For                                        |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel` fetches the data itself over gRPC-Web. `Data2uiCaseView` shows data that you get in another way. Also types and schemas from the contract. | the page with the panel                    |
-| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `DEFAULT_LIMITS`, the texts `ENGLISH` and `GERMAN`, and the types of the settings.                                                           | settings, also on the start page           |
-| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, the errors `InputFailedError` and `TooManyInputsError`, and helpers                                                         | your own components for a data type        |
-| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                     | example data for each data type, for tests |
+| Import from                          | Contains                                                                                                                                                                          | For                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel` fetches the data itself over gRPC-Web. `Data2uiCaseView` shows data that you get in another way. Also `Data2uiErrorEvent`, context helpers and contract types. | the page with the panel                    |
+| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `DEFAULT_LIMITS`, the texts `ENGLISH` and `GERMAN`, and the types of the settings.                                                                              | settings, also on the start page           |
+| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, the errors `InputFailedError` and `TooManyInputsError`, and helpers                                                                             | your own components for a data type        |
+| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                                         | example data for each data type, for tests |
+| `@rhein/syncfusion-data2ui/charts`   | `MeasurementsChartSection`                                                                                                                                                        | optional Syncfusion measurement chart      |
+| `@rhein/syncfusion-data2ui/grids`    | `TicketsGridSection`                                                                                                                                                              | optional sortable Syncfusion ticket grid   |
 
 ## Requirements
 
@@ -133,7 +143,7 @@ The web app needs these packages. The package lists them as peer dependencies.
 | Package                                                           | Version                       |
 | ----------------------------------------------------------------- | ----------------------------- |
 | `@angular/core`, `@angular/common`                                | `~21.2.5 \|\| ^22.0.0`        |
-| `@syncfusion/ej2-angular-buttons`, `-charts`, `-grids`, `-inputs` | `~32.2.7`                     |
+| `@syncfusion/ej2-angular-buttons`, `-inputs`                      | `~32.2.7`                     |
 | `@syncfusion/ej2-angular-notifications`                           | `~32.2.3`                     |
 | `@bufbuild/protobuf`                                              | `^2.17.0`                     |
 | `@ngx-grpc/common`, `@ngx-grpc/core`, `@ngx-grpc/grpc-web-client` | `3.1.2`                       |

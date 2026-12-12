@@ -1,4 +1,4 @@
-import type { Kind } from './kinds';
+import type { Kind } from './section-component';
 
 /** Everything the package itself says to the operator. The content of a case comes from the backend. */
 export interface Data2uiTexts {

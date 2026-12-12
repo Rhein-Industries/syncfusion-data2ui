@@ -1,7 +1,7 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { RatingModule, TextAreaModule } from '@syncfusion/ej2-angular-inputs';
-import { injectTexts } from '../config';
+import { injectTexts } from '@rhein/syncfusion-data2ui/config';
 import type { Feedback } from '../gen/rhein/data2ui/v1/data2ui_pb';
 import { SEND_INPUT, SectionComponent, failureText } from '../section';
 

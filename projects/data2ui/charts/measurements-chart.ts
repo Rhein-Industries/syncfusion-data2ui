@@ -18,8 +18,7 @@ import {
   StripLineService,
   TooltipService,
 } from '@syncfusion/ej2-angular-charts';
-import { DATA2UI_CONFIG, injectTexts } from '../config';
-import type { Measurements } from '../gen/rhein/data2ui/v1/data2ui_pb';
+import { DATA2UI_CONFIG, type DataOf, injectTexts } from '@rhein/syncfusion-data2ui';
 
 @Component({
   selector: 'd2-measurements-chart',
@@ -48,7 +47,7 @@ import type { Measurements } from '../gen/rhein/data2ui/v1/data2ui_pb';
   `,
 })
 export class MeasurementsChart {
-  readonly data = input.required<Measurements>();
+  readonly data = input.required<DataOf<'measurements'>>();
   protected readonly texts = injectTexts();
   protected readonly look = inject(DATA2UI_CONFIG).design?.chart;
   private readonly chart = viewChild.required(ChartComponent);

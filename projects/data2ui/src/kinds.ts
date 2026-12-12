@@ -1,12 +1,9 @@
 import { equals } from '@bufbuild/protobuf';
+import { ENGLISH } from '@rhein/syncfusion-data2ui/config';
 import { type Section, SectionSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
-import { ENGLISH } from './texts';
+import type { Kind } from './section-component';
 
-/** Name of a data type: its field in `Section` in the contract, written in camel case. */
-export type Kind = NonNullable<Section['content']['case']>;
-
-/** The data of a data type. */
-export type DataOf<K extends Kind> = Extract<Section['content'], { case: K }>['value'];
+export type { DataOf, Kind } from './section-component';
 
 /**
  * The order on screen. It belongs to the layout and therefore to the frontend, not to the data.

@@ -1,6 +1,7 @@
 import { DestroyRef, type Signal, effect, inject, signal } from '@angular/core';
 import { type DescField, type DescMessage, ScalarType } from '@bufbuild/protobuf';
-import { DATA2UI_CONFIG, type Data2uiLimits, resolveLimits } from './config';
+import { DATA2UI_CONFIG, type Data2uiLimits, resolveLimits } from '@rhein/syncfusion-data2ui/config';
+import { FeedbackSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
 
 export const injectLimits = (): Data2uiLimits => resolveLimits(inject(DATA2UI_CONFIG).limits);
 
@@ -89,7 +90,9 @@ export function shorten<T extends object>(schema: DescMessage, message: T, cut: 
 
 /** In the contract, IDs are named `id` or end in `_id`. */
 const isId = ({ name }: DescField) => name === 'id' || name.endsWith('_id');
-const isText = (field: DescField) => field.scalar === ScalarType.STRING && !isId(field);
+// Feedback is editable. A display ellipsis must never become the next saved comment.
+const isText = (field: DescField) =>
+  field.scalar === ScalarType.STRING && !isId(field) && field !== FeedbackSchema.field.comment;
 const cutText = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
 
 function shortenField(field: DescField, value: unknown, cut: Cut, keepNewest: boolean): unknown {

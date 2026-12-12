@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
+import { create, createRegistry, fromBinary, toBinary } from '@bufbuild/protobuf';
 import { StringValueSchema, anyUnpack } from '@bufbuild/protobuf/wkt';
 import {
   GrpcCallType,
@@ -13,7 +13,8 @@ import { GRPC_INTERCEPTORS, type GrpcInterceptor } from '@ngx-grpc/core';
 import { StatusCode } from 'grpc-web';
 import { NEVER, concat, finalize, isObservable, of } from 'rxjs';
 import { expect, test, vi } from 'vitest';
-import { Data2uiClient, problemOf } from './client';
+import { Data2uiClient } from './client';
+import { problemOf } from './rpc-errors';
 import { type Data2uiConfig, provideData2ui } from './config';
 import { type Data2uiContext, createData2uiContext } from './context';
 import {
@@ -138,4 +139,51 @@ test('submit sends a deadline and translates a rate limit into an input error', 
     },
   });
   await expect(client.submit('A', 'section', input)).rejects.toBeInstanceOf(TooManyInputsError);
+});
+
+test.each([true, false])('interceptors can serialize both context requests (registered: %s)', async (registered) => {
+  const context = createData2uiContext(StringValueSchema, { value: 'part-a' });
+  const logged: unknown[] = [];
+  const client = clientWith(
+    {
+      intercept(request) {
+        if (isObservable(request.requestData)) throw new Error('Expected one request');
+        const bytes = request.requestData.serializeBinary();
+        logged.push(JSON.parse(JSON.stringify(request.requestData)));
+        expect(request.requestData.toProtobufJSON()).toEqual(logged.at(-1));
+        expect(request.requestData.serializeBinary()).toEqual(bytes);
+        return of(new GrpcStatusEvent(StatusCode.UNAVAILABLE, 'test endpoint', new GrpcMetadata()));
+      },
+    },
+    { contextRegistry: registered ? createRegistry(StringValueSchema) : undefined },
+  );
+
+  const watch = client.watch('A', new AbortController().signal, context);
+  await expect(watch.next()).rejects.toThrow('test endpoint');
+  await expect(client.submit('A', 'section', input, context)).rejects.toThrow('test endpoint');
+  const expected = registered
+    ? { '@type': context.typeUrl, value: 'part-a' }
+    : { typeUrl: context.typeUrl, byteLength: context.value.length };
+  expect(logged).toEqual([
+    { caseId: 'A', context: expected },
+    { caseId: 'A', sectionId: 'section', step: { stepId: 's', done: true }, context: expected },
+  ]);
+});
+
+test('an unreadable registered context has a safe logging fallback', async () => {
+  const context = createData2uiContext(StringValueSchema, {});
+  context.value = new Uint8Array([255]);
+  const client = clientWith(
+    {
+      intercept(request) {
+        expect(JSON.parse(JSON.stringify(request.requestData)).context).toEqual({
+          typeUrl: context.typeUrl,
+          byteLength: 1,
+        });
+        return of(new GrpcStatusEvent(StatusCode.INVALID_ARGUMENT, 'server rejected', new GrpcMetadata()));
+      },
+    },
+    { contextRegistry: createRegistry(StringValueSchema) },
+  );
+  await expect(client.watch('A', new AbortController().signal, context).next()).rejects.toThrow('server rejected');
 });

@@ -21,18 +21,18 @@ import { Data2uiFrame, SizeSwitch } from './frame';
   selector: 'data2ui-case-panel',
   imports: [Broken, CaseConnection, Data2uiErrorBoundary, SizeSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  hostDirectives: [{ directive: Data2uiFrame, inputs: ['sizes', 'locked', 'size'], outputs: ['sizeChange'] }],
+  hostDirectives: [
+    { directive: Data2uiFrame, inputs: ['sizes', 'locked', 'size'], outputs: ['sizeChange', 'data2uiError'] },
+  ],
   // Nothing catches an error out here, so this template contains nothing that can fail.
   template: `
     <ng-template [d2ErrorBoundary]="null">
       <d2-size-switch />
     </ng-template>
     <!-- A new case or context has its own connection and assessment. -->
-    @for (selection of selections(); track selection) {
-      <ng-template [d2ErrorBoundary]="brokenAssistant">
-        <d2-case-connection [caseId]="selection.caseId" [context]="selection.context" [accessToken]="accessToken()" />
-      </ng-template>
-    }
+    <ng-template [d2ErrorBoundary]="brokenAssistant" [d2ResetOn]="selection()">
+      <d2-case-connection [caseId]="selection().caseId" [context]="selection().context" [accessToken]="accessToken()" />
+    </ng-template>
     <ng-template #brokenAssistant let-retry>
       <d2-broken part="assistant" (retry)="retry()" />
     </ng-template>
@@ -54,7 +54,7 @@ export class Data2uiCasePanel {
   private readonly selectedContext = computed(() => this.context() ?? undefined, {
     equal: (before, after) => before === after || (!!before && !!after && equals(AnySchema, before, after)),
   });
-  protected readonly selections = computed(() => [{ caseId: this.id(), context: this.selectedContext() }]);
+  protected readonly selection = computed(() => ({ caseId: this.id(), context: this.selectedContext() }));
 
   constructor() {
     // The operator's choice applies to their case. It stays when the display is rebuilt after a crash.
