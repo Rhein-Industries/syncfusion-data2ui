@@ -103,6 +103,16 @@ export async function runDemoTests(webRoot, minimal = false) {
     await followGuide(page, 'context example', 'getting-started', 'Send context from the web app');
     assert.deepEqual(errors, [], 'Uncaught browser errors');
     console.log('Demo checks passed');
+  } catch (error) {
+    if (process.env.GITHUB_ACTIONS) {
+      // Show the failing interaction and test location even when the full runner log is unavailable.
+      const failure = error.cause ?? error;
+      const location = failure.stack?.match(/(?:control|demo)-tests\.mjs:\d+:\d+/)?.[0] ?? 'demo-tests.mjs';
+      const detail = [error.message, error.cause?.message].filter(Boolean).join(' ').slice(0, 600);
+      const message = detail.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+      console.error(`::error title=Browser check in ${location}::${message}`);
+    }
+    throw error;
   } finally {
     await browser.close();
     server.kill();

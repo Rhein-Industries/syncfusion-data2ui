@@ -97,14 +97,15 @@ async function checkSidebar(page, minimal) {
     if (!minimal) {
       await panel.locator('ejs-datepicker .e-input-group-icon').click();
       const calendar = page.locator('.e-datepicker.e-popup-open');
-      await calendar.waitFor();
+      await page.locator('.e-datepicker.e-popup-open:not([e-animate])').waitFor();
       await page.keyboard.press('Escape');
       await calendar.waitFor({ state: 'hidden' });
       assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
       if (width === 1280) {
         await panel.locator('ejs-dropdownlist .e-input-group-icon').click();
         const list = page.locator('.e-ddl.e-popup-open');
-        await list.getByText('Delivery', { exact: true }).hover();
+        // Syncfusion accepts Escape once the fade-in has finished.
+        await page.locator('.e-ddl.e-popup-open:not([e-animate])').getByText('Delivery', { exact: true }).waitFor();
         await page.keyboard.press('Escape');
         await list.waitFor({ state: 'hidden' });
         assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
