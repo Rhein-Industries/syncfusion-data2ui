@@ -21,7 +21,9 @@ import { Data2uiFrame, SizeSwitch } from './frame';
   selector: 'data2ui-case-panel',
   imports: [Broken, CaseConnection, Data2uiErrorBoundary, SizeSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  hostDirectives: [{ directive: Data2uiFrame, inputs: ['sizes', 'locked', 'size'], outputs: ['sizeChange'] }],
+  hostDirectives: [
+    { directive: Data2uiFrame, inputs: ['sizes', 'locked', 'size'], outputs: ['sizeChange', 'data2uiError'] },
+  ],
   // Nothing catches an error out here, so this template contains nothing that can fail.
   template: `
     <ng-template [d2ErrorBoundary]="null">

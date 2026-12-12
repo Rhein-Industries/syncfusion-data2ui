@@ -143,6 +143,26 @@ Data2UI can create its gRPC-Web client from `provideData2ui` alone. If your app 
 
 When upgrading from 0.1.0, migrate custom request interceptors to ngx-grpc's `GrpcInterceptor` type. If your previous `fetch` override sent cookies to the backend on a different origin, set `withCredentials: true`.
 
+## Handle errors in the host
+
+Bind `(data2uiError)` to a method in your app to dispatch an NgRx action or show a notification. Both components report a failed save. The live panel also reports a new visible connection problem. A silent reconnect and repeated attempts for the same visible problem are quiet. The usual messages inside the panel still appear.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { Data2uiCasePanel, type Data2uiErrorEvent } from '@rhein/syncfusion-data2ui';
+
+@Component({
+  selector: 'app-queue',
+  imports: [Data2uiCasePanel],
+  template: `<data2ui-case-panel caseId="DEMO-2001" (data2uiError)="lastFailure.set($event)" />`,
+})
+export class Queue {
+  readonly lastFailure = signal<Data2uiErrorEvent | null>(null);
+}
+```
+
+The plain object includes `caseId`, `operation`, `problem`, `willRetry` and the numeric gRPC `statusCode` when available, otherwise `null`. A `SubmitInput` failure also includes `sectionId`. A save is never retried automatically. The event excludes the token, metadata, context, user input and raw exception. Rendering failures still go to Angular's `ErrorHandler`.
+
 ## Send context from the web app
 
 In the demo, open `/samples/context` to change the selected part and route and inspect the context sent in each gRPC-Web call.

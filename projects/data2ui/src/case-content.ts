@@ -2,6 +2,7 @@ import { NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   Injector,
   type Type,
   computed,
@@ -25,6 +26,7 @@ import {
 } from './gen/rhein/data2ui/v1/data2ui_pb';
 import { CHRONOLOGICAL, type Kind, arrange, keepUnchanged } from './kinds';
 import { injectLimits, shorten, throttled } from './limits';
+import { inputProblemOf, statusOf } from './rpc-errors';
 import { COMPONENTS } from './registry';
 import { InputFailedError, SEND_INPUT, type SectionInput, type SendInput, TooManyInputsError } from './section';
 import { TimePipe } from './time-pipe';
@@ -83,6 +85,7 @@ export class CaseContent {
   protected readonly texts = injectTexts();
   private readonly limits = injectLimits();
   private readonly frame = inject(Data2uiFrame);
+  private readonly destroyed = inject(DestroyRef);
 
   protected readonly shown = throttled(this.view, this.limits.redrawsPerSecond);
   /** Select and order first, then limit. This way only what appears counts. */
@@ -102,12 +105,23 @@ export class CaseContent {
   });
 
   private readonly limitedSend = async (id: string, value: SectionInput): Promise<void> => {
+    const caseId = this.view().caseId;
     try {
       if (!this.frame.inputs.take(this.limits.inputsPerMinute)) throw new TooManyInputsError();
       // The web app gets complete messages, even if a section leaves fields out.
       const { input } = create(SubmitInputRequestSchema, { input: value });
       if (input.case) await this.send()(id, input);
     } catch (cause) {
+      if (!this.destroyed.destroyed) {
+        this.frame.data2uiError.emit({
+          operation: 'SubmitInput',
+          caseId,
+          sectionId: id,
+          problem: inputProblemOf(cause),
+          statusCode: statusOf(cause),
+          willRetry: false,
+        });
+      }
       const { tooManyInputs, notSaved } = this.texts;
       throw new InputFailedError(cause instanceof TooManyInputsError ? tooManyInputs : notSaved, { cause });
     }

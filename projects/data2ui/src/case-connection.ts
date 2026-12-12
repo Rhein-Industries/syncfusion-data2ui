@@ -15,12 +15,13 @@ import { MessageModule, SkeletonModule } from '@syncfusion/ej2-angular-notificat
 import { Broken } from './broken';
 import { CaseContent } from './case-content';
 import { Data2uiClient } from './client';
-import { type Problem, problemOf } from './rpc-errors';
 import { type Data2uiTexts, injectTexts } from './config';
 import type { Data2uiContext } from './context';
 import { Data2uiErrorBoundary } from './error-boundary';
+import { Data2uiFrame } from './frame';
 import type { CaseView } from './gen/rhein/data2ui/v1/data2ui_pb';
 import { injectLimits, latest } from './limits';
+import { type Problem, problemOf, statusOf } from './rpc-errors';
 import type { SendInput } from './section';
 
 const FIRST_RETRY_MS = 1_000;
@@ -79,6 +80,7 @@ export class CaseConnection implements OnInit {
   readonly accessToken = input<string | null>();
 
   private readonly client = inject(Data2uiClient);
+  private readonly frame = inject(Data2uiFrame);
   private readonly zone = inject(NgZone);
   private readonly document = inject(DOCUMENT);
   private readonly limits = injectLimits();
@@ -136,7 +138,7 @@ export class CaseConnection implements OnInit {
       this.renew = () => end('renewed');
       const opened = performance.now();
       let delivered = false;
-      let problem: Problem = 'offline';
+      let failure: unknown;
       try {
         for await (const view of this.client.watch(caseId, attempt.signal, context)) {
           silence.restart();
@@ -147,8 +149,8 @@ export class CaseConnection implements OnInit {
         }
       } catch (error) {
         if (!attempt.signal.aborted) {
-          problem = problemOf(error);
-          console.warn('Data2UI: connection interrupted', error);
+          failure = error;
+          console.warn('Data2UI: connection interrupted', problemOf(error), statusOf(error));
         }
       } finally {
         silence.stop();
@@ -162,10 +164,11 @@ export class CaseConnection implements OnInit {
       if (ended === 'renewed' || ended === 'hidden') continue;
       if (ended === 'silent') console.warn(`Data2UI: no heartbeat from the backend for ${SILENT_MS / 1_000} seconds`);
 
+      const problem = problemOf(failure);
       if (FINAL.includes(problem)) {
         show.cancel();
         this.view.set(null);
-        this.problem.set(problem);
+        this.report(problem, failure);
         // Only a new token can change the answer.
         await this.pause(Infinity, closed);
         if (closed.aborted) return;
@@ -178,15 +181,31 @@ export class CaseConnection implements OnInit {
       const quiet = delivered && (problem === 'offline' || problem === 'signed-out');
       if (quiet && performance.now() - opened >= STABLE_MS) delay = FIRST_RETRY_MS;
       else if (problem !== 'offline' && !quiet) delay = MAX_RETRY_MS;
-      if (!quiet) this.problem.set(problem);
+      if (!quiet) this.report(problem, failure);
       // A little randomness, so that not all panels knock at the same moment.
       const renewed = await this.pause(delay * (0.75 + Math.random() / 2), closed);
       delay = renewed ? FIRST_RETRY_MS : Math.min(delay * 2, MAX_RETRY_MS);
     }
   }
 
+  /** Repeated retries for one visible problem should not cause repeated notifications. */
+  private report(problem: Problem, error: unknown): void {
+    if (this.problem() === problem) return;
+    this.problem.set(problem);
+    this.zone.run(() =>
+      this.frame.data2uiError.emit({
+        operation: 'WatchCase',
+        caseId: this.caseId(),
+        problem,
+        statusCode: statusOf(error),
+        willRetry: !FINAL.includes(problem),
+      }),
+    );
+  }
+
   /** Waits, but ends early when the panel closes or the token changes. Returns whether it was the token. */
   private pause(ms: number, closed: AbortSignal): Promise<boolean> {
+    if (closed.aborted) return Promise.resolve(false);
     return new Promise((resolve) => {
       const finish = (renewed: boolean) => {
         clearTimeout(wait);

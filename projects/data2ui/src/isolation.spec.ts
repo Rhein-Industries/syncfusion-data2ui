@@ -24,6 +24,7 @@ import {
   type SendInput,
   failureText,
 } from './section';
+import type { Data2uiErrorEvent } from './rpc-errors';
 import type { Data2uiSize, Data2uiSizes } from './size';
 
 /**
@@ -40,12 +41,20 @@ class AfterPanel {
   imports: [AfterPanel, Data2uiCaseView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <data2ui-case-view [view]="view()!" [send]="send" [sizes]="sizes()" [locked]="locked()" [(size)]="size" />
+    <data2ui-case-view
+      [view]="view()!"
+      [send]="send"
+      [sizes]="sizes()"
+      [locked]="locked()"
+      [(size)]="size"
+      (data2uiError)="errors.push($event)"
+    />
     <after-panel [counter]="counter()" />
   `,
 })
 class Host {
   readonly view = signal<CaseView | null>(views('briefing', 'facts'));
+  readonly errors: Data2uiErrorEvent[] = [];
   readonly counter = signal(0);
   readonly sizes = signal<Data2uiSizes | null>(null);
   readonly locked = signal(false);
@@ -320,6 +329,16 @@ test('the web app gets complete inputs, and only as many as allowed', async () =
   for (let i = 0; i < 3; i++) page.querySelector<HTMLButtonElement>('d2-case-content button')!.click();
   await settle();
   expect(received).toHaveLength(2);
+  expect(host.errors).toEqual([
+    {
+      caseId: 'A',
+      operation: 'SubmitInput',
+      sectionId: 'briefing',
+      problem: 'busy',
+      statusCode: null,
+      willRetry: false,
+    },
+  ]);
   expect(received[0]).toMatchObject({ case: 'feedback', value: { stars: 3, comment: '' } });
 });
 

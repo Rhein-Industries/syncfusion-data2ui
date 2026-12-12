@@ -20,7 +20,9 @@ import type { SendInput } from './section';
   selector: 'data2ui-case-view',
   imports: [Broken, CaseContent, Data2uiErrorBoundary, SizeSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  hostDirectives: [{ directive: Data2uiFrame, inputs: ['sizes', 'locked', 'size'], outputs: ['sizeChange'] }],
+  hostDirectives: [
+    { directive: Data2uiFrame, inputs: ['sizes', 'locked', 'size'], outputs: ['sizeChange', 'data2uiError'] },
+  ],
   // Nothing catches an error out here, so this template contains nothing that can fail.
   template: `
     <ng-template [d2ErrorBoundary]="null">

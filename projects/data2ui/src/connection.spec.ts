@@ -11,6 +11,7 @@ import { provideData2ui } from './config';
 import { type Data2uiContext, createData2uiContext } from './context';
 import { exampleView } from './examples';
 import { type CaseView, CaseViewSchema } from './gen/rhein/data2ui/v1/data2ui_pb';
+import type { Data2uiErrorEvent } from './rpc-errors';
 import type { OperatorInput } from './section';
 
 const END = Symbol('end');
@@ -69,9 +70,15 @@ class FakeClient {
 
 @Component({
   imports: [Data2uiCasePanel],
-  template: `<data2ui-case-panel [caseId]="caseId()" [context]="context()" [accessToken]="accessToken()" />`,
+  template: `<data2ui-case-panel
+    [caseId]="caseId()"
+    [context]="context()"
+    [accessToken]="accessToken()"
+    (data2uiError)="errors.push($event)"
+  />`,
 })
 class Host {
+  readonly errors: Data2uiErrorEvent[] = [];
   readonly caseId = signal('A');
   readonly context = signal<Data2uiContext | null | undefined>(undefined);
   readonly accessToken = signal('token-1');
@@ -216,6 +223,15 @@ test('after "no permission", a new token starts the panel again and the message 
   client.streams[0].fail(new RpcError(StatusCode.PERMISSION_DENIED, 'no', {}));
   await settle();
   expect(page.textContent).toContain('You do not have permission to see this case.');
+  expect(host.errors).toEqual([
+    {
+      caseId: 'A',
+      operation: 'WatchCase',
+      problem: 'denied',
+      statusCode: StatusCode.PERMISSION_DENIED,
+      willRetry: false,
+    },
+  ]);
 
   host.accessToken.set('token-2');
   await settle();
@@ -228,7 +244,7 @@ test('after "no permission", a new token starts the panel again and the message 
 });
 
 test('when a running connection ends, the first new attempt is silent', async () => {
-  const { client, page, settle } = await start();
+  const { client, host, page, settle } = await start();
   client.streams[0].push(null);
   client.streams[0].push(briefing('A'));
   await settle();
@@ -238,10 +254,20 @@ test('when a running connection ends, the first new attempt is silent', async ()
   expect(page.textContent).toContain('The review queue has been above its limit');
   expect(page.textContent).not.toContain('No connection');
 
+  expect(host.errors).toEqual([]);
   // If the new attempt fails too, the operator is told. The last state stays on screen.
   client.streams[1].fail(new RpcError(StatusCode.UNAVAILABLE, 'gone', {}));
   // The Syncfusion Message initializes on its own timer, outside Angular's render cycle.
   await vi.waitFor(() => expect(page.textContent).toContain('No connection to the assistant.'));
+  expect(host.errors).toEqual([
+    {
+      caseId: 'A',
+      operation: 'WatchCase',
+      problem: 'offline',
+      statusCode: StatusCode.UNAVAILABLE,
+      willRetry: true,
+    },
+  ]);
   expect(page.textContent).toContain('The review queue has been above its limit');
 });
 
@@ -335,4 +361,40 @@ test('switching parts cancels pending resize requests from the previous part', a
   client.streams[1].push(briefing('A'));
   await pause(600);
   expect(frame.style.width).toBe('320px');
+});
+
+test('the host sees a typed save failure without request or exception details', async () => {
+  const { client, host, page, settle } = await start();
+  client.streams[0].push(create(CaseViewSchema, { ...exampleView('nextSteps'), caseId: 'A' }));
+  client.submit.mockRejectedValueOnce(new RpcError(StatusCode.FAILED_PRECONDITION, 'backend detail', {}));
+  await settle();
+  page.querySelectorAll<HTMLInputElement>('d2-next-steps input[type=checkbox]')[1].click();
+  await settle();
+  expect(host.errors).toEqual([
+    {
+      caseId: 'A',
+      operation: 'SubmitInput',
+      sectionId: 'nextSteps',
+      problem: 'stale',
+      statusCode: StatusCode.FAILED_PRECONDITION,
+      willRetry: false,
+    },
+  ]);
+  expect(page.textContent).toContain('Not saved');
+});
+
+test('an input failure arriving after switching parts stays with its old view', async () => {
+  const { client, host, page, settle } = await start();
+  let reject!: (reason: Error) => void;
+  client.submit.mockReturnValueOnce(new Promise<void>((_, fail) => (reject = fail)));
+  client.streams[0].push(create(CaseViewSchema, { ...exampleView('nextSteps'), caseId: 'A' }));
+  await settle();
+  page.querySelectorAll<HTMLInputElement>('d2-next-steps input[type=checkbox]')[1].click();
+  expect(client.submit).toHaveBeenCalledOnce();
+  host.context.set(createData2uiContext(StringValueSchema, { value: 'part-b' }));
+  await settle();
+  reject(new Error('late error'));
+  await settle();
+  expect(host.errors).toEqual([]);
+  expect(page.textContent).not.toContain('Not saved');
 });

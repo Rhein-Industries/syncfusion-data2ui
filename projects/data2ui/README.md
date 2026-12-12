@@ -72,6 +72,10 @@ The panel sends the token with every call as `Authorization: Bearer <token>`. Yo
 - After "You do not have permission to see this case." or "The assistant cannot show anything for this case.", update the component's token, case ID or context to start another connection. The function in `provideData2ui` is called once the next request starts.
 - `<data2ui-case-view>` has no token, because it makes no calls.
 
+## Host notifications
+
+Bind `(data2uiError)` on the panel or view for typed, serializable save errors. The panel also reports visible connection problems. See [Handle errors in the host](guides/getting-started.md#handle-errors-in-the-host).
+
 ## Context from the web app
 
 Bind `[context]` on `<data2ui-case-panel>` to send optional application data such as the selected item or current route. `createData2uiContext` packs a message from your own Protobuf schema for both `WatchCase` and `SubmitInput`. Your web app owns the selection and navigation. See [Send context from the web app](guides/getting-started.md#send-context-from-the-web-app).

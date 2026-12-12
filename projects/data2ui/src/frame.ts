@@ -11,11 +11,13 @@ import {
   inject,
   input,
   model,
+  output,
   isDevMode,
   untracked,
 } from '@angular/core';
 import { injectTexts } from './config';
 import { PerMinute, injectLimits, latest } from './limits';
+import type { Data2uiErrorEvent } from './rpc-errors';
 import { type Data2uiSize, type Data2uiSizes, type SizeRequest, dimensions, known, permit, sameSize } from './size';
 
 /**
@@ -24,6 +26,9 @@ import { type Data2uiSize, type Data2uiSizes, type SizeRequest, dimensions, know
  */
 @Directive({ host: { class: 'd2-frame', '[class.d2-free]': 'resizable()' } })
 export class Data2uiFrame {
+  /** A new visible connection problem or a failed save. */
+  readonly data2uiError = output<Data2uiErrorEvent>();
+
   /**
    * Sizes that the assistant and the operator may choose. The default is none. The operator chooses
    * named sizes with buttons. With `'free'`, the operator drags the corner with the mouse; keyboard and

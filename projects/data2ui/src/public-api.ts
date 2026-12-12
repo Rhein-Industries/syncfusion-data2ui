@@ -3,6 +3,7 @@
 export { Data2uiCasePanel } from './case-panel';
 export { Data2uiCaseView } from './case-view';
 export { createData2uiContext, type Data2uiContext } from './context';
+export type { Data2uiErrorEvent } from './rpc-errors';
 // Holds the inputs `sizes`, `locked` and `size` of both components.
 export { Data2uiFrame } from './frame';
 export type { Data2uiSize, Data2uiSizes, Dimensions } from './size';

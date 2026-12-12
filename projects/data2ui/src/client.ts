@@ -26,8 +26,8 @@ import { DATA2UI_CONFIG } from './config';
 import type { Data2uiContext } from './context';
 import { type CaseView, Data2UiService } from './gen/rhein/data2ui/v1/data2ui_pb';
 import { grpcMessage } from './grpc-message';
-import { MessageTooLargeError } from './rpc-errors';
 import { injectLimits } from './limits';
+import { MessageTooLargeError } from './rpc-errors';
 import { type OperatorInput, TooManyInputsError } from './section';
 
 const INPUT_DEADLINE_MS = 10_000;
@@ -91,7 +91,7 @@ export class Data2uiClient {
       );
     } catch (error) {
       throw error instanceof RpcError && error.code === StatusCode.RESOURCE_EXHAUSTED
-        ? new TooManyInputsError()
+        ? new TooManyInputsError('Input rate limit exceeded', { cause: error })
         : error;
     }
   }
