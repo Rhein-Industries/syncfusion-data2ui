@@ -78,7 +78,7 @@ For `WatchCase`, this also applies:
 - It treats every other code like `UNAVAILABLE`.
 - As long as it keeps trying, the last state stays visible.
 - If a stream has already delivered a state and ends without an error or with `UNAVAILABLE`, the first new attempt is silent. The message "No connection to the assistant. Trying again." appears if that attempt fails too.
-- A new token in `[accessToken]` on the panel starts a new attempt at once, whatever the code was. After `PERMISSION_DENIED`, `INVALID_ARGUMENT`, `NOT_FOUND` and `UNIMPLEMENTED`, the web UI waits for it.
+- A new token in `[accessToken]` on the panel starts a new attempt at once, whatever the code was. After `PERMISSION_DENIED`, `INVALID_ARGUMENT`, `NOT_FOUND` and `UNIMPLEMENTED`, the panel waits for a new token or a change of endpoint, case or context.
 
 For `SubmitInput`, the web UI repeats nothing by itself. The operator reads a message, and a tick they set jumps back. When the operator tries again, the web UI sends the token that is current by then.
 
@@ -95,7 +95,7 @@ The messages in these tables are the default texts. The web app can change them 
 
 - The panel uses gRPC-Web text mode (`application/grpc-web-text`). The example backend accepts both text and binary gRPC-Web.
 - HTTP/2 all the way to the browser works best. Over HTTP/1.1, a browser keeps at most six connections per host open. Each visible case takes up one of them, and each input briefly needs one more: more than five visible cases do not work this way. A separate host name for the backend does not remove this limit; it only prevents the streams from holding up the other requests of the web app.
-- If the backend is on a different host than the web app, allow the web app's origin with CORS. Allow `POST` and request headers such as `content-type`, `authorization`, `x-grpc-web` and `x-user-agent`, plus any headers added by interceptors. Expose the response headers `grpc-status`, `grpc-message` and `grpc-status-details-bin`. If the web app sets `withCredentials: true`, allow credentials and name the web app's origin explicitly.
+- If the backend uses a different origin (scheme, host or port) from the web app, allow the web app's origin with CORS. Allow `POST` and request headers such as `content-type`, `authorization`, `x-grpc-web`, `x-user-agent` and `grpc-timeout`, plus any headers added by interceptors. Expose the response headers `grpc-status`, `grpc-message` and `grpc-status-details-bin`. If the web app sets `withCredentials: true`, allow credentials and name the web app's origin explicitly.
 
 ## Token and permission
 
@@ -199,19 +199,23 @@ In `server.py`, both calls start with `_admit`. `_admit` gets the person from `c
 
 The example is not a backend for production. You solve these points yourself:
 
-| Topic        | In the example                                                                                                                                                                       | In a real backend                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Sign-in      | `current_person` accepts four invented tokens and verifies no signature, issuer, audience or expiry.                                                                                 | You verify the token from `authorization` and read the person from it. Otherwise you send `UNAUTHENTICATED`. |
-| Permission   | `may_see` returns `False` only for the person "Guest". All others see every case.                                                                                                    | You check the permission of this person for this case.                                                       |
-| Open streams | The example checks token and permission only when the stream starts.                                                                                                                 | You end the stream when the token expires or the person loses access.                                        |
-| Assessments  | `demo.py` and `samples/` invent them.                                                                                                                                                | Whatever receives the assistant's assessments calls `store.save(view)`.                                      |
-| Storage      | Everything is in the memory of one process.                                                                                                                                          | With several processes, you need shared storage that passes changes on to all of them.                       |
-| Limits       | 60 inputs per minute and 20 open streams per person (`INPUTS_PER_MINUTE`, `STREAMS_PER_PERSON`). It does not check the size of a message.                                            | You set your own values and keep to the 4 MiB.                                                               |
-| Transport    | Started with `npm run backend`, it speaks HTTP/1.1. A browser then keeps at most six connections open. With inputs, that is enough for five visible panels. It sets no CORS headers. | You need HTTP/2 all the way to the browser. With a separate host name, you set the CORS headers.             |
+| Topic        | In the example                                                                                                                                                                                                               | In a real backend                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Sign-in      | `current_person` accepts four invented tokens and verifies no signature, issuer, audience or expiry.                                                                                                                         | You verify the token from `authorization` and read the person from it. Otherwise you send `UNAUTHENTICATED`. |
+| Permission   | `may_see` returns `False` only for the person "Guest". All others see every case.                                                                                                                                            | You check the permission of this person for this case.                                                       |
+| Open streams | The example checks token and permission only when the stream starts.                                                                                                                                                         | You end the stream when the token expires or the person loses access.                                        |
+| Assessments  | `demo.py` and `samples/` invent them.                                                                                                                                                                                        | Whatever receives the assistant's assessments calls `store.save(view)`.                                      |
+| Storage      | Everything is in the memory of one process.                                                                                                                                                                                  | With several processes, you need shared storage that passes changes on to all of them.                       |
+| Limits       | 60 inputs per minute and 20 open streams per person (`INPUTS_PER_MINUTE`, `STREAMS_PER_PERSON`). It does not check the size of a message.                                                                                    | You set your own values and keep to the 4 MiB.                                                               |
+| Transport    | Started with `npm run backend`, it speaks HTTP/1.1. A browser then keeps at most six connections open. With inputs, that is enough for five visible panels. Its development CORS settings allow the local demo on port 4320. | You need HTTP/2 all the way to the browser. With a separate host name, you set the CORS headers.             |
 
 ## Try your backend with the demo
 
-`npm run dev` starts the Python example on port 5090 and the demo at `http://localhost:4320`. The demo reaches the backend through the proxy of its development server. `proxy.conf.json` forwards the path `/rhein.data2ui.v1.Data2UiService` to the `target` `http://localhost:5090`. This is how you point the demo at your backend:
+Run `npm run dev` and open `http://localhost:4320/samples/endpoint`. Try `localhost:5090` for a direct connection to the Python example, or enter a trusted gRPC-Web base address such as `https://grpc.example.com/api`. Select **Connect** to send `WatchCase` for `CONTROL-Switch` and toggle the switch to send `SubmitInput`. This sample always uses the invented token `demo-token`.
+
+The development server allows direct browser calls from HTTP origins on `localhost`, `127.0.0.1` and `[::1]` on port 4320. The container serves the app and API on the same origin. For your own backend, configure CORS for the web app's origin or use a same-origin proxy.
+
+**Use app default** returns to the demo's proxy. By default, `proxy.conf.json` forwards `/rhein.data2ui.v1.Data2UiService` to `http://localhost:5090`. To point all samples that inherit this setting at your backend, follow these steps.
 
 1. Start your backend. It offers the service directly under `/rhein.data2ui.v1.Data2UiService`, without a path in front.
 2. Enter its address in `proxy.conf.json` as `target`.
@@ -220,6 +224,6 @@ The example is not a backend for production. You solve these points yourself:
 
 Keep in mind:
 
-- The demo sends the invented token `demo-token`. If your backend verifies the token, return a valid one from `accessToken` in `src/app/app.config.ts`. Otherwise the demo says "Your session has expired. Please sign in again." Only the sample `/samples/token` sets its own tokens, in `src/app/samples/token.ts`.
+- The demo sends the invented token `demo-token`. If your backend verifies the token, return a valid one from `accessToken` in `src/app/app.config.ts`. Otherwise the demo says "Your session has expired. Please sign in again." The samples `/samples/token` and `/samples/endpoint` set their own example tokens.
 - The demo asks for fixed case IDs: `DEMO-2001` to `DEMO-2004`, `DEMO-SIZE` and `DEMO-FLOOD`. If your backend has no assessment for one of them and follows rule 1, the demo says "There is no assessment for this case yet." Enter your own case IDs in `src/app/samples/panel.ts`.
 - To compare, start the Python example alone with `npm run backend`. If you connect your own web app to it, send one of the tokens from `auth.py`. With `demo-token`, `demo-token-ana` and `demo-token-ben` you see every case. `demo-token-guest` gets `PERMISSION_DENIED`, a missing or unknown token `UNAUTHENTICATED`.

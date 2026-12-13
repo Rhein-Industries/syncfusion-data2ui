@@ -121,7 +121,7 @@ Data2UI reports caught rendering errors through your web app's `ErrorHandler.han
 - If a stream ends that has already delivered a state, the first new attempt is silent. This applies to "No connection" and "Session expired". The message appears if this attempt fails too.
 - If such a stream lasted at least 10 s, the waiting time starts again at 1 s. A heartbeat alone does not count as a state.
 - The last state stays visible below the message. The message disappears with the next state.
-- With "No permission" and "Rejected request", the last state disappears. A new attempt follows when the component receives a new token, case ID or [context](getting-started.md#send-context-from-the-web-app), or when the panel is created again. The message then disappears at once, and the placeholders appear.
+- With "No permission" and "Rejected request", the last state disappears. A new attempt follows when the component receives a new token, [endpoint](getting-started.md#choose-a-grpc-web-endpoint), case ID or [context](getting-started.md#send-context-from-the-web-app), or when the panel is created again. The message then disappears at once, and the placeholders appear.
 - After a new token, the waiting time starts again at 1 s. In a tab in the background, the panel connects with the new token as soon as the tab is visible.
 - The panel does not notice when the function `accessToken` in `provideData2ui` would return a new token. It asks the function only before the next call. After "No permission" and "Rejected request", there is no next call. Use `[accessToken]` on the component if a new token must start the panel again.
 - Connection errors appear as a warning in the console (`Data2UI: connection interrupted`). The `ErrorHandler` does not get them.

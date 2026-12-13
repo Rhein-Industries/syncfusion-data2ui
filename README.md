@@ -19,7 +19,7 @@ In this sidebar, selecting a stage or a star saves it immediately. Notes stay lo
 | `develop` | Angular 22.3.3 development and upgrade testing with TypeScript 6.0.2 |
 | `initial` | Original implementation for reference                                |
 
-Use `main` for the current partner app. Both active branches include the control and context demos and use Syncfusion 32.2 and ngx-grpc 3.1.2. Each branch tests its own package in Angular 21 and 22 applications.
+Use `main` for the current partner app. Both active branches include the control, context and endpoint demos and use Syncfusion 32.2 and ngx-grpc 3.1.2. Each branch tests its own package in Angular 21 and 22 applications.
 
 ## Request a control
 
@@ -58,11 +58,12 @@ Add `providers: [renderers]` to the page containing the panel. Map `DatePicker` 
 
 ```html
 <div style="width: 520px; height: 560px">
-  <data2ui-case-panel [caseId]="caseId()" [accessToken]="token()" />
+  <data2ui-case-panel [caseId]="caseId()" grpcEndpoint="grpc.example.com" [accessToken]="token()" />
 </div>
 ```
 
 - **A live panel.** It connects to the backend, stays up to date and reconnects after an interruption.
+- **A backend per panel.** Set `grpcEndpoint="localhost:5090"` or bind `[grpcEndpoint]="backend()"`. Bare domains use HTTPS and loopback uses HTTP. You can also pass a full URL or a proxy path. Omit the input to use the app default. [Endpoint formats and credentials](projects/data2ui/guides/getting-started.md#choose-a-grpc-web-endpoint).
 - **Named controls.** Choose from [53 requests and variants](projects/data2ui/guides/controls.md#control-catalog), including inputs, lists, dates, grids, charts and schedules. Register your own Angular renderers for additional widgets.
 - **Saving changes.** Ratings, switches and single choices save on selection. A slider saves on release. Text and multi-select edits wait for **Send**. The app can [require confirmation for any control](projects/data2ui/guides/controls.md#when-values-are-saved).
 - **Optional presets.** Briefing, next steps, measurements, facts, history, tickets and feedback are built-in section types. Their sample values come from the demo. A view can use controls alone or mix them with presets.
@@ -129,6 +130,8 @@ npm run dev
 | `http://localhost:4320` | The demo. Open this address in the browser.                                                                         |
 | `http://localhost:5090` | The example backend with gRPC-Web. The development server of the demo forwards the calls to it (`proxy.conf.json`). |
 
+Try **Samples → Choose a gRPC-Web endpoint** at [localhost:4320/samples/endpoint](http://localhost:4320/samples/endpoint). Enter `localhost:5090` and choose **Connect**. The panel opens its stream directly on the example backend. Toggle the switch to save a value there. **Use app default** returns to the proxy.
+
 In this mode, the demo uses the package directly from the source code. A change under `projects/data2ui/src` takes effect at once.
 
 ## Docker
@@ -152,7 +155,7 @@ Then open `http://localhost:8080`.
 | `npm run start`       | start only the demo                                                                              |
 | `npm run backend`     | start only the example backend                                                                   |
 | `npm test`            | run Vitest package tests and pytest backend tests                                                |
-| `npm run build`       | build the package and pack it as `dist/rhein-syncfusion-data2ui-0.5.0.tgz`                       |
+| `npm run build`       | build the package and pack it as `dist/rhein-syncfusion-data2ui-0.6.0.tgz`                       |
 | `npm run build:demo`  | build the package, then build the demo against the built package (`dist/demo`)                   |
 | `npm run test:demo`   | exercise the current production demo in headless Chromium after `npm run build:demo`             |
 | `npm run test:compat` | pack the library, install it in clean Angular 21 and 22 apps, and check the minimal installation |
@@ -163,7 +166,7 @@ Then open `http://localhost:8080`.
 
 Run `npx playwright install chromium` once or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to a local Chromium executable. Then run `npm run test:compat`. To check just one configuration, append `-- 21`, `-- 22` or `-- minimal`.
 
-Each configuration installs the same tarball from this branch outside the repository with strict peer checks. Angular compiles the demo with the installed declarations and no source aliases. Both full configurations run the library tests and compile [an NgRx host](scripts/compat/ngrx.ts) against the installed library. The minimal Angular 21 app omits all eight optional Syncfusion modules and their registrations. All three run the same live gRPC-Web checks in Chromium, including allowed controls, overrides in the full installs, context, saves, permission errors and recovery. The test starts its own backend on a free port.
+Each configuration installs the same tarball from this branch outside the repository with strict peer checks. Angular compiles the demo with the installed declarations and no source aliases. Both full configurations run the library tests and compile [an NgRx host](scripts/compat/ngrx.ts) against the installed library. The minimal Angular 21 app omits all eight optional Syncfusion modules and their registrations. All three run the same live gRPC-Web checks in Chromium, including allowed controls, overrides in the full installs, endpoint changes, proxy paths, context, saves, permission errors and recovery. The test starts its own backend on a free port.
 
 ### Upgrading the host app
 
@@ -210,13 +213,13 @@ Open `/samples/context`, choose a part and apply the context. Each part has its 
 
 ## The package
 
-`npm run build` builds the package into `dist/data2ui` and packs it as `dist/rhein-syncfusion-data2ui-0.5.0.tgz`. Install the file in your web app with npm.
+`npm run build` builds the package into `dist/data2ui` and packs it as `dist/rhein-syncfusion-data2ui-0.6.0.tgz`. Install the file in your web app with npm.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.5.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.6.0.tgz
 ```
 
-- The package is called `@rhein/syncfusion-data2ui` and has version 0.5.0.
+- The package is called `@rhein/syncfusion-data2ui` and has version 0.6.0.
 - The build also puts the contract (`proto/`) and the guides (`guides/`) into the package.
 - The package ships its own texts for the operator. It ships no Syncfusion theme, no Syncfusion culture and no license key. Those of the web app apply.
 - `npm run build:demo` links `dist/data2ui` to `node_modules/@rhein/syncfusion-data2ui`. The demo is then built from the built package, not from the source code.

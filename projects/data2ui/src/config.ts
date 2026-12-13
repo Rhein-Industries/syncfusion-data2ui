@@ -83,7 +83,7 @@ export interface Data2uiDesign {
 export interface Data2uiConfig {
   /** Exact names the backend may request. A local list replaces the inherited one. Defaults to none. */
   controls?: ControlRegistry | (() => ControlRegistry);
-  /** Address of the gRPC-Web endpoint. The default is the host of the web app. */
+  /** Default gRPC-Web base URL. A panel's grpcEndpoint input takes precedence over this setting. */
   baseUrl?: string;
   /**
    * Returns the token of the signed-in person. The panel asks again before every call and sends the

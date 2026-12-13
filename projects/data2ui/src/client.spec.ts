@@ -59,6 +59,22 @@ test.each([
   expect(sent).toEqual([expected, expected]);
 });
 
+test('watch and submit share the panel transport including the proxy prefix', async () => {
+  const transports: unknown[] = [];
+  const client = clientWith({
+    intercept(request) {
+      transports.push(request.client);
+      expect(request.client.getSettings().host).toBe('https://panel.test/rpc');
+      return of(new GrpcStatusEvent(StatusCode.UNAVAILABLE, 'offline', new GrpcMetadata()));
+    },
+  });
+  client.grpcEndpoint = 'https://panel.test/rpc';
+  await expect(client.watch('A', new AbortController().signal).next()).rejects.toThrow('offline');
+  await expect(client.submit('A', 'section', input)).rejects.toThrow('offline');
+  expect(transports).toHaveLength(2);
+  expect(transports[0]).toBe(transports[1]);
+});
+
 test.each([true, false])('watch and submit encode optional application context (present: %s)', async (present) => {
   const context = present ? createData2uiContext(StringValueSchema, { value: 'example' }) : undefined;
   const sent: (Data2uiContext | undefined)[] = [];

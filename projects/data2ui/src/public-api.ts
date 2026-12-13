@@ -1,5 +1,6 @@
 // The panel, standalone view and shared types. Each control family has its own entry point.
 export { Data2uiCasePanel } from './case-panel';
+export { resolveGrpcEndpoint } from './grpc-endpoint';
 export { Data2uiCaseView } from './case-view';
 export { createData2uiContext, type Data2uiContext } from './context';
 export * from './control-component';
