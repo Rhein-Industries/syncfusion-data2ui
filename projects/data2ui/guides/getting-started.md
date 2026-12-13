@@ -19,10 +19,10 @@ The compatibility tests install the tarball in Angular 21.2.5 and 22.3.3 applica
 
 ## Install
 
-The package is the file `rhein-syncfusion-data2ui-0.5.0.tgz`. In the repository, `npm run build` creates it in the folder `dist`.
+The package is the file `rhein-syncfusion-data2ui-0.6.0.tgz`. In the repository, `npm run build` creates it in the folder `dist`.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.5.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.6.0.tgz
 ```
 
 - If your web app lacks a package from the table above, install it as well.
@@ -48,7 +48,7 @@ export class AuthService {
   imports: [Data2uiCasePanel],
   template: `
     <div class="assistant">
-      <data2ui-case-panel [caseId]="caseId()" [accessToken]="auth.token()" />
+      <data2ui-case-panel [caseId]="caseId()" grpcEndpoint="grpc.example.com" [accessToken]="auth.token()" />
     </div>
   `,
   // The div sets the space. Whatever does not fit scrolls inside the panel.
@@ -66,6 +66,7 @@ export class CasePage {
 }
 ```
 
+- Replace `grpc.example.com` with your trusted backend or omit `grpcEndpoint` to inherit the app default.
 - `AuthService` is part of the example so that the example is complete. In your web app, it is in its own file.
 - The panel connects, stays up to date and reconnects after an interruption.
 - When `caseId` changes, the panel rebuilds everything for the new case.
@@ -78,6 +79,35 @@ Load the page with the panel only when someone opens it:
 3. If the case ID comes from the route, as it does here, set up the router with `withComponentInputBinding()`. The router then fills `caseId`.
 
 Keep the panel component import in the route component to let the build defer its code.
+
+## Choose a gRPC-Web endpoint
+
+Set `grpcEndpoint` directly on each live panel. Use a literal address or bind a trusted value from your Angular app.
+
+```html
+<data2ui-case-panel caseId="A" grpcEndpoint="grpc.example.com" />
+<data2ui-case-panel caseId="B" [grpcEndpoint]="backend()" />
+```
+
+| Panel input                      | Base URL used for both `WatchCase` and `SubmitInput`    |
+| -------------------------------- | ------------------------------------------------------- |
+| `grpc.example.com`               | `https://grpc.example.com`                              |
+| `grpc.example.com:8443/rpc`      | `https://grpc.example.com:8443/rpc`                     |
+| `localhost:5090`                 | `http://localhost:5090`                                 |
+| `127.0.0.1:5090` or `[::1]:5090` | HTTP on the given loopback address                      |
+| `https://localhost:7443`         | Explicit HTTPS on localhost                             |
+| `/rpc`                           | The web app's origin with the prefix `/rpc`             |
+| `/`                              | The web app's origin, overriding any configured backend |
+
+Supply the **base address**. The package appends `/rhein.data2ui.v1.Data2UiService/WatchCase` or `/rhein.data2ui.v1.Data2UiService/SubmitInput`. An explicit `http://` or `https://` takes precedence over the defaults. Use HTTPS for remote endpoints when the web app uses HTTPS. A different origin, including a different port, requires [CORS on the gRPC-Web server](backend.md).
+
+Omit the input or pass `undefined`, `null` or a blank string to use the nearest `provideData2ui({ baseUrl })` setting, then the ngx-grpc default host, then the app's own origin. Existing settings keep their URL semantics. Changing the resolved address closes the old watch, clears its content and opens a fresh watch for the same case and context. Only that panel reconnects.
+
+**Use trusted endpoints.** The selected server receives the bearer token, context and user input. Choose the address from app configuration or an allowlist. Keep it separate from backend messages and route parameters. For an address editor, import `resolveGrpcEndpoint` from `@rhein/syncfusion-data2ui` to preview a nonblank address before applying it. It returns a normalized prefix, an empty string for `/`, or `null` for invalid syntax. It does not check whether the server is trusted or reachable.
+
+The panel rejects invalid addresses, including credentials in the URL, queries, fragments and unsupported schemes. It emits `data2uiError` with `problem: 'rejected'`, status code 3 and `willRetry: false` before requesting a token or sending any calls. Supply a valid address to reconnect.
+
+Try `/samples/endpoint` with `npm run dev`. Enter `localhost:5090`, select **Connect** and toggle the switch. **Use app default** returns to the development proxy.
 
 ## Allow component requests
 
@@ -154,7 +184,7 @@ Use the input when a panel must react to a new token at once, and the function w
 
 ## Configure once
 
-Configure the address of the backend and the app-wide token in `app.config.ts`. Import `provideData2ui` from `@rhein/syncfusion-data2ui/config` so a lazy route can load the panel and its Syncfusion controls later. The provider accepts an object or a function. Inside the function you can use `inject`.
+Optionally configure the default backend URL and the app-wide token in `app.config.ts`. Import `provideData2ui` from `@rhein/syncfusion-data2ui/config` so a lazy route can load the panel and its Syncfusion controls later. The provider accepts an object or a function. Inside the function you can use `inject`.
 
 ```ts
 import { type ApplicationConfig, Injectable, inject, signal } from '@angular/core';
@@ -178,7 +208,7 @@ export const appConfig: ApplicationConfig = {
 
 | Setting           | Meaning                                                                                                                                                                                                      | If you leave it out                                                   |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `baseUrl`         | address of the gRPC-Web endpoint                                                                                                                                                                             | the host of the web app                                               |
+| `baseUrl`         | Default gRPC-Web base URL, overridden by the panel’s `grpcEndpoint`                                                                                                                                          | The ngx-grpc default host or the web app’s origin                     |
 | `accessToken`     | function that returns the token of the signed-in person, also as a promise. The package calls it before every call and sends `Authorization: Bearer <token>`. `[accessToken]` on the component wins over it. | no token, unless the component has one                                |
 | `interceptors`    | passes an array of `GrpcInterceptor` values from `@ngx-grpc/core`, for example to attach custom metadata to calls                                                                                            | uses any app-wide `GRPC_INTERCEPTORS`                                 |
 | `controls`        | Exact backend names mapped to local renderers or a function returning that mapping. A local list replaces the inherited list.                                                                                | No named requests enabled                                             |
@@ -343,27 +373,27 @@ If your web app loads the styles one by one, add the basics of these components:
 Every visible panel keeps one connection to the backend open. Over HTTP/1.1, a browser keeps at most six connections per host open, and every input briefly needs one more. So make sure that one of these is true:
 
 - The connection uses HTTP/2 all the way from the backend to the browser.
-- The backend gets its own host name, and `baseUrl` names it. The limit of five visible panels remains, but the streams no longer hold up the other requests of your web app. To the browser, this is a different origin: the backend must allow your web app access with CORS, see [Building the backend](backend.md).
+- The backend gets its own host name, and `grpcEndpoint` or `baseUrl` names it. The limit of five visible panels remains, but the streams no longer hold up the other requests of your web app. To the browser, this is a different origin: the backend must allow your web app access with CORS, see [Building the backend](backend.md).
 
-If a proxy forwards the calls, it routes the path `/rhein.data2ui.v1.Data2UiService` to the backend. A tab in the background gives up its connection after 30 seconds. It reconnects as soon as it is visible again.
+A proxy forwards `/rhein.data2ui.v1.Data2UiService` to the backend. For a prefix such as `/rpc`, route `/rpc/rhein.data2ui.v1.Data2UiService` and strip `/rpc` before forwarding. A tab in the background gives up its connection after 30 seconds. It reconnects as soon as it is visible again.
 
 ## Package entry points
 
 The table lists common imports. See the [control catalog](controls.md#control-catalog) for the optional entry points and required Syncfusion modules.
 
-| Import from                          | Contains                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | For                                                     |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel`, `Data2uiCaseView`, `Data2uiFrame`, `controlGroup`, `ControlComponent`, `ControlRegistry`, `ControlSchema`, `ControlDataSchema`, `createData2uiContext`; the types `Data2uiErrorEvent`, `Data2uiContext`, `Data2uiSize`, `Data2uiSizes`, `Dimensions`, `Kind`, `OperatorInput`, `SendInput`; from the contract `CaseView`, `CaseViewSchema`, `Section`, `SectionSchema`, `SubmitInputRequest`, `SubmitInputRequestSchema`, `Data2UiService`, `Tickets_Status` | the page with the panel                                 |
-| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `ENGLISH`, `GERMAN`, `DATA2UI_CONFIG`, `DEFAULT_LIMITS`, `resolveLimits`, `injectTexts`; the types `Data2uiConfig`, `Data2uiLimits`, `Data2uiDesign`, `Data2uiTexts`                                                                                                                                                                                                                                                                                           | settings, also on the start page                        |
-| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, `TimePipe`, `asHtml`, `failureText`, `InputFailedError`, `TooManyInputsError`; the types `SectionInput`, `OperatorInput`, `SendInput`, `DataOf`, `Kind`                                                                                                                                                                                                                                                                                        | your own sections, see [Changing the design](design.md) |
-| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                                                                                                                                                                                                                                                                                                                                        | example data for each data type, for tests              |
-| `@rhein/syncfusion-data2ui/controls` | `basicControls`, `displayControls`                                                                                                                                                                                                                                                                                                                                                                                                                                               | buttons, inputs, messages, badges and cards             |
-| `@rhein/syncfusion-data2ui/charts`   | `MeasurementsChartSection`, `chartControls`                                                                                                                                                                                                                                                                                                                                                                                                                                      | optional Syncfusion measurement chart                   |
-| `@rhein/syncfusion-data2ui/grids`    | `TicketsGridSection`, `gridControls`                                                                                                                                                                                                                                                                                                                                                                                                                                             | optional sortable Syncfusion ticket grid                |
+| Import from                          | Contains                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | For                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `@rhein/syncfusion-data2ui`          | `Data2uiCasePanel`, `Data2uiCaseView`, `Data2uiFrame`, `resolveGrpcEndpoint`, `controlGroup`, `ControlComponent`, `ControlRegistry`, `ControlSchema`, `ControlDataSchema`, `createData2uiContext`; the types `Data2uiErrorEvent`, `Data2uiContext`, `Data2uiSize`, `Data2uiSizes`, `Dimensions`, `Kind`, `OperatorInput`, `SendInput`; from the contract `CaseView`, `CaseViewSchema`, `Section`, `SectionSchema`, `SubmitInputRequest`, `SubmitInputRequestSchema`, `Data2UiService`, `Tickets_Status` | the page with the panel                                 |
+| `@rhein/syncfusion-data2ui/config`   | `provideData2ui`, `ENGLISH`, `GERMAN`, `DATA2UI_CONFIG`, `DEFAULT_LIMITS`, `resolveLimits`, `injectTexts`; the types `Data2uiConfig`, `Data2uiLimits`, `Data2uiDesign`, `Data2uiTexts`                                                                                                                                                                                                                                                                                                                  | settings, also on the start page                        |
+| `@rhein/syncfusion-data2ui/section`  | `SectionComponent`, `SEND_INPUT`, `TimePipe`, `asHtml`, `failureText`, `InputFailedError`, `TooManyInputsError`; the types `SectionInput`, `OperatorInput`, `SendInput`, `DataOf`, `Kind`                                                                                                                                                                                                                                                                                                               | your own sections, see [Changing the design](design.md) |
+| `@rhein/syncfusion-data2ui/examples` | `EXAMPLES`, `exampleView`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | example data for each data type, for tests              |
+| `@rhein/syncfusion-data2ui/controls` | `basicControls`, `displayControls`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | buttons, inputs, messages, badges and cards             |
+| `@rhein/syncfusion-data2ui/charts`   | `MeasurementsChartSection`, `chartControls`                                                                                                                                                                                                                                                                                                                                                                                                                                                             | optional Syncfusion measurement chart                   |
+| `@rhein/syncfusion-data2ui/grids`    | `TicketsGridSection`, `gridControls`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | optional sortable Syncfusion ticket grid                |
 
 ## Without gRPC-Web
 
-`Data2uiCaseView` shows data that you get in another way. You give it the view in `[view]`, and in `[send]` a function that saves an input. Size, limits, design and language work as they do for the panel. It has no `[accessToken]`, because it makes no calls.
+`Data2uiCaseView` shows data that you get in another way. You give it the view in `[view]`, and in `[send]` a function that saves an input. Size, limits, design and language work as they do for the panel. It makes no calls and has no `grpcEndpoint` or `accessToken` input.
 
 ```ts
 import { JsonPipe } from '@angular/common';
@@ -444,15 +474,15 @@ Open the page with the panel and check these points in order.
 
 If you read a different message, this table helps. [Limits and crashes](limits.md) lists all messages.
 
-| Message in the panel                                | Cause                                                                                                                                                                                                                                                                  |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "The assistant cannot show anything for this case." | The backend returns `INVALID_ARGUMENT`, `NOT_FOUND` or `UNIMPLEMENTED`, or a different server answers at the address with HTTP 404. The panel does not try again by itself. Without `baseUrl`, the panel calls the host of the web app. Check `baseUrl` and the proxy. |
-| "Your session has expired. Please sign in again."   | The backend returns `UNAUTHENTICATED`: the token is missing, or the backend does not accept it. Check what you pass to `[accessToken]`, or what `accessToken` in `provideData2ui` returns.                                                                             |
-| "You do not have permission to see this case."      | The backend returns `PERMISSION_DENIED`, or a proxy answers with HTTP 403. The panel does not try again by itself. A new token in `[accessToken]` starts it again.                                                                                                     |
+| Message in the panel                                | Cause                                                                                                                                                                                      |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "The assistant cannot show anything for this case." | Check `grpcEndpoint`, the configured default and the proxy. An invalid panel address, `INVALID_ARGUMENT`, `NOT_FOUND`, `UNIMPLEMENTED` or HTTP 404 stops automatic retries.                |
+| "Your session has expired. Please sign in again."   | The backend returns `UNAUTHENTICATED`: the token is missing, or the backend does not accept it. Check what you pass to `[accessToken]`, or what `accessToken` in `provideData2ui` returns. |
+| "You do not have permission to see this case."      | The backend returns `PERMISSION_DENIED`, or a proxy answers with HTTP 403. The panel does not try again by itself. A new token in `[accessToken]` starts it again.                         |
 
 The Python example is enough for point 2. In the repository, `npm run backend` starts it on port 5090. You need uv for this.
 
-- **Address.** Leave out `baseUrl`. In the development server of your web app, forward the path `/rhein.data2ui.v1.Data2UiService` to `http://localhost:5090`.
+- **Address.** From `http://localhost:4320`, set `grpcEndpoint="localhost:5090"`. For a same-origin proxy, omit `grpcEndpoint` and `baseUrl` and forward `/rhein.data2ui.v1.Data2UiService` to `http://localhost:5090`.
 - **Token.** Send one of the invented tokens that the example accepts: `demo-token`, `demo-token-ana` or `demo-token-ben`. With `demo-token-guest` you see the message about the missing permission. Without a token, or with an unknown one, you read "Your session has expired. Please sign in again."
 - **Cases.** The example has assessments for `DEMO-2001` to `DEMO-2003`. A case ID that it does not know gets an empty view.
 

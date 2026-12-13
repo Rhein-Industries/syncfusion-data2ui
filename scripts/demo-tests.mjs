@@ -64,6 +64,7 @@ export async function runDemoTests(webRoot, minimal = false) {
 
     await checkContext(page);
     await checkControls(page, minimal);
+    await checkEndpoint(page, baseURL);
 
     await page.goto('/samples/token');
     await page.locator('sample-token d2-next-steps').waitFor();
@@ -130,6 +131,67 @@ async function followGuide(page, link, guide, title) {
       ),
     title,
   );
+}
+
+async function checkEndpoint(page, baseURL) {
+  await page.goto('/samples/endpoint');
+  const field = page.getByLabel('gRPC-Web endpoint', { exact: true });
+  const active = page.getByLabel('Active endpoint');
+  const connect = page.getByRole('button', { name: 'Connect', exact: true });
+  const toggle = page.locator('sample-endpoint .e-switch-wrapper');
+  const service = '/rhein.data2ui.v1.Data2UiService/';
+  await toggle.waitFor();
+  const observed = [];
+  const track = (request) => {
+    if (request.url().includes(service)) observed.push(request.url());
+  };
+  page.on('request', track);
+  await field.fill('ftp://example.test');
+  assert.equal(await connect.isDisabled(), true);
+
+  // A separate HTTPS origin denies access. The previous backend's controls must disappear.
+  const remote = 'https://grpc.example.test:8443/rpc';
+  const watchURL = remote + service + 'WatchCase';
+  await page.route(watchURL, (route) =>
+    route.fulfill({ status: 403, headers: { 'access-control-allow-origin': baseURL } }),
+  );
+  await field.fill('grpc.example.test:8443/rpc');
+  await page.getByText(remote, { exact: true }).waitFor();
+  assert.deepEqual(observed, [], 'Typing an address does not open a connection');
+  await connect.click();
+  await page.getByText('You do not have permission to see this case.', { exact: true }).waitFor();
+  assert.deepEqual(observed, [watchURL]);
+  assert.equal(await toggle.count(), 0);
+  page.off('request', track);
+  await page.unroute(watchURL);
+
+  await field.fill(new URL(baseURL).host);
+  const direct = page.waitForRequest(baseURL + service + 'WatchCase');
+  await connect.click();
+  assert.equal((await direct).headers().authorization, 'Bearer demo-token');
+  assert.equal(await active.innerText(), baseURL);
+  await toggle.waitFor();
+
+  // Simulate a reverse proxy on a path of the same origin.
+  const proxy = baseURL + '/example-rpc';
+  const pattern = proxy + '/**';
+  await page.route(pattern, (route) => route.continue({ url: route.request().url().replace(proxy, baseURL) }));
+  await field.fill('/example-rpc/');
+  const watch = page.waitForRequest(proxy + service + 'WatchCase');
+  await field.press('Enter');
+  await watch;
+  assert.equal(await active.innerText(), proxy);
+  const submit = page.waitForRequest(proxy + service + 'SubmitInput');
+  await toggle.click();
+  await submit;
+  await page.locator('d2-control .d2-actions').getByText('Saved', { exact: true }).waitFor();
+  const reset = page.waitForRequest(baseURL + service + 'WatchCase');
+  await page.getByRole('button', { name: 'Use app default' }).click();
+  await reset;
+  await toggle.waitFor();
+  assert.equal(await field.inputValue(), '');
+  assert.match(await active.innerText(), /^App default/);
+  await page.unroute(pattern);
 }
 
 async function checkContext(page) {

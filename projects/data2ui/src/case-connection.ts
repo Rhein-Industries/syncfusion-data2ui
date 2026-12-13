@@ -78,6 +78,7 @@ export class CaseConnection implements OnInit {
   readonly caseId = input.required<string>();
   readonly context = input<Data2uiContext>();
   readonly accessToken = input<string | null>();
+  readonly grpcEndpoint = input<string | null>();
 
   private readonly client = inject(Data2uiClient);
   private readonly frame = inject(Data2uiFrame);
@@ -109,6 +110,8 @@ export class CaseConnection implements OnInit {
   }
 
   ngOnInit(): void {
+    // A changed endpoint creates a new connection with its own client.
+    this.client.grpcEndpoint = this.grpcEndpoint();
     // Outside the zone, Angular does not check the whole page for every message.
     this.zone.runOutsideAngular(() => void this.follow(this.caseId(), this.closed.signal, this.context()));
   }
@@ -169,7 +172,7 @@ export class CaseConnection implements OnInit {
         show.cancel();
         this.view.set(null);
         this.report(problem, failure);
-        // Only a new token can change the answer.
+        // A new token can resume this connection. A different endpoint, case or context replaces it.
         await this.pause(Infinity, closed);
         if (closed.aborted) return;
         this.problem.set(null);

@@ -6,14 +6,18 @@ The backend can request a Syncfusion control by name and send typed data with it
 
 ## Install
 
-The package comes as the file `rhein-syncfusion-data2ui-0.5.0.tgz`.
+The package comes as the file `rhein-syncfusion-data2ui-0.6.0.tgz`.
 
 ```bash
-npm install ./rhein-syncfusion-data2ui-0.5.0.tgz
+npm install ./rhein-syncfusion-data2ui-0.6.0.tgz
 ```
 
 - If your web app lacks a package listed under "Requirements", install it too.
 - The package includes its component CSS. Load your app’s Syncfusion theme for the widgets you use.
+
+## Upgrading from 0.5
+
+Version 0.6 adds an optional `grpcEndpoint` input to `<data2ui-case-panel>`. Existing `provideData2ui({ baseUrl })` and ngx-grpc settings continue to work. The Protobuf contract and peer requirements are unchanged.
 
 ## Upgrading from 0.4
 
@@ -60,18 +64,7 @@ The app allows no named requests by default. The [control guide](guides/controls
 
 ## Connect a panel
 
-Set the address of the backend in `app.config.ts`.
-
-```ts
-import type { ApplicationConfig } from '@angular/core';
-import { provideData2ui } from '@rhein/syncfusion-data2ui/config';
-
-export const appConfig: ApplicationConfig = {
-  providers: [provideData2ui({ baseUrl: 'https://data2ui.example.com' })],
-};
-```
-
-Then put the panel into a `div` and give it the case ID and the token of the signed-in person.
+Set the gRPC-Web endpoint on the panel alongside the case ID and the signed-in person's token.
 
 ```ts
 import { Component, inject, input } from '@angular/core';
@@ -85,7 +78,7 @@ import { AuthService } from './auth.service';
   // The div defines the space. What does not fit scrolls inside the panel.
   template: `
     <div style="width: 520px; height: 560px">
-      <data2ui-case-panel [caseId]="caseId()" [accessToken]="token()" />
+      <data2ui-case-panel [caseId]="caseId()" grpcEndpoint="grpc.example.com" [accessToken]="token()" />
     </div>
   `,
 })
@@ -97,7 +90,9 @@ export class CasePage {
 ```
 
 - The panel connects, stays up to date and reconnects after an interruption.
-- Without `baseUrl`, the package calls the host of the web app.
+- A bare domain uses HTTPS. Use `grpcEndpoint="localhost:5090"` for local HTTP, an explicit URL with a port or path, or `[grpcEndpoint]="backend()"` to change servers at runtime. The same endpoint receives both watches and edits.
+- Choose a trusted destination. The panel sends its bearer token and context there. See [endpoint formats and CORS](guides/getting-started.md#choose-a-grpc-web-endpoint).
+- Without this input the panel uses `provideData2ui({ baseUrl: 'https://grpc.example.com' })` from `@rhein/syncfusion-data2ui/config` if configured, then the ngx-grpc host, then the web app's origin.
 - Add the page with the panel to the routes with `loadComponent` to load it when needed.
 - [Getting started](guides/getting-started.md) has the steps in detail, sign-in with `inject` and a checklist.
 
@@ -198,6 +193,6 @@ The web app needs these packages. The package lists them as peer dependencies.
 The panel speaks gRPC-Web. Each visible panel keeps one connection to the backend open. Over HTTP/1.1, a browser keeps at most six connections per host open, and each input briefly needs another one. So make sure that one of these is true:
 
 - The path from the backend to the browser uses HTTP/2 all the way.
-- The backend has its own host name, and `baseUrl` points to it. The limit of five visible panels remains, but the streams no longer hold up the other requests of the web app.
+- The backend has its own host name, and `grpcEndpoint` or `baseUrl` points to it. The limit of five visible panels remains, but the streams no longer hold up the other requests of the web app.
 
 A tab in the background releases its connection after 30 seconds. It reconnects as soon as it is visible again. [Getting started](guides/getting-started.md) and [Building the backend](guides/backend.md) describe proxy and CORS.

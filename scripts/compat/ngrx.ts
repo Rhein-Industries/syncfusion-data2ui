@@ -8,9 +8,10 @@ const rpcFailed = createAction('[Data2UI] RPC failed', props<{ error: Data2uiErr
 @Component({
   selector: 'app-review',
   imports: [Data2uiCasePanel],
-  template: `<data2ui-case-panel caseId="DEMO-2001" (data2uiError)="report($event)" />`,
+  template: `<data2ui-case-panel caseId="DEMO-2001" [grpcEndpoint]="backend" (data2uiError)="report($event)" />`,
 })
 export class Review {
+  protected readonly backend = 'grpc.example.com';
   private readonly store = inject(Store);
 
   protected report(error: Data2uiErrorEvent): void {

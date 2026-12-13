@@ -6,6 +6,7 @@ import { ContextSample } from './context';
 import { ControlsSample } from './controls';
 import { CrashSample } from './crash';
 import { DesignSample } from './design';
+import { EndpointSample } from './endpoint';
 import { LimitsSample } from './limits';
 import { OwnDataSample } from './own-data';
 import { PanelSample } from './panel';
@@ -67,6 +68,13 @@ const SAMPLES: Sample[] = [
       frontend('control-catalog.ts'),
       { path: 'data2ui.proto', side: 'Contract' },
     ],
+  },
+  {
+    id: 'endpoint',
+    title: 'Choose a gRPC-Web endpoint',
+    text: 'Enter a host or URL, check the destination and choose Connect. With npm run dev, try localhost:5090 to reach the example backend directly. Toggle the switch to send a value to the same backend.',
+    component: EndpointSample,
+    files: [frontend('endpoint.ts'), frontend('endpoint.css'), backend('development.py')],
   },
   {
     id: 'token',

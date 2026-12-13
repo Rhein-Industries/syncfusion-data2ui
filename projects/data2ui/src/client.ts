@@ -6,7 +6,7 @@ import {
   type MessageShape,
   create,
 } from '@bufbuild/protobuf';
-import { GrpcCallType, type GrpcClientFactory, GrpcDataEvent, GrpcMetadata } from '@ngx-grpc/common';
+import { GrpcCallType, type GrpcClient, type GrpcClientFactory, GrpcDataEvent, GrpcMetadata } from '@ngx-grpc/common';
 import { GRPC_CLIENT_FACTORY, GRPC_INTERCEPTORS, GrpcHandler, type GrpcInterceptor } from '@ngx-grpc/core';
 import { GRPC_WEB_CLIENT_DEFAULT_SETTINGS, GrpcWebClient, type GrpcWebClientSettings } from '@ngx-grpc/grpc-web-client';
 import { RpcError, StatusCode } from 'grpc-web';
@@ -44,7 +44,15 @@ export class Data2uiClient {
       .filter((item) => item !== null),
     ...(this.config.interceptors ?? []),
   ]);
-  private readonly transport = this.createTransport();
+  private readonly defaults = inject(GRPC_WEB_CLIENT_DEFAULT_SETTINGS, {
+    optional: true,
+  }) as GrpcWebClientSettings | null;
+  private readonly factory = inject(GRPC_CLIENT_FACTORY, {
+    optional: true,
+  }) as GrpcClientFactory<GrpcWebClientSettings> | null;
+  private transport?: GrpcClient<GrpcWebClientSettings>;
+  /** Set once before the first call. Undefined inherits settings, null indicates an invalid address. */
+  grpcEndpoint?: string | null;
   /** The token given to the panel itself. `undefined` means: use the one from the configuration. */
   accessToken: () => string | null | undefined = () => undefined;
 
@@ -97,11 +105,11 @@ export class Data2uiClient {
   }
 
   private createTransport() {
-    const defaults = inject(GRPC_WEB_CLIENT_DEFAULT_SETTINGS, { optional: true }) as GrpcWebClientSettings | null;
-    const factory = inject(GRPC_CLIENT_FACTORY, { optional: true }) as GrpcClientFactory<GrpcWebClientSettings> | null;
+    const { defaults, factory, grpcEndpoint } = this;
+    if (grpcEndpoint === null) throw new RpcError(StatusCode.INVALID_ARGUMENT, 'Invalid gRPC-Web endpoint', {});
     const settings: GrpcWebClientSettings = {
       ...defaults,
-      host: (this.config.baseUrl ?? defaults?.host ?? '').replace(/\/+$/, ''),
+      host: grpcEndpoint ?? (this.config.baseUrl ?? defaults?.host ?? '').replace(/\/+$/, ''),
       withCredentials: this.config.withCredentials ?? defaults?.withCredentials,
       // grpc-web uses XHR. Only text mode can deliver messages while the response is open.
       format: 'text',
@@ -115,14 +123,15 @@ export class Data2uiClient {
     deadlineMs?: number,
   ): Observable<MessageShape<O>> {
     return defer(async () => {
+      const client = (this.transport ??= this.createTransport());
       const metadata = new GrpcMetadata();
       const own = this.accessToken();
       const token = own === undefined ? await this.config.accessToken?.() : own;
       if (token) metadata.set('authorization', `Bearer ${token.replace(/^Bearer\s+/i, '')}`);
       if (deadlineMs !== undefined) metadata.set('deadline', String(Date.now() + deadlineMs));
-      return metadata;
+      return { client, requestMetadata: metadata };
     }).pipe(
-      mergeMap((requestMetadata) => {
+      mergeMap(({ client, requestMetadata }) => {
         const requestClass = grpcMessage(method.input, { registry: this.config.contextRegistry });
         let tooLarge: MessageTooLargeError | undefined;
         const responseClass = grpcMessage(method.output, {
@@ -135,7 +144,7 @@ export class Data2uiClient {
         return this.handler
           .handle({
             path: `/${method.parent.typeName}/${method.name}`,
-            client: this.transport,
+            client,
             type: method.methodKind === 'unary' ? GrpcCallType.unary : GrpcCallType.serverStream,
             requestData: new requestClass(create(method.input, input)),
             requestMetadata,

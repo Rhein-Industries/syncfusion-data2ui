@@ -1,6 +1,6 @@
 {
   "name": "@rhein/syncfusion-data2ui",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Render typed backend data with app-approved Syncfusion controls in Angular over gRPC-Web",
   "license": "UNLICENSED",
   "peerDependencies": {
